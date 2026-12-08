@@ -1,0 +1,22 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menghubungkan ke WarungKa...</title>
+  <script>
+    window.onload = function () {
+      const query = window.location.search;
+      window.location.replace("warungka://tiktok/callback" + query);
+    };
+  </script>
+</head>
+<body style="font-family: sans-serif; text-align: center; padding-top: 60px;">
+  <h3>Otorisasi TikTok Berhasil</h3>
+  <p>Mengalihkan kembali ke aplikasi <strong>WarungKa</strong>...</p>
+  <p><a id="manualLink" href="warungka://tiktok/callback">Ketuk di sini jika tidak terbuka otomatis</a></p>
+  <script>
+    document.getElementById("manualLink").href = "warungka://tiktok/callback" + window.location.search;
+  </script>
+</body>
+</html>
