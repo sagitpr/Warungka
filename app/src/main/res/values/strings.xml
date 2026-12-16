@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">WarungKa</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_cart">Keranjang</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- General Actions -->
+    <string name="btn_login">Masuk</string>
+    <string name="btn_register">Daftar</string>
+    <string name="btn_checkout">Checkout</string>
+    <string name="btn_pay">Bayar Sekarang</string>
+    <string name="btn_scan">Pindai QR</string>
+    <string name="btn_back_home">Kembali ke Beranda</string>
+    <string name="btn_add_to_cart">Tambah ke Keranjang</string>
+
+    <!-- Titles -->
+    <string name="title_product_detail">Detail Produk Kriya</string>
+    <string name="title_checkout">Ringkasan Pesanan</string>
+    <string name="title_smart_scan">Smart Scan Kriya</string>
+    <string name="title_qris_payment">Pembayaran QRIS</string>
+    <string name="title_order_success">Pesanan Berhasil!</string>
+</resources>

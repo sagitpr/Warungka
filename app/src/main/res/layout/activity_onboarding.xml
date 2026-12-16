@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutOnboarding"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_cream_warm"
+    tools:context=".ui.onboarding.OnboardingActivity">
+
+    <!-- 3-Slide ViewPager2 -->
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPagerOnboarding"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginBottom="8dp"
+        app:layout_constraintBottom_toTopOf="@+id/layoutIndicators"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Animated Pill Indicators -->
+    <LinearLayout
+        android:id="@+id/layoutIndicators"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        app:layout_constraintBottom_toTopOf="@+id/bottomActionBarrier"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <View
+            android:id="@+id/indicator0"
+            android:layout_width="24dp"
+            android:layout_height="7dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/bg_pill_indicator_active" />
+
+        <View
+            android:id="@+id/indicator1"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/bg_pill_indicator_inactive" />
+
+        <View
+            android:id="@+id/indicator2"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/bg_pill_indicator_inactive" />
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/bottomActionBarrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="top"
+        app:constraint_referenced_ids="layoutSlideNavRow,layoutSlideFinalAction" />
+
+    <!-- Bottom Row for Slide 1 & Slide 2: Bantuan (left) + Lanjut -> (right) -->
+    <LinearLayout
+        android:id="@+id/layoutSlideNavRow"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="36dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/btnHelp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:text="Bantuan"
+            android:textColor="@color/gray_muted"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btnNext"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:fontFamily="sans-serif-black"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp"
+            android:text="Lanjut"
+            android:textColor="@color/emerald_primary"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- Bottom CTA for Slide 3: Full-width solid Emerald Pill + Terms -->
+    <LinearLayout
+        android:id="@+id/layoutSlideFinalAction"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="28dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnGetStarted"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/bg_liquid_button_pill"
+            android:elevation="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="Masuk / Daftar"
+            android:textAllCaps="false"
+            android:textColor="@color/surface_white"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvTermsNotice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:text="Dengan mendaftar, Anda menyetujui\nKetentuan Layanan &amp; Privasi"
+            android:textColor="@color/gray_muted"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

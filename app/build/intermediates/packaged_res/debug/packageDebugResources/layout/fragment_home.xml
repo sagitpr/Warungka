@@ -1,0 +1,487 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface_white"
+    android:fillViewport="true"
+    tools:context=".ui.main.HomeFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Edge-to-Edge Top Patterned Banner (bleeds behind transparent status bar) -->
+        <FrameLayout
+            android:id="@+id/layoutTopBanner"
+            android:layout_width="match_parent"
+            android:layout_height="156dp">
+
+            <ImageView
+                android:id="@+id/imgHeroBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Banner Kriya WarungKa"
+                android:scaleType="centerCrop"
+                tools:src="@drawable/ic_logo_warungka" />
+
+            <!-- Solid subtle scrim so status bar & top controls remain crisp -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#33000000" />
+
+            <!-- Top Controls Row (padded below status bar dynamically) -->
+            <LinearLayout
+                android:id="@+id/layoutTopBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="32dp"
+                android:paddingBottom="12dp">
+
+                <!-- Left Circular Cart Button (saved items) -->
+                <FrameLayout
+                    android:id="@+id/btnTopBag"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_circle_emerald"
+                    android:backgroundTint="@color/surface_white"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Keranjang Tersimpan"
+                        android:src="@drawable/ic_cart"
+                        app:tint="@color/charcoal_text" />
+                </FrameLayout>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- Right Circular Chat Button (Seller & System) -->
+                <FrameLayout
+                    android:id="@+id/btnTopChat"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_circle_emerald"
+                    android:backgroundTint="@color/surface_white"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Pesan Penjual &amp; Sistem"
+                        android:src="@drawable/ic_chat" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Curved White Sheet overlapping Top Banner + Floating QR Badge -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="-24dp">
+
+            <LinearLayout
+                android:id="@+id/layoutMainSheet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_home_sheet_top"
+                android:orientation="vertical"
+                android:paddingTop="22dp"
+                android:paddingBottom="104dp">
+
+                <!-- Greeting & Bold Headline (like left reference) -->
+                <TextView
+                    android:id="@+id/tvGreeting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="20dp"
+                    android:text="Hi, Sobat Kriya"
+                    android:textColor="@color/gray_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-black"
+                    android:paddingHorizontal="20dp"
+                    android:text="Temukan Karya"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="23sp" />
+
+                <!-- Search Bar + Inline Scan QR Button (Proportional & Symmetric) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/btnSearchBar"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:backgroundTint="#F3F4F6"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="Cari"
+                            android:src="@drawable/ic_search" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="Cari Barang, Karya..."
+                            android:textColor="@color/gray_muted"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:id="@+id/btnQuickScanBadge"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_liquid_button"
+                        android:clickable="true"
+                        android:elevation="2dp"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Smart Scan QR"
+                            android:src="@drawable/ic_qr_code"
+                            app:tint="@color/surface_white" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Skeleton Loading View -->
+                <include
+                    android:id="@+id/layoutSkeleton"
+                    layout="@layout/layout_home_skeleton"
+                    android:visibility="visible" />
+
+                <!-- Loaded Content Container -->
+                <LinearLayout
+                    android:id="@+id/layoutHomeContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <!-- 4 Solid Rounded-Square Category Tiles (matching left reference) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp">
+
+                        <!-- 1. Anyaman -->
+                        <LinearLayout
+                            android:id="@+id/catAnyaman"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="56dp"
+                                android:layout_height="56dp"
+                                android:background="@drawable/bg_cat_tile_1">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="Anyaman"
+                                    android:src="@drawable/ic_cat_anyaman"
+                                    app:tint="@color/surface_white" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Anyaman"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 2. Mainan -->
+                        <LinearLayout
+                            android:id="@+id/catMainan"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="56dp"
+                                android:layout_height="56dp"
+                                android:background="@drawable/bg_cat_tile_2">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="Mainan"
+                                    android:src="@drawable/ic_cat_mainan"
+                                    app:tint="@color/surface_white" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Mainan"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 3. Hiasan -->
+                        <LinearLayout
+                            android:id="@+id/catHiasan"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="56dp"
+                                android:layout_height="56dp"
+                                android:background="@drawable/bg_cat_tile_3">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="Hiasan"
+                                    android:src="@drawable/ic_cat_hiasan"
+                                    app:tint="@color/surface_white" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Hiasan"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 4. Galeri -->
+                        <LinearLayout
+                            android:id="@+id/catGaleri"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="56dp"
+                                android:layout_height="56dp"
+                                android:background="@drawable/bg_cat_tile_4">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="Galeri"
+                                    android:src="@drawable/ic_store"
+                                    app:tint="@color/surface_white" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Galeri"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Section 1: Karya Kriya Terfavorit -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="20dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-black"
+                            android:text="Karya Kriya Terfavorit"
+                            android:textColor="@color/charcoal_text"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:id="@+id/tvSeeAllFavorite"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Lihat Semua"
+                            android:textColor="@color/emerald_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvProducts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="20dp"
+                        tools:listitem="@layout/item_product_home" />
+
+                    <TextView
+                        android:id="@+id/tvEmptyProducts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="20dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:backgroundTint="#F6F7F9"
+                        android:gravity="center"
+                        android:padding="18dp"
+                        android:text="Belum ada karya kriya tersedia dari server."
+                        android:textColor="@color/gray_muted"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <!-- Section 2: Galeri Kriya Pilihan -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="22dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="20dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-black"
+                            android:text="Galeri Kriya Pilihan"
+                            android:textColor="@color/charcoal_text"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:id="@+id/tvSeeAllGalleries"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Lihat Semua"
+                            android:textColor="@color/emerald_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvGalleries"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="20dp"
+                        tools:listitem="@layout/item_gallery_home" />
+
+                    <TextView
+                        android:id="@+id/tvEmptyGalleries"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="20dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:backgroundTint="#F6F7F9"
+                        android:gravity="center"
+                        android:padding="18dp"
+                        android:text="Belum ada galeri pengrajin terdekat."
+                        android:textColor="@color/gray_muted"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <!-- Section 3: Mainan & Dekorasi Tradisional -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="22dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="20dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-black"
+                            android:text="Mainan &amp; Dekorasi\nTradisional"
+                            android:textColor="@color/charcoal_text"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:id="@+id/tvSeeAllDecor"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Lihat Semua ›"
+                            android:textColor="@color/emerald_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvDecorToys"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="20dp"
+                        tools:listitem="@layout/item_product_home" />
+
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

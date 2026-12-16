@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.warungka.app-mergeDebugResources-2:/values-port/values-port.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\ThinkPad\\.gradle\\caches\\8.10.2\\transforms\\993064b4017bbd9b24ccb2b64e48ffbf\\transformed\\appcompat-1.7.0\\res\\values-port\\values-port.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "55",
+                        "endOffsets": "106"
+                    }
+                }
+            ]
+        }
+    ]
+}

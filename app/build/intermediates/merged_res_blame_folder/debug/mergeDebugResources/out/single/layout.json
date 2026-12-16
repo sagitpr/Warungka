@@ -1,0 +1,234 @@
+[
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_security_pin.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_security_pin.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_product.xml",
+        "source": "com.warungka.app-main-6:/layout/item_product.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_cart.xml",
+        "source": "com.warungka.app-main-6:/layout/item_cart.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/layout_home_skeleton.xml",
+        "source": "com.warungka.app-main-6:/layout/layout_home_skeleton.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_store_voucher.xml",
+        "source": "com.warungka.app-main-6:/layout/item_store_voucher.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_video.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_video.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_search.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_search.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_order_card.xml",
+        "source": "com.warungka.app-main-6:/layout/item_order_card.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_recently_viewed.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_recently_viewed.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_chat_room.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_chat_room.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/bottom_sheet_legal.xml",
+        "source": "com.warungka.app-main-6:/layout/bottom_sheet_legal.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_splash.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_splash.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_smart_scan.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_smart_scan.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_wallet.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_wallet.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_product_home.xml",
+        "source": "com.warungka.app-main-6:/layout/item_product_home.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_order_history.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_order_history.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_reset_password.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_reset_password.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_order_history.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_order_history.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_chat_list.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_chat_list.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_chat_message.xml",
+        "source": "com.warungka.app-main-6:/layout/item_chat_message.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_onboarding.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_onboarding.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_voucher.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_voucher.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_cart.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_cart.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_main.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_profile.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_profile.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_tiktok_video.xml",
+        "source": "com.warungka.app-main-6:/layout/item_tiktok_video.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_tiktok_import.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_tiktok_import.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_home.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_home.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_login.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_login.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_receipt_success.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_receipt_success.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_register.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_register.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_store_profile.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_store_profile.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_gallery_home.xml",
+        "source": "com.warungka.app-main-6:/layout/item_gallery_home.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_store_product.xml",
+        "source": "com.warungka.app-main-6:/layout/item_store_product.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_voucher_ticket.xml",
+        "source": "com.warungka.app-main-6:/layout/item_voucher_ticket.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_seller_mode.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_seller_mode.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_store_category.xml",
+        "source": "com.warungka.app-main-6:/layout/item_store_category.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_address_list.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_address_list.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_chat_thread.xml",
+        "source": "com.warungka.app-main-6:/layout/item_chat_thread.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_checkout.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_checkout.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_product_detail.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_product_detail.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/dialog_pin_setup.xml",
+        "source": "com.warungka.app-main-6:/layout/dialog_pin_setup.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_forgot_password.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_forgot_password.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_profile_section.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_profile_section.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_order_list.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_order_list.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_account_settings.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_account_settings.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_product_grid.xml",
+        "source": "com.warungka.app-main-6:/layout/item_product_grid.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_qr_member.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_qr_member.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_wishlist.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_wishlist.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/bottom_sheet_qris.xml",
+        "source": "com.warungka.app-main-6:/layout/bottom_sheet_qris.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_otp_verification.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_otp_verification.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_coin.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_coin.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_order_history.xml",
+        "source": "com.warungka.app-main-6:/layout/item_order_history.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_cart.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_cart.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_video_reel.xml",
+        "source": "com.warungka.app-main-6:/layout/item_video_reel.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_help_center.xml",
+        "source": "com.warungka.app-main-6:/layout/activity_help_center.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_onboarding_slide.xml",
+        "source": "com.warungka.app-main-6:/layout/item_onboarding_slide.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_terdekat.xml",
+        "source": "com.warungka.app-main-6:/layout/fragment_terdekat.xml"
+    }
+]

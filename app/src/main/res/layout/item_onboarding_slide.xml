@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingHorizontal="24dp">
+
+    <!-- Floating Illustration with 24dp Rounded Corners (NO box/card border) -->
+    <ImageView
+        android:id="@+id/imgSlideBanner"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="24dp"
+        android:background="@drawable/bg_rounded_image_24dp"
+        android:clipToOutline="true"
+        android:contentDescription="Ilustrasi Onboarding"
+        android:scaleType="fitCenter"
+        app:layout_constraintBottom_toTopOf="@+id/tvSlideTitle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.54"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.45"
+        app:layout_constraintVertical_chainStyle="packed"
+        tools:src="@drawable/ic_logo_warungka" />
+
+    <TextView
+        android:id="@+id/tvSlideTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:fontFamily="sans-serif-black"
+        android:gravity="center"
+        android:textColor="@color/charcoal_text"
+        android:textSize="23sp"
+        app:layout_constraintBottom_toTopOf="@+id/tvSlideDescription"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/imgSlideBanner"
+        tools:text="Selamat Datang di WarungKa" />
+
+    <TextView
+        android:id="@+id/tvSlideDescription"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"
+        android:paddingHorizontal="8dp"
+        android:textColor="@color/gray_muted"
+        android:textSize="14sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvSlideTitle"
+        tools:text="Eksplorasi aneka kerajinan tangan, kriya anyaman, dan produk kreasi dapur warga langsung dari perajin terdekat." />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

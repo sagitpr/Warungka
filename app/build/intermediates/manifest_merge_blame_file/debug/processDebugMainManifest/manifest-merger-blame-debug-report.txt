@@ -1,0 +1,470 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.warungka.app"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="34" />
+10
+11    <!-- Permissions -->
+12    <uses-permission android:name="android.permission.INTERNET" />
+12-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:5:5-67
+12-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:5:22-64
+13    <uses-permission android:name="android.permission.CAMERA" />
+13-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:6:5-65
+13-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:6:22-62
+14    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+14-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:7:5-79
+14-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:7:22-76
+15    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+15-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:8:5-81
+15-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:8:22-78
+16
+17    <uses-feature
+17-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:10:5-12:36
+18        android:name="android.hardware.camera"
+18-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:11:9-47
+19        android:required="false" />
+19-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:12:9-33
+20
+21    <!-- Android 11+ Package Visibility for TikTok App -->
+22    <queries>
+22-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:15:5-18:15
+23        <package android:name="com.zhiliaoapp.musically" />
+23-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:16:9-60
+23-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:16:18-57
+24        <package android:name="com.ss.android.ugc.trill" />
+24-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:17:9-60
+24-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:17:18-57
+25
+26        <intent>
+26-->[com.tiktok.open.sdk:tiktok-open-sdk-share:2.4.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f0d6b782848a3fc279cc5d72af0ef5db\transformed\tiktok-open-sdk-share-2.4.0\AndroidManifest.xml:10:9-12:18
+27            <action android:name="android.support.customtabs.action.CustomTabsService" />
+27-->[com.tiktok.open.sdk:tiktok-open-sdk-share:2.4.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f0d6b782848a3fc279cc5d72af0ef5db\transformed\tiktok-open-sdk-share-2.4.0\AndroidManifest.xml:11:13-90
+27-->[com.tiktok.open.sdk:tiktok-open-sdk-share:2.4.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f0d6b782848a3fc279cc5d72af0ef5db\transformed\tiktok-open-sdk-share-2.4.0\AndroidManifest.xml:11:21-87
+28        </intent>
+29    </queries>
+30
+31    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+31-->[androidx.media3:media3-exoplayer:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\340e5f9e063497b27f927ceb413619dd\transformed\media3-exoplayer-1.4.1\AndroidManifest.xml:22:5-79
+31-->[androidx.media3:media3-exoplayer:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\340e5f9e063497b27f927ceb413619dd\transformed\media3-exoplayer-1.4.1\AndroidManifest.xml:22:22-76
+32
+33    <permission
+33-->[androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:22:5-24:47
+34        android:name="com.warungka.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+34-->[androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:23:9-81
+35        android:protectionLevel="signature" />
+35-->[androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:24:9-44
+36
+37    <uses-permission android:name="com.warungka.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+37-->[androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:26:5-97
+37-->[androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:26:22-94
+38
+39    <uses-feature
+39-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:28:5-30:36
+40        android:name="android.hardware.camera.front"
+40-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:29:9-53
+41        android:required="false" /> <!-- TODO replace above two with next line after Android 4.2 -->
+41-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:30:9-33
+42    <!-- <uses-feature android:name="android.hardware.camera.any"/> -->
+43    <uses-feature
+43-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:33:5-35:36
+44        android:name="android.hardware.camera.autofocus"
+44-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:34:9-57
+45        android:required="false" />
+45-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:35:9-33
+46    <uses-feature
+46-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:36:5-38:36
+47        android:name="android.hardware.camera.flash"
+47-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:37:9-53
+48        android:required="false" />
+48-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:38:9-33
+49    <uses-feature
+49-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:39:5-41:36
+50        android:name="android.hardware.screen.landscape"
+50-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:40:9-57
+51        android:required="false" />
+51-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:41:9-33
+52    <uses-feature
+52-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:42:5-44:36
+53        android:name="android.hardware.wifi"
+53-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:43:9-45
+54        android:required="false" />
+54-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:44:9-33
+55
+56    <application
+56-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:20:5-194:19
+57        android:allowBackup="true"
+57-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:21:9-35
+58        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+58-->[androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:28:18-86
+59        android:debuggable="true"
+60        android:extractNativeLibs="false"
+61        android:icon="@mipmap/ic_launcher"
+61-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:22:9-43
+62        android:label="@string/app_name"
+62-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:23:9-41
+63        android:roundIcon="@mipmap/ic_launcher_round"
+63-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:24:9-54
+64        android:supportsRtl="true"
+64-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:25:9-35
+65        android:theme="@style/Theme.WarungKa" >
+65-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:26:9-46
+66
+67        <!-- Splash Screen (LAUNCHER) -->
+68        <activity
+68-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:29:9-37:20
+69            android:name="com.warungka.app.ui.onboarding.SplashActivity"
+69-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:30:13-57
+70            android:exported="true"
+70-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:31:13-36
+71            android:theme="@style/Theme.WarungKa.Splash" >
+71-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:32:13-57
+72            <intent-filter>
+72-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:33:13-36:29
+73                <action android:name="android.intent.action.MAIN" />
+73-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:34:17-69
+73-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:34:25-66
+74
+75                <category android:name="android.intent.category.LAUNCHER" />
+75-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:35:17-77
+75-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:35:27-74
+76            </intent-filter>
+77        </activity>
+78
+79        <!-- Onboarding Screen -->
+80        <activity
+80-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:40:9-42:40
+81            android:name="com.warungka.app.ui.onboarding.OnboardingActivity"
+81-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:41:13-61
+82            android:exported="false" />
+82-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:42:13-37
+83
+84        <!-- Help Center -->
+85        <activity
+85-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:45:9-47:40
+86            android:name="com.warungka.app.ui.help.HelpCenterActivity"
+86-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:46:13-55
+87            android:exported="false" />
+87-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:47:13-37
+88
+89        <!-- Authentication -->
+90        <activity
+90-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:50:9-53:58
+91            android:name="com.warungka.app.ui.auth.LoginActivity"
+91-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:51:13-50
+92            android:exported="false"
+92-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:52:13-37
+93            android:windowSoftInputMode="adjustResize" />
+93-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:53:13-55
+94        <activity
+94-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:55:9-58:58
+95            android:name="com.warungka.app.ui.auth.RegisterActivity"
+95-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:56:13-53
+96            android:exported="false"
+96-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:57:13-37
+97            android:windowSoftInputMode="adjustResize" />
+97-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:58:13-55
+98        <activity
+98-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:60:9-63:58
+99            android:name="com.warungka.app.ui.auth.ForgotPasswordActivity"
+99-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:61:13-59
+100            android:exported="false"
+100-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:62:13-37
+101            android:windowSoftInputMode="adjustResize" />
+101-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:63:13-55
+102        <activity
+102-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:65:9-68:58
+103            android:name="com.warungka.app.ui.auth.OtpVerificationActivity"
+103-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:66:13-60
+104            android:exported="false"
+104-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:67:13-37
+105            android:windowSoftInputMode="adjustResize" />
+105-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:68:13-55
+106        <activity
+106-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:70:9-73:58
+107            android:name="com.warungka.app.ui.auth.ResetPasswordActivity"
+107-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:71:13-58
+108            android:exported="false"
+108-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:72:13-37
+109            android:windowSoftInputMode="adjustResize" />
+109-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:73:13-55
+110
+111        <!--
+112             TikTok Login Kit OAuth redirect receiver. Scheme/host/path are injected from
+113             TIKTOK_REDIRECT_URI in local.properties via manifestPlaceholders in app/build.gradle.
+114        -->
+115        <activity
+115-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:77:9-90:20
+116            android:name="com.warungka.app.ui.auth.TikTokAuthCallbackActivity"
+116-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:78:13-63
+117            android:exported="true"
+117-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:79:13-36
+118            android:launchMode="singleTask" >
+118-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:80:13-44
+119            <intent-filter>
+119-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:81:13-89:29
+120                <action android:name="android.intent.action.VIEW" />
+120-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:82:17-69
+120-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:82:25-66
+121
+122                <category android:name="android.intent.category.DEFAULT" />
+122-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:83:17-76
+122-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:83:27-73
+123                <category android:name="android.intent.category.BROWSABLE" />
+123-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:84:17-78
+123-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:84:27-75
+124
+125                <data
+126                    android:host="warungka.app"
+126-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:87:21-57
+127                    android:pathPrefix="/tiktok/callback"
+127-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:88:21-63
+128                    android:scheme="https" />
+128-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:86:21-61
+129            </intent-filter>
+130        </activity>
+131
+132        <!-- Main Screen -->
+133        <activity
+133-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:93:9-95:40
+134            android:name="com.warungka.app.ui.main.MainActivity"
+134-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:94:13-49
+135            android:exported="false" />
+135-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:95:13-37
+136        <activity
+136-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:97:9-99:40
+137            android:name="com.warungka.app.ui.main.CartActivity"
+137-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:98:13-49
+138            android:exported="false" />
+138-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:99:13-37
+139        <activity
+139-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:101:9-103:40
+140            android:name="com.warungka.app.ui.main.ChatListActivity"
+140-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:102:13-53
+141            android:exported="false" />
+141-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:103:13-37
+142        <activity
+142-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:105:9-108:58
+143            android:name="com.warungka.app.ui.main.ChatRoomActivity"
+143-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:106:13-53
+144            android:exported="false"
+144-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:107:13-37
+145            android:windowSoftInputMode="adjustResize" />
+145-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:108:13-55
+146        <activity
+146-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:110:9-112:40
+147            android:name="com.warungka.app.ui.main.StoreProfileActivity"
+147-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:111:13-57
+148            android:exported="false" />
+148-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:112:13-37
+149        <activity
+149-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:114:9-116:40
+150            android:name="com.warungka.app.ui.main.OrderHistoryActivity"
+150-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:115:13-57
+151            android:exported="false" />
+151-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:116:13-37
+152        <activity
+152-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:118:9-120:40
+153            android:name="com.warungka.app.ui.main.OrderListActivity"
+153-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:119:13-54
+154            android:exported="false" />
+154-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:120:13-37
+155        <activity
+155-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:122:9-124:40
+156            android:name="com.warungka.app.ui.main.WalletActivity"
+156-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:123:13-51
+157            android:exported="false" />
+157-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:124:13-37
+158        <activity
+158-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:126:9-128:40
+159            android:name="com.warungka.app.ui.main.CoinActivity"
+159-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:127:13-49
+160            android:exported="false" />
+160-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:128:13-37
+161        <activity
+161-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:130:9-132:40
+162            android:name="com.warungka.app.ui.main.WishlistActivity"
+162-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:131:13-53
+163            android:exported="false" />
+163-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:132:13-37
+164        <activity
+164-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:134:9-136:40
+165            android:name="com.warungka.app.ui.main.RecentlyViewedActivity"
+165-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:135:13-59
+166            android:exported="false" />
+166-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:136:13-37
+167        <activity
+167-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:138:9-140:40
+168            android:name="com.warungka.app.ui.main.AddressListActivity"
+168-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:139:13-56
+169            android:exported="false" />
+169-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:140:13-37
+170        <activity
+170-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:142:9-145:58
+171            android:name="com.warungka.app.ui.main.SearchActivity"
+171-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:143:13-51
+172            android:exported="false"
+172-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:144:13-37
+173            android:windowSoftInputMode="adjustResize" />
+173-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:145:13-55
+174        <activity
+174-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:147:9-149:40
+175            android:name="com.warungka.app.ui.main.SellerModeActivity"
+175-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:148:13-55
+176            android:exported="false" />
+176-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:149:13-37
+177        <activity
+177-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:151:9-153:40
+178            android:name="com.warungka.app.ui.main.TikTokImportActivity"
+178-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:152:13-57
+179            android:exported="false" />
+179-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:153:13-37
+180        <activity
+180-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:155:9-157:40
+181            android:name="com.warungka.app.ui.main.ProfileSectionActivity"
+181-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:156:13-59
+182            android:exported="false" />
+182-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:157:13-37
+183        <activity
+183-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:159:9-161:40
+184            android:name="com.warungka.app.ui.main.QrMemberActivity"
+184-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:160:13-53
+185            android:exported="false" />
+185-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:161:13-37
+186        <activity
+186-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:163:9-166:58
+187            android:name="com.warungka.app.ui.main.AccountSettingsActivity"
+187-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:164:13-60
+188            android:exported="false"
+188-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:165:13-37
+189            android:windowSoftInputMode="adjustResize" />
+189-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:166:13-55
+190        <activity
+190-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:168:9-171:58
+191            android:name="com.warungka.app.ui.main.SecurityPinActivity"
+191-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:169:13-56
+192            android:exported="false"
+192-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:170:13-37
+193            android:windowSoftInputMode="adjustResize" />
+193-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:171:13-55
+194
+195        <!-- Product Detail -->
+196        <activity
+196-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:174:9-176:40
+197            android:name="com.warungka.app.ui.product.ProductDetailActivity"
+197-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:175:13-61
+198            android:exported="false" />
+198-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:176:13-37
+199
+200        <!-- Checkout & QRIS -->
+201        <activity
+201-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:179:9-181:40
+202            android:name="com.warungka.app.ui.checkout.CheckoutActivity"
+202-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:180:13-57
+203            android:exported="false" />
+203-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:181:13-37
+204
+205        <!-- Receipt Success -->
+206        <activity
+206-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:184:9-186:40
+207            android:name="com.warungka.app.ui.checkout.ReceiptSuccessActivity"
+207-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:185:13-63
+208            android:exported="false" />
+208-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:186:13-37
+209
+210        <!-- Smart Scan ZXing Scanner -->
+211        <activity
+211-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:189:9-192:52
+212            android:name="com.warungka.app.ui.scanner.SmartScanActivity"
+212-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:190:13-57
+213            android:exported="false"
+213-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:191:13-37
+214            android:screenOrientation="portrait" />
+214-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:192:13-49
+215
+216        <provider
+216-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+217            android:name="androidx.startup.InitializationProvider"
+217-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+218            android:authorities="com.warungka.app.androidx-startup"
+218-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+219            android:exported="false" >
+219-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+220            <meta-data
+220-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+221                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+221-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+222                android:value="androidx.startup" />
+222-->[androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+223            <meta-data
+223-->[androidx.lifecycle:lifecycle-process:2.8.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\6c8f6e1a750ee10d3dad9e370efe4e59\transformed\lifecycle-process-2.8.0\AndroidManifest.xml:29:13-31:52
+224                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+224-->[androidx.lifecycle:lifecycle-process:2.8.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\6c8f6e1a750ee10d3dad9e370efe4e59\transformed\lifecycle-process-2.8.0\AndroidManifest.xml:30:17-78
+225                android:value="androidx.startup" />
+225-->[androidx.lifecycle:lifecycle-process:2.8.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\6c8f6e1a750ee10d3dad9e370efe4e59\transformed\lifecycle-process-2.8.0\AndroidManifest.xml:31:17-49
+226            <meta-data
+226-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+227                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+227-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+228                android:value="androidx.startup" />
+228-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+229        </provider>
+230
+231        <activity
+231-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:47:9-53:63
+232            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+232-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:48:13-74
+233            android:clearTaskOnLaunch="true"
+233-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:49:13-45
+234            android:screenOrientation="sensorLandscape"
+234-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:50:13-56
+235            android:stateNotNeeded="true"
+235-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:51:13-42
+236            android:theme="@style/zxing_CaptureTheme"
+236-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:52:13-54
+237            android:windowSoftInputMode="stateAlwaysHidden" />
+237-->[com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:53:13-60
+238
+239        <receiver
+239-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+240            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+240-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+241            android:directBootAware="false"
+241-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+242            android:enabled="true"
+242-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+243            android:exported="true"
+243-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+244            android:permission="android.permission.DUMP" >
+244-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+245            <intent-filter>
+245-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+246                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+246-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+246-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+247            </intent-filter>
+248            <intent-filter>
+248-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+249                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+249-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+249-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+250            </intent-filter>
+251            <intent-filter>
+251-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+252                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+252-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+252-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+253            </intent-filter>
+254            <intent-filter>
+254-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+255                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+255-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+255-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f10a36d532010290f3a41f3480fd3d33\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+256            </intent-filter>
+257        </receiver>
+258    </application>
+259
+260</manifest>
