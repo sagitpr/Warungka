@@ -1,28 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/surface_white"
-    android:orientation="vertical">
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginBottom="10dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="@color/surface_white"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="1dp"
+    app:strokeColor="#E6ECE8"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="14dp">
+        android:padding="14dp">
 
         <FrameLayout
-            android:layout_width="48dp"
-            android:layout_height="48dp">
+            android:layout_width="50dp"
+            android:layout_height="50dp">
 
             <ImageView
                 android:id="@+id/imgThreadAvatarIcon"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
                 android:contentDescription="Avatar toko"
@@ -32,21 +39,21 @@
 
             <TextView
                 android:id="@+id/tvThreadAvatarInitial"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
                 android:fontFamily="sans-serif-black"
                 android:gravity="center"
                 android:textColor="@color/emerald_primary"
-                android:textSize="17sp"
+                android:textSize="18sp"
                 android:visibility="gone"
                 tools:text="S" />
 
             <ImageView
                 android:id="@+id/imgThreadAvatarPhoto"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
                 android:clipToOutline="true"
@@ -84,8 +91,8 @@
                     android:fontFamily="sans-serif-black"
                     android:maxLines="1"
                     android:textColor="@color/charcoal_text"
-                    android:textSize="14.5sp"
-                    tools:text="Budi Santoso" />
+                    android:textSize="15sp"
+                    tools:text="Sagit Faturrakhman" />
 
                 <TextView
                     android:id="@+id/tvThreadTime"
@@ -94,20 +101,20 @@
                     android:layout_marginStart="8dp"
                     android:textColor="@color/gray_muted"
                     android:textSize="11sp"
-                    tools:text="19:40" />
+                    tools:text="22:00" />
             </LinearLayout>
 
-            <!-- Context badge: Tanya Produk (+ thumbnail) or Pesanan #ID (Pickup / Delivery) -->
+            <!-- Context badge: Tanya Produk or Pesanan #ID (Pickup / Delivery) -->
             <LinearLayout
                 android:id="@+id/layoutThreadContextBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
                 android:background="@drawable/bg_pill_input_selector"
                 android:backgroundTint="@color/emerald_soft"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="7dp"
+                android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:visibility="gone">
 
@@ -129,13 +136,13 @@
                     android:maxLines="1"
                     android:textColor="@color/emerald_primary"
                     android:textSize="10.5sp"
-                    tools:text="Tanya Produk: Tas Mendong" />
+                    tools:text="Pesanan #WRK-20261219 • Delivery" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="5dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -147,8 +154,8 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/gray_muted"
-                    android:textSize="12.5sp"
-                    tools:text="Halo kak, anyaman mendong ready stok ya?" />
+                    android:textSize="13sp"
+                    tools:text="Pesanan sedang dikemas" />
 
                 <TextView
                     android:id="@+id/tvUnreadBadge"
@@ -156,17 +163,13 @@
                     android:layout_height="20dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_circle_emerald"
+                    android:fontFamily="sans-serif-black"
                     android:gravity="center"
                     android:textColor="@color/surface_white"
                     android:textSize="10sp"
                     tools:text="1" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="76dp"
-        android:background="#EEEEEE" />
-</LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

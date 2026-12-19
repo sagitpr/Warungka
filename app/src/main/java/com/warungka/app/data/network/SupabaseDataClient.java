@@ -2557,7 +2557,7 @@ public final class SupabaseDataClient {
                     }
                     inList.append(")");
                     String pUrl = supabaseBase() + "/rest/v1/profiles?id=in."
-                            + Uri.encode(inList.toString()) + "&select=id,full_name,avatar_url";
+                            + Uri.encode(inList.toString()) + "&select=id,full_name,avatar_url,avatar_path";
                     Request pReq = new Request.Builder()
                             .url(pUrl)
                             .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)

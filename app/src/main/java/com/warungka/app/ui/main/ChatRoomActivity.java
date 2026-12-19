@@ -61,6 +61,8 @@ public class ChatRoomActivity extends AppCompatActivity {
     private static final String SELLER_REPLY_STOCK_READY = "Stok ready kak, silakan dipesan";
     private static final String SELLER_REPLY_READY_PICKUP = "Pesanan siap diambil di toko";
     private static final String SELLER_REPLY_PACKING = "Mohon ditunggu, sedang dikemas";
+    private static final String SELLER_REPLY_DELIVERY_PACKING = "Sedang dikemas, segera dikirim kurir";
+    private static final String SELLER_REPLY_DELIVERY_SENT = "Pesanan sudah diserahkan ke kurir lokal";
 
     private ActivityChatRoomBinding binding;
     private WarungKaRepository repository;
@@ -169,12 +171,16 @@ public class ChatRoomActivity extends AppCompatActivity {
                             }
                         });
             }
-            binding.tvChatOnlineStatus.setText("Pembeli • Menunggu balasan");
+            String fulfLabel = formatFulfillment(fulfillmentType);
+            binding.tvChatOnlineStatus.setText(fulfLabel.isEmpty()
+                    ? "Pembeli • Menunggu balasan"
+                    : "Pembeli • Pesanan " + fulfLabel);
             binding.btnVisitStoreFromChat.setVisibility(View.GONE);
             binding.etChatMessage.setHint("Tulis balasan ke pembeli...");
             binding.btnQuickOffer.setText(SELLER_REPLY_STOCK_READY);
-            binding.btnQuickPhoto.setText(SELLER_REPLY_READY_PICKUP);
-            binding.btnQuickPickup.setText(SELLER_REPLY_PACKING);
+            boolean isDeliveryOrder = "DELIVERY".equalsIgnoreCase(fulfillmentType);
+            binding.btnQuickPhoto.setText(isDeliveryOrder ? SELLER_REPLY_DELIVERY_PACKING : SELLER_REPLY_READY_PICKUP);
+            binding.btnQuickPickup.setText(isDeliveryOrder ? SELLER_REPLY_DELIVERY_SENT : SELLER_REPLY_PACKING);
             binding.layoutQuickActions.setVisibility(View.VISIBLE);
         } else {
             binding.tvChatStoreName.setText(storeName);
@@ -471,7 +477,10 @@ public class ChatRoomActivity extends AppCompatActivity {
         });
         binding.btnQuickPhoto.setOnClickListener(v -> {
             if (isSeller) {
-                sendMessageAndReply(ChatMessage.TYPE_LOCATION, SELLER_REPLY_READY_PICKUP, null, null, 0);
+                boolean isDeliveryOrder = "DELIVERY".equalsIgnoreCase(fulfillmentType);
+                sendMessageAndReply(ChatMessage.TYPE_TEXT,
+                        isDeliveryOrder ? SELLER_REPLY_DELIVERY_PACKING : SELLER_REPLY_READY_PICKUP,
+                        null, null, 0);
             } else {
                 sendMessageAndReply(ChatMessage.TYPE_TEXT, "[Foto Referensi Motif Anyaman]", null, null, 0);
                 binding.layoutQuickActions.setVisibility(View.GONE);
@@ -479,7 +488,10 @@ public class ChatRoomActivity extends AppCompatActivity {
         });
         binding.btnQuickPickup.setOnClickListener(v -> {
             if (isSeller) {
-                sendMessageAndReply(ChatMessage.TYPE_TEXT, SELLER_REPLY_PACKING, null, null, 0);
+                boolean isDeliveryOrder = "DELIVERY".equalsIgnoreCase(fulfillmentType);
+                sendMessageAndReply(ChatMessage.TYPE_TEXT,
+                        isDeliveryOrder ? SELLER_REPLY_DELIVERY_SENT : SELLER_REPLY_PACKING,
+                        null, null, 0);
             } else {
                 sendMessageAndReply(ChatMessage.TYPE_LOCATION, "Saya ingin ambil langsung di " + storeName, null, null, 0);
                 binding.layoutQuickActions.setVisibility(View.GONE);
@@ -552,9 +564,11 @@ public class ChatRoomActivity extends AppCompatActivity {
                 }
             }
             if (ROLE_SELLER.equals(threadRole)) {
+                String fulfLabel = formatFulfillment(fulfillmentType);
+                String ctxSuffix = fulfLabel.isEmpty() ? "" : (" • Pesanan " + fulfLabel);
                 binding.tvChatOnlineStatus.setText(hasSellerReply
-                        ? "Pembeli • Percakapan aktif"
-                        : "Pembeli • Menunggu balasan Anda");
+                        ? ("Pembeli" + ctxSuffix + " • Percakapan aktif")
+                        : ("Pembeli" + ctxSuffix + " • Menunggu balasan Anda"));
             } else {
                 Store st = repository.getStoreById(storeId);
                 boolean isOpen = st == null || st.isOpen();

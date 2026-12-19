@@ -27,14 +27,14 @@
             app:tint="@color/charcoal_text" />
 
         <FrameLayout
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginStart="4dp">
 
             <ImageView
                 android:id="@+id/imgChatHeaderIcon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
                 android:clipToOutline="true"
@@ -45,16 +45,16 @@
 
             <TextView
                 android:id="@+id/tvChatHeaderInitial"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
                 android:fontFamily="sans-serif-black"
                 android:gravity="center"
                 android:textColor="@color/emerald_primary"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:visibility="gone"
-                tools:text="B" />
+                tools:text="S" />
         </FrameLayout>
 
         <LinearLayout
@@ -112,60 +112,81 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- Context Bar (Product inquiry or Order ID + Pickup/Delivery) -->
-    <LinearLayout
+    <!-- Context Card (Product inquiry or Order ID + Pickup/Delivery) -->
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/layoutChatContextBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/emerald_soft"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="10dp"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="9dp"
-        android:visibility="gone">
-
-        <ImageView
-            android:id="@+id/imgChatContextThumb"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_pill_input_selector"
-            android:contentDescription="Thumbnail konteks"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/surface_white"
+        app:cardCornerRadius="14dp"
+        app:cardElevation="2dp"
+        app:strokeColor="#D5EDE0"
+        app:strokeWidth="1dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
+
+            <ImageView
+                android:id="@+id/imgChatContextThumb"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:contentDescription="Thumbnail konteks"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvChatOrderContextBadge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-black"
+                    android:maxLines="1"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="12.5sp"
+                    tools:text="Pesanan #WRK-1042 • Delivery" />
+
+                <TextView
+                    android:id="@+id/tvChatContextSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/emerald_primary"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="Ketuk untuk melihat atau memproses pesanan ›" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/tvChatOrderContextBadge"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
+                android:layout_marginStart="8dp"
                 android:fontFamily="sans-serif-black"
-                android:maxLines="1"
-                android:textColor="@color/charcoal_text"
-                android:textSize="12sp"
-                tools:text="Pesanan #WRK-1042 • PICKUP" />
-
-            <TextView
-                android:id="@+id/tvChatContextSub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
+                android:text="›"
                 android:textColor="@color/emerald_primary"
-                android:textSize="11sp"
-                android:visibility="gone"
-                tools:text="Tanya Produk" />
+                android:textSize="18sp" />
         </LinearLayout>
-    </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Messages List -->
     <androidx.recyclerview.widget.RecyclerView
