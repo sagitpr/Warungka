@@ -2709,8 +2709,4 @@ public class WarungKaRepository {
         cv.put("updated_at", updatedAtMs > 0 ? updatedAtMs : System.currentTimeMillis());
         db.insertWithOnConflict("orders", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
     }
-
-    public void clearSelectedCartItems() {
-        dbHelper.getWritableDatabase().delete("cart_items", "COALESCE(is_selected, 1) = 1", null);
-    }
 }
