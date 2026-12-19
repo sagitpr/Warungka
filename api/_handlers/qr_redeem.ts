@@ -53,7 +53,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
-    // Verify caller is owner/staff of shop_id
     await assertShopMember(shopId, user.id, ["owner", "staff"]);
 
     const coinsAwarded = actionType === "VISIT_COINS"

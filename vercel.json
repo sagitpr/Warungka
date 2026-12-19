@@ -2,6 +2,11 @@
   "version": 2,
   "outputDirectory": "public",
   "rewrites": [
+    { "source": "/api/wallet/topup", "destination": "/api/app?route=wallet/topup" },
+    { "source": "/api/wallet/entry", "destination": "/api/app?route=wallet/entry" },
+    { "source": "/api/coins/checkin", "destination": "/api/app?route=coins/checkin" },
+    { "source": "/api/payouts/request", "destination": "/api/app?route=payouts/request" },
+    { "source": "/api/qr/redeem", "destination": "/api/app?route=qr/redeem" },
     { "source": "/api/(.*)", "destination": "/api/$1" }
   ],
   "functions": {

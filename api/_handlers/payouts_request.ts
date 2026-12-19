@@ -35,7 +35,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
-    // Strictly owner only for payouts
     await assertShopMember(body.shop_id, user.id, ["owner"]);
 
     const referenceId =
