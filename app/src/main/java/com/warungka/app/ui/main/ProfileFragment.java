@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -19,12 +20,17 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.warungka.app.databinding.FragmentProfileBinding;
+import com.warungka.app.domain.OrderStateMachine;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.auth.LoginActivity;
 import com.warungka.app.ui.help.HelpCenterActivity;
 import com.warungka.app.utils.AvatarUtils;
+import com.warungka.app.utils.CurrencyFormatter;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
+
+import java.text.NumberFormat;
+import java.util.Locale;
 
 public class ProfileFragment extends Fragment {
 
@@ -56,25 +62,61 @@ public class ProfileFragment extends Fragment {
 
         applyStatusBarInsets();
         setupInteractions();
-        loadAvatar();
+        refreshProfileSummary();
     }
 
     @Override
     public void onResume() {
         super.onResume();
         if (binding == null) return;
-        binding.tvUserName.setText(sessionManager.getUserName());
-        binding.tvUserEmail.setText(sessionManager.getUserEmail());
-        loadAvatar();
+        refreshProfileSummary();
     }
 
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
         if (!hidden && binding != null) {
-            binding.tvUserName.setText(sessionManager.getUserName());
-            binding.tvUserEmail.setText(sessionManager.getUserEmail());
-            loadAvatar();
+            refreshProfileSummary();
+        }
+    }
+
+    private void refreshProfileSummary() {
+        if (binding == null || repository == null) return;
+        binding.tvUserName.setText(sessionManager.getUserName());
+        binding.tvUserEmail.setText(sessionManager.getUserEmail());
+        loadAvatar();
+
+        // Live balances & counts (ZERO hardcoded dummy values)
+        double balance = repository.getWalletBalance();
+        int coins = repository.getKoinKriya();
+        int activeVouchers = repository.getClaimedVouchers(true).size();
+
+        int cUnpaid = repository.getOrdersByStatus(OrderStateMachine.STATUS_UNPAID).size();
+        int cPacked = repository.getOrdersByStatus(OrderStateMachine.STATUS_PACKED).size();
+        int cShipped = repository.getOrdersByStatus(OrderStateMachine.STATUS_SHIPPED).size();
+        int cReview = repository.getOrdersByStatus(OrderStateMachine.STATUS_TO_REVIEW).size();
+        int cReturn = repository.getOrdersByStatus(OrderStateMachine.STATUS_RETURN).size();
+        int cCompleted = repository.getOrdersByStatus(OrderStateMachine.STATUS_COMPLETED).size();
+        int totalOrders = cUnpaid + cPacked + cShipped + cReview + cReturn + cCompleted;
+
+        binding.tvMemberTier.setText("Member WarungKa • " + totalOrders + " Transaksi");
+        binding.tvAssetBalance.setText(CurrencyFormatter.formatRupiah(balance));
+        binding.tvAssetCoins.setText(NumberFormat.getIntegerInstance(new Locale("in", "ID")).format(coins));
+        binding.tvAssetVouchers.setText(activeVouchers + " Aktif");
+
+        updateBadge(binding.badgeUnpaid, cUnpaid);
+        updateBadge(binding.badgePacked, cPacked);
+        updateBadge(binding.badgeShipped, cShipped);
+        updateBadge(binding.badgeReview, cReview);
+        updateBadge(binding.badgeReturn, cReturn);
+    }
+
+    private void updateBadge(TextView badge, int count) {
+        if (count > 0) {
+            badge.setVisibility(View.VISIBLE);
+            badge.setText(count > 99 ? "99+" : String.valueOf(count));
+        } else {
+            badge.setVisibility(View.GONE);
         }
     }
 
@@ -104,7 +146,7 @@ public class ProfileFragment extends Fragment {
 
     private void setupInteractions() {
         View[] clickableViews = {
-                binding.btnMyStore, binding.btnQrMember, binding.btnSettings,
+                binding.btnQrMember, binding.btnSettings,
                 binding.btnViewOrderHistory, binding.statusUnpaid, binding.statusPacked,
                 binding.statusShipped, binding.statusReview, binding.statusReturn,
                 binding.assetBalance, binding.assetCoins, binding.assetVouchers, binding.assetPaymentMethod,
@@ -115,9 +157,6 @@ public class ProfileFragment extends Fragment {
         for (View v : clickableViews) {
             LiquidGlassAnimator.attachLiquidPressEffect(v);
         }
-
-        binding.btnMyStore.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), SellerModeActivity.class)));
 
         binding.btnViewOrderHistory.setOnClickListener(v -> openOrderTab(1));
         binding.statusUnpaid.setOnClickListener(v -> openOrderTab(0));
@@ -150,17 +189,11 @@ public class ProfileFragment extends Fragment {
         binding.menuHelpAdmin.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), HelpCenterActivity.class)));
 
-        binding.colFollowing.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), StoreProfileActivity.class);
-            intent.putExtra(StoreProfileActivity.EXTRA_STORE_ID, "st-1");
-            startActivity(intent);
-        });
+        binding.colFollowing.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), FollowedShopsActivity.class)));
 
-        binding.colLikedVideos.setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).navigateToTab(1);
-            }
-        });
+        binding.colLikedVideos.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), LikedVideosActivity.class)));
 
         binding.btnChangeAvatar.setOnClickListener(v -> pickAvatar.launch(
                 new PickVisualMediaRequest.Builder()
@@ -173,9 +206,8 @@ public class ProfileFragment extends Fragment {
         binding.btnSettings.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AccountSettingsActivity.class)));
 
-        binding.assetPaymentMethod.setOnClickListener(v -> ProfileSectionActivity.start(
-                requireContext(), "Metode Pembayaran", "QRIS & Saldo WarungKa",
-                "Atur metode pembayaran utama Anda untuk checkout lebih cepat."));
+        binding.assetPaymentMethod.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), PaymentMethodsActivity.class)));
 
         binding.menuSecurity.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SecurityPinActivity.class)));

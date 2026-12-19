@@ -74,6 +74,7 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
         super.onResume();
         if (binding != null && binding.layoutHomeContent.getVisibility() == View.VISIBLE) {
             refreshBuyerCatalog();
+            syncRemoteCatalog();
         }
     }
 
@@ -235,6 +236,7 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
         skeletonAnimator = LiquidGlassAnimator.startSkeletonPulse(binding.layoutSkeleton.getRoot());
 
         refreshBuyerCatalog();
+        syncRemoteCatalog();
 
         handler.postDelayed(() -> {
             if (binding == null) return;
@@ -255,6 +257,17 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
                     })
                     .start();
         }, SKELETON_DURATION_MS);
+    }
+
+    private void syncRemoteCatalog() {
+        if (repository == null || !isAdded()) return;
+        String jwt = new SessionManager(requireContext()).getSupabaseAccessToken();
+        com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(
+                repository, jwt, (ok, msg) -> {
+                    if (ok && isAdded() && binding != null) {
+                        refreshBuyerCatalog();
+                    }
+                });
     }
 
     @Override

@@ -1,8 +1,14 @@
 package com.warungka.app.ui.main;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationManager;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,13 +18,20 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -26,12 +39,15 @@ import com.bumptech.glide.Glide;
 import com.warungka.app.BuildConfig;
 import com.warungka.app.R;
 import com.warungka.app.adapter.VideoReelAdapter;
+import com.warungka.app.data.network.SupabaseDataClient;
 import com.warungka.app.data.network.TikTokApiService;
 import com.warungka.app.databinding.FragmentVideoBinding;
 import com.warungka.app.model.VideoReel;
 import com.warungka.app.repository.WarungKaRepository;
+import com.warungka.app.ui.components.VideoCommentsBottomSheet;
 import com.warungka.app.ui.product.ProductDetailActivity;
 import com.warungka.app.utils.LiquidGlassAnimator;
+import com.warungka.app.utils.SessionManager;
 import com.warungka.app.utils.TikTokAuthManager;
 import com.warungka.app.viewmodel.VideoViewModel;
 
@@ -47,6 +63,20 @@ public class VideoFragment extends Fragment {
     private WarungKaRepository repository;
     private TikTokAuthManager tikTokAuthManager;
     private VideoReelAdapter adapter;
+    private ExoPlayer exoPlayer;
+    private boolean isMuted = false;
+    private boolean isNearbyTabActive = false;
+
+    private final ActivityResultLauncher<String[]> locationPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean granted = Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_FINE_LOCATION))
+                        || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION));
+                if (granted) {
+                    activateNearbyFeedIfGpsReady();
+                } else if (isAdded()) {
+                    Toast.makeText(requireContext(), "Izin lokasi diperlukan untuk tab Terdekat", Toast.LENGTH_SHORT).show();
+                }
+            });
 
     @Nullable
     @Override
@@ -98,15 +128,50 @@ public class VideoFragment extends Fragment {
             }
 
             @Override
+            public void onLikeToggle(VideoReel reel, Runnable rollback) {
+                if (reel == null || !isAdded()) return;
+                SessionManager session = new SessionManager(requireContext());
+                String uid = session.getSupabaseUserId();
+                String jwt = session.getSupabaseAccessToken();
+                if (TextUtils.isEmpty(uid) || TextUtils.isEmpty(jwt)) {
+                    rollback.run();
+                    Toast.makeText(requireContext(), "Silakan masuk akun untuk menyukai video", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                SupabaseDataClient.SimpleCallback cb = (ok, msg) -> {
+                    if (!ok && isAdded()) {
+                        rollback.run();
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                    }
+                };
+                if (reel.isLiked()) {
+                    SupabaseDataClient.likeVideo(uid, reel.getId(), jwt, cb);
+                } else {
+                    SupabaseDataClient.unlikeVideo(uid, reel.getId(), jwt, cb);
+                }
+            }
+
+            @Override
             public void onCommentClick(VideoReel reel) {
-                if (reel == null || binding == null) return;
-                Toast.makeText(requireContext(), "Komentar untuk " + reel.getCreatorName(), Toast.LENGTH_SHORT).show();
+                if (reel == null || binding == null || !isAdded()) return;
+                VideoCommentsBottomSheet.show(
+                        requireContext(),
+                        reel.getId(),
+                        reel.getCreatorName(),
+                        () -> Toast.makeText(requireContext(), "Komentar ditambahkan", Toast.LENGTH_SHORT).show()
+                );
             }
 
             @Override
             public void onShareClick(VideoReel reel) {
-                if (binding == null) return;
-                Toast.makeText(requireContext(), "Bagikan video karya", Toast.LENGTH_SHORT).show();
+                if (reel == null || binding == null || !isAdded()) return;
+                Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                sendIntent.setType("text/plain");
+                String text = reel.getCreatorName()
+                        + (TextUtils.isEmpty(reel.getCaption()) ? "" : "\n" + reel.getCaption())
+                        + (TextUtils.isEmpty(reel.getVideoUrl()) ? "" : "\n" + reel.getVideoUrl());
+                sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(sendIntent, "Bagikan Video Karya"));
             }
         });
 
@@ -140,9 +205,24 @@ public class VideoFragment extends Fragment {
 
         if (saved.isEmpty()) {
             viewModel.setReelsFromServer(Collections.emptyList());
-            return;
+        } else {
+            viewModel.setReelsFromServer(saved);
         }
-        viewModel.setReelsFromServer(saved);
+
+        if (repository != null && isAdded()) {
+            String jwt = new com.warungka.app.utils.SessionManager(requireContext()).getSupabaseAccessToken();
+            com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(repository, jwt, (ok, msg) -> {
+                if (!ok || !isAdded() || binding == null || viewModel == null) return;
+                try {
+                    List<VideoReel> refreshed = repository.getPublishedReels();
+                    if (refreshed != null && !refreshed.isEmpty()) {
+                        viewModel.setReelsFromServer(refreshed);
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            });
+        }
+        if (saved.isEmpty()) return;
 
         // Refresh cover_image_url & embed_link via POST /v2/video/query/
         if (tikTokAuthManager != null && tikTokAuthManager.isConnected()) {
@@ -204,10 +284,49 @@ public class VideoFragment extends Fragment {
 
         String embedUrl = reel.getVideoUrl();
         if (!isLoadableUrl(embedUrl)) {
-            // No embed link yet: keep the cover placeholder instead of loading an invalid URL.
             holder.binding.webViewReel.setVisibility(View.GONE);
+            holder.binding.playerView.setVisibility(View.GONE);
             return;
         }
+
+        String cleanUrl = embedUrl.trim();
+        String lower = cleanUrl.toLowerCase(Locale.ROOT);
+        boolean isDirectVideo = lower.contains("/seller-videos/")
+                || lower.endsWith(".mp4")
+                || lower.endsWith(".webm")
+                || lower.endsWith(".mov");
+
+        if (isDirectVideo) {
+            holder.binding.webViewReel.setVisibility(View.GONE);
+            holder.binding.playerView.setVisibility(View.VISIBLE);
+            ensureExoPlayer();
+            detachAllOtherPlayerViews(holder.binding.playerView);
+            holder.binding.playerView.setPlayer(exoPlayer);
+            exoPlayer.setMediaItem(MediaItem.fromUri(cleanUrl));
+            exoPlayer.setRepeatMode(Player.REPEAT_MODE_ONE);
+            exoPlayer.setVolume(isMuted ? 0f : 1f);
+            exoPlayer.prepare();
+            exoPlayer.setPlayWhenReady(true);
+            holder.binding.imgReelCoverPlaceholder.setVisibility(View.GONE);
+
+            holder.binding.btnMuteToggle.setText(isMuted ? "Bisu" : "Suara");
+            holder.binding.btnMuteToggle.setOnClickListener(v -> {
+                isMuted = !isMuted;
+                if (exoPlayer != null) exoPlayer.setVolume(isMuted ? 0f : 1f);
+                holder.binding.btnMuteToggle.setText(isMuted ? "Bisu" : "Suara");
+            });
+            holder.binding.playerView.setOnClickListener(v -> {
+                if (exoPlayer != null) {
+                    exoPlayer.setPlayWhenReady(!exoPlayer.getPlayWhenReady());
+                }
+            });
+            return;
+        }
+
+        if (exoPlayer != null) {
+            exoPlayer.pause();
+        }
+        holder.binding.playerView.setVisibility(View.GONE);
 
         try {
             WebView webView = holder.binding.webViewReel;
@@ -227,11 +346,32 @@ public class VideoFragment extends Fragment {
                 }
             });
             webView.setVisibility(View.VISIBLE);
-            webView.loadUrl(embedUrl.trim());
+            webView.loadUrl(cleanUrl);
         } catch (RuntimeException e) {
-            // WebView unavailable (missing system component) - fall back to the cover image.
             holder.binding.imgReelCoverPlaceholder.setVisibility(View.VISIBLE);
             holder.binding.webViewReel.setVisibility(View.GONE);
+        }
+    }
+
+    private void ensureExoPlayer() {
+        if (exoPlayer == null && isAdded()) {
+            exoPlayer = new ExoPlayer.Builder(requireContext()).build();
+        }
+    }
+
+    private void detachAllOtherPlayerViews(androidx.media3.ui.PlayerView activeView) {
+        if (binding == null) return;
+        View child = binding.viewPagerVideos.getChildAt(0);
+        if (!(child instanceof RecyclerView)) return;
+        RecyclerView rv = (RecyclerView) child;
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            RecyclerView.ViewHolder vh = rv.getChildViewHolder(rv.getChildAt(i));
+            if (vh instanceof VideoReelAdapter.ReelViewHolder) {
+                androidx.media3.ui.PlayerView pv = ((VideoReelAdapter.ReelViewHolder) vh).binding.playerView;
+                if (pv != activeView && pv.getPlayer() != null) {
+                    pv.setPlayer(null);
+                }
+            }
         }
     }
 
@@ -269,10 +409,63 @@ public class VideoFragment extends Fragment {
         binding.btnRefreshVideos.setOnClickListener(v -> loadPublishedReels());
         binding.btnSearchVideo.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SearchActivity.class)));
-        binding.tabVideoNearby.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Menampilkan video terdekat", Toast.LENGTH_SHORT).show());
-        binding.tabVideoForYou.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Menampilkan video untukmu", Toast.LENGTH_SHORT).show());
+        binding.tabVideoNearby.setOnClickListener(v -> activateNearbyFeedIfGpsReady());
+        binding.tabVideoForYou.setOnClickListener(v -> {
+            isNearbyTabActive = false;
+            updateFeedTabStyles();
+            loadPublishedReels();
+        });
+    }
+
+    private void updateFeedTabStyles() {
+        if (binding == null) return;
+        binding.tabVideoNearby.setAlpha(isNearbyTabActive ? 1.0f : 0.65f);
+        binding.tabVideoForYou.setAlpha(isNearbyTabActive ? 0.65f : 1.0f);
+    }
+
+    private void activateNearbyFeedIfGpsReady() {
+        if (!isAdded()) return;
+        boolean fine = ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean coarse = ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        if (!fine && !coarse) {
+            locationPermLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            });
+            return;
+        }
+        LocationManager lm = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
+        boolean gpsOn = lm != null && (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
+        if (!gpsOn) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Aktifkan Lokasi / GPS")
+                    .setMessage("Tab Terdekat memerlukan GPS/Lokasi aktif untuk menampilkan video dari toko terdekat.")
+                    .setPositiveButton("Buka Pengaturan Lokasi", (d, w) ->
+                            startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)))
+                    .setNegativeButton("Batal", null)
+                    .show();
+            return;
+        }
+
+        isNearbyTabActive = true;
+        updateFeedTabStyles();
+        try {
+            Location loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (loc == null) loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (loc != null) {
+                Toast.makeText(requireContext(),
+                        String.format(Locale.US, "Menampilkan video terdekat (%.3f, %.3f)",
+                                loc.getLatitude(), loc.getLongitude()),
+                        Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(requireContext(), "Lokasi aktif • Memuat video terdekat", Toast.LENGTH_SHORT).show();
+            }
+        } catch (SecurityException ignored) {
+        }
+        loadPublishedReels();
     }
 
     private void observeState() {
@@ -320,13 +513,27 @@ public class VideoFragment extends Fragment {
     }
 
     @Override
+    public void onPause() {
+        super.onPause();
+        if (exoPlayer != null) exoPlayer.pause();
+    }
+
+    @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
-        if (!hidden && binding != null) loadPublishedReels();
+        if (hidden) {
+            if (exoPlayer != null) exoPlayer.pause();
+        } else if (binding != null) {
+            loadPublishedReels();
+        }
     }
 
     @Override
     public void onDestroyView() {
+        if (exoPlayer != null) {
+            exoPlayer.release();
+            exoPlayer = null;
+        }
         if (binding != null) {
             binding.viewPagerVideos.setAdapter(null);
         }

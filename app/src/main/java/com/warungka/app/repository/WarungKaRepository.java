@@ -2506,4 +2506,98 @@ public class WarungKaRepository {
         }
         return ids;
     }
+
+    // ==================== REMOTE SUPABASE MIRROR UPSERTS ====================
+
+    public void upsertRemoteStore(String id, String name, String category, String description,
+                                  String address, double lat, double lng, double radiusKm,
+                                  String openHours, boolean isOpen, double ratingAvg, int followers) {
+        upsertRemoteStore(id, name, category, description, address, lat, lng, radiusKm,
+                openHours, isOpen, ratingAvg, followers, "", "");
+    }
+
+    public void upsertRemoteStore(String id, String name, String category, String description,
+                                  String address, double lat, double lng, double radiusKm,
+                                  String openHours, boolean isOpen, double ratingAvg, int followers,
+                                  String avatarUri, String bannerUri) {
+        if (TextUtils.isEmpty(id) || TextUtils.isEmpty(name)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", id);
+        cv.put("name", name);
+        cv.put("category", category != null ? category : "Kriya Lokal");
+        cv.put("description", description != null ? description : "");
+        cv.put("address", address != null ? address : "");
+        cv.put("latitude", lat != 0 ? lat : -7.3274);
+        cv.put("longitude", lng != 0 ? lng : 108.2207);
+        cv.put("delivery_radius_km", radiusKm > 0 ? radiusKm : 5.0);
+        cv.put("open_hours", openHours != null ? openHours : "08:00 - 20:00");
+        cv.put("is_open", isOpen ? 1 : 0);
+        cv.put("rating", ratingAvg > 0 ? ratingAvg : 5.0);
+        cv.put("followers", Math.max(0, followers));
+        cv.put("avatar_uri", avatarUri != null ? avatarUri : "");
+        cv.put("banner_uri", bannerUri != null ? bannerUri : "");
+        cv.put("distance_km", 0.5);
+        db.insertWithOnConflict("stores", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void upsertRemoteProduct(String id, String shopId, String storeName, String title,
+                                    String sku, String description, double priceIdr, int stock,
+                                    int lowStockThreshold, boolean isConsignment,
+                                    double consignmentFeePct, String imageUrl, boolean isActive) {
+        if (TextUtils.isEmpty(id) || TextUtils.isEmpty(title)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", id);
+        cv.put("shop_id", shopId);
+        cv.put("store_id", shopId);
+        cv.put("store_name", storeName != null ? storeName : "Mitra WarungKa");
+        cv.put("name", title);
+        cv.put("sku", sku != null ? sku : "");
+        cv.put("category", "Kriya Lokal");
+        cv.put("description", description != null ? description : "");
+        cv.put("price", priceIdr);
+        cv.put("stock", Math.max(0, stock));
+        cv.put("low_stock_threshold", Math.max(0, lowStockThreshold));
+        cv.put("is_consignment", isConsignment ? 1 : 0);
+        cv.put("consignment_fee_pct", consignmentFeePct);
+        cv.put("image_url", imageUrl != null ? imageUrl : "");
+        cv.put("is_active", isActive ? 1 : 0);
+        cv.put("updated_at", System.currentTimeMillis());
+        db.insertWithOnConflict("products", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void upsertRemoteVideo(String id, String shopId, String title, String caption,
+                                  String videoPath, String thumbnailPath, String status,
+                                  long viewsCount) {
+        if (TextUtils.isEmpty(id) || TextUtils.isEmpty(videoPath)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", id);
+        cv.put("shop_id", shopId != null ? shopId : "");
+        cv.put("title", title != null ? title : "Video Karya");
+        cv.put("caption", caption != null ? caption : "");
+        cv.put("video_path", videoPath);
+        cv.put("thumbnail_path", thumbnailPath != null ? thumbnailPath : "");
+        cv.put("status", status != null ? status : "PUBLISHED");
+        cv.put("views_count", Math.max(0, viewsCount));
+        cv.put("created_at", System.currentTimeMillis());
+        db.insertWithOnConflict("seller_videos", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+
+        if ("PUBLISHED".equalsIgnoreCase(status)) {
+            ContentValues reel = new ContentValues();
+            reel.put("video_id", id);
+            reel.put("title", title != null ? title : "Video Karya");
+            reel.put("description", caption != null ? caption : "");
+            reel.put("duration", 0);
+            reel.put("cover_image_url", thumbnailPath != null ? thumbnailPath : "");
+            reel.put("embed_link", videoPath);
+            reel.put("share_url", videoPath);
+            reel.put("creator_name", "Mitra WarungKa");
+            reel.put("creator_avatar", "");
+            reel.put("tagged_product_id", "");
+            reel.put("published_at", System.currentTimeMillis());
+            db.insertWithOnConflict("published_reels", null, reel, SQLiteDatabase.CONFLICT_REPLACE);
+        }
+    }
 }

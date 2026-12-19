@@ -243,7 +243,42 @@ public class CheckoutActivity extends AppCompatActivity {
 
     private void completeOrder(String paymentMethod, String initialStatus) {
         String delivery = binding.rbSelfPickup.isChecked() ? "Ambil di Toko" : "Kurir Instan";
+        String fulfillmentType = binding.rbSelfPickup.isChecked() ? "PICKUP" : "DELIVERY";
         String addressText = binding.tvCheckoutAddress.getText().toString();
+        String jwt = sessionManager.getSupabaseAccessToken();
+
+        // Dispatch real server-side checkout & atomic stock deduction via Vercel /api/payments/create
+        if (jwt != null && !jwt.trim().isEmpty()) {
+            java.util.Map<String, com.google.gson.JsonArray> byStore = new java.util.LinkedHashMap<>();
+            for (CartItem ci : cartItems) {
+                String sid = ci.getStoreId() != null ? ci.getStoreId() : "";
+                if (sid.isEmpty()) continue;
+                com.google.gson.JsonArray arr = byStore.get(sid);
+                if (arr == null) {
+                    arr = new com.google.gson.JsonArray();
+                    byStore.put(sid, arr);
+                }
+                com.google.gson.JsonObject itemObj = new com.google.gson.JsonObject();
+                String prodId = ci.getProduct() != null ? ci.getProduct().getId() : ci.getId();
+                itemObj.addProperty("product_id", prodId);
+                itemObj.addProperty("quantity", ci.getQuantity());
+                arr.add(itemObj);
+            }
+            for (java.util.Map.Entry<String, com.google.gson.JsonArray> entry : byStore.entrySet()) {
+                com.warungka.app.data.network.SupabaseDataClient.createPaymentOrder(
+                        jwt,
+                        entry.getKey(),
+                        fulfillmentType,
+                        entry.getValue(),
+                        (long) shippingCost,
+                        (long) breakdown.totalDiscount,
+                        addressText,
+                        "QRIS".equalsIgnoreCase(paymentMethod) ? "qris" : "wallet",
+                        (ok, msg) -> {}
+                );
+            }
+        }
+
         List<Order> orders = repository.createOrdersFromCart(
                 cartItems, shippingCost, selectedVoucher, breakdown.coinsUsed,
                 paymentMethod, delivery, addressText, "", initialStatus);

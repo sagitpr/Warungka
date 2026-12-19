@@ -86,6 +86,19 @@
                 android:textColor="@color/gray_muted"
                 android:textSize="13sp" />
 
+            <TextView
+                android:id="@+id/tvDemoOtpNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@color/emerald_soft"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:text="[Demo Lokal] Simulasi OTP aktif di mode DEBUG. Cek notifikasi perangkat untuk melihat kode 6 digit (berlaku 120 detik)."
+                android:textColor="@color/emerald_primary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <!-- 6 OTP Boxes -->
             <LinearLayout
                 android:layout_width="match_parent"

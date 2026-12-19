@@ -1,12 +1,15 @@
 package com.warungka.app.adapter;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -23,6 +26,7 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
 
     public interface OnReelActionListener {
         void onBuyTaggedProduct(VideoReel.TaggedProduct product);
+        void onLikeToggle(VideoReel reel, Runnable rollback);
         void onCommentClick(VideoReel reel);
         void onShareClick(VideoReel reel);
     }
@@ -78,6 +82,15 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
             binding.tvLikeCount.setText(String.valueOf(reel.getLikeCount()));
             binding.tvCommentCount.setText(String.valueOf(reel.getCommentCount()));
 
+            Glide.with(context)
+                    .load(reel.getCreatorAvatarUrl())
+                    .circleCrop()
+                    .placeholder(R.drawable.ic_logo_warungka)
+                    .error(R.drawable.ic_logo_warungka)
+                    .into(binding.imgCreatorAvatar);
+
+            applyLikeVisual(reel.isLiked());
+
             if (!TextUtils.isEmpty(reel.getDistanceText())) {
                 binding.pillVideoLocation.setVisibility(View.VISIBLE);
                 binding.tvVideoLocation.setText(reel.getDistanceText());
@@ -103,9 +116,27 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
             }
 
             binding.btnLikeVideo.setOnClickListener(v -> {
-                reel.setLiked(!reel.isLiked());
-                reel.setLikeCount(reel.getLikeCount() + (reel.isLiked() ? 1 : -1));
-                binding.tvLikeCount.setText(String.valueOf(reel.getLikeCount()));
+                final boolean prevLiked = reel.isLiked();
+                final int prevCount = reel.getLikeCount();
+                final boolean nextLiked = !prevLiked;
+                final int nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+
+                reel.setLiked(nextLiked);
+                reel.setLikeCount(nextCount);
+                binding.tvLikeCount.setText(String.valueOf(nextCount));
+                applyLikeVisual(nextLiked);
+                binding.btnLikeVideo.animate().scaleX(1.22f).scaleY(1.22f).setDuration(110L)
+                        .withEndAction(() -> binding.btnLikeVideo.animate().scaleX(1f).scaleY(1f).setDuration(110L).start())
+                        .start();
+
+                if (listener != null) {
+                    listener.onLikeToggle(reel, () -> {
+                        reel.setLiked(prevLiked);
+                        reel.setLikeCount(prevCount);
+                        binding.tvLikeCount.setText(String.valueOf(prevCount));
+                        applyLikeVisual(prevLiked);
+                    });
+                }
             });
 
             binding.btnCommentVideo.setOnClickListener(v -> {
@@ -115,6 +146,11 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
             binding.btnShareVideo.setOnClickListener(v -> {
                 if (listener != null) listener.onShareClick(reel);
             });
+        }
+
+        private void applyLikeVisual(boolean liked) {
+            int color = liked ? Color.parseColor("#FF2D55") : Color.WHITE;
+            ImageViewCompat.setImageTintList(binding.btnLikeVideo, ColorStateList.valueOf(color));
         }
     }
 }

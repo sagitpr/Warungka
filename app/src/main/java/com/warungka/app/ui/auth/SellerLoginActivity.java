@@ -135,30 +135,57 @@ public class SellerLoginActivity extends AppCompatActivity {
 
         if (hasError) return;
 
-        if (sessionManager.hasPasswordHash() && !sessionManager.verifyPassword(password)) {
-            binding.tvSellerPasswordError.setText("Kata sandi tidak cocok");
-            binding.tvSellerPasswordError.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        // Authenticate first, THEN look up shops belonging to this user via shop_members
+        // Authenticate against Supabase Auth, then fetch shops via shop_members
         setLoadingState(true);
-        handler.postDelayed(() -> {
-            if (isFinishing() || binding == null) return;
-            List<Store> memberStores = repository.getStoresForMember(email);
-            if (memberStores.isEmpty()) {
-                // First-time local login: link default owned shop only after successful credential entry
-                setLoadingState(false);
-                showNoMembershipDialog(email);
-                return;
-            }
-            if (memberStores.size() == 1) {
-                enterDashboard(email, memberStores.get(0));
-            } else {
-                setLoadingState(false);
-                showPostAuthStorePicker(email, memberStores);
-            }
-        }, LOGIN_INLINE_DELAY_MS);
+        com.warungka.app.data.network.SupabaseDataClient.signIn(email, password,
+                new com.warungka.app.data.network.SupabaseDataClient.AuthCallback() {
+                    @Override
+                    public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.AuthResult result) {
+                        if (isFinishing() || binding == null) return;
+                        if (result.requiresEmailConfirmation) {
+                            setLoadingState(false);
+                            binding.tvSellerPasswordError.setText("Silakan konfirmasi email Anda terlebih dahulu.");
+                            binding.tvSellerPasswordError.setVisibility(View.VISIBLE);
+                            return;
+                        }
+                        sessionManager.saveSupabaseSession(result.accessToken, result.refreshToken, result.userId);
+                        com.warungka.app.data.network.SupabaseDataClient.fetchMyShopsAndSync(
+                                result.userId, result.email, result.accessToken, repository,
+                                new com.warungka.app.data.network.SupabaseDataClient.ShopsCallback() {
+                                    @Override
+                                    public void onSuccess(List<Store> memberStores) {
+                                        if (isFinishing() || binding == null) return;
+                                        if (memberStores.isEmpty()) {
+                                            setLoadingState(false);
+                                            showNoMembershipDialog(result.email);
+                                            return;
+                                        }
+                                        if (memberStores.size() == 1) {
+                                            enterDashboard(result.email, memberStores.get(0));
+                                        } else {
+                                            setLoadingState(false);
+                                            showPostAuthStorePicker(result.email, memberStores);
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onError(String message) {
+                                        if (isFinishing() || binding == null) return;
+                                        setLoadingState(false);
+                                        binding.tvSellerPasswordError.setText(message);
+                                        binding.tvSellerPasswordError.setVisibility(View.VISIBLE);
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || binding == null) return;
+                        setLoadingState(false);
+                        binding.tvSellerPasswordError.setText(message);
+                        binding.tvSellerPasswordError.setVisibility(View.VISIBLE);
+                    }
+                });
     }
 
     private void showNoMembershipDialog(String email) {
@@ -169,6 +196,10 @@ public class SellerLoginActivity extends AppCompatActivity {
                 .setPositiveButton("Daftar Mitra Toko", (d, w) -> {
                     Intent intent = new Intent(SellerLoginActivity.this, RegisterActivity.class);
                     intent.putExtra(RegisterActivity.EXTRA_IS_SELLER, true);
+                    intent.putExtra(RegisterActivity.EXTRA_ALREADY_AUTHENTICATED, true);
+                    intent.putExtra(RegisterActivity.EXTRA_PREFILL_EMAIL, email);
+                    intent.putExtra(RegisterActivity.EXTRA_PREFILL_USER_ID, sessionManager.getSupabaseUserId());
+                    intent.putExtra(RegisterActivity.EXTRA_PREFILL_ACCESS_TOKEN, sessionManager.getSupabaseAccessToken());
                     startActivity(intent);
                 })
                 .setNegativeButton("Tutup", null)

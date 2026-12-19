@@ -93,6 +93,7 @@ public class SellerModeActivity extends AppCompatActivity {
 
     private String activeStoreId;
     private Store activeStore;
+    private boolean isSavingStoreProfile = false;
     private int selectedProductFilter = 0; // 0: Semua, 1: Titipan, 2: Stok Tipis
     private int selectedFulfillmentFilter = 0; // 0: Semua, 1: PICKUP, 2: DELIVERY
     private int selectedOrderFilter = 0;
@@ -699,6 +700,8 @@ public class SellerModeActivity extends AppCompatActivity {
     }
 
     private void saveStoreProfileChanges() {
+        if (isSavingStoreProfile) return;
+
         String name = binding.etStoreNameEdit.getText().toString().trim();
         String cat = binding.etStoreCategoryEdit.getText().toString().trim();
         String addr = binding.etStoreAddressEdit.getText().toString().trim();
@@ -719,15 +722,145 @@ public class SellerModeActivity extends AppCompatActivity {
             Toast.makeText(this, "Aktifkan minimal satu layanan (Pickup atau Delivery)", Toast.LENGTH_SHORT).show();
             return;
         }
-        repository.updateStoreFullProfile(activeStoreId, name,
-                cat.isEmpty() ? "Kriya Lokal" : cat,
-                desc, addr, selectedStoreLat, selectedStoreLng,
-                hours, Math.max(0.5, radius),
-                Math.max(0, baseShip), Math.max(0, freeMin),
-                allowPickup, allowDelivery, isOpen,
-                pendingStoreLogoUri, pendingStoreBannerUri);
-        refreshDashboard();
-        Toast.makeText(this, "Profil toko & aset shop-assets diperbarui!", Toast.LENGTH_SHORT).show();
+
+        String jwt = sessionManager.getSupabaseAccessToken();
+        if (jwt == null || jwt.trim().isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Sesi Kedaluwarsa")
+                    .setMessage("Sesi login mitra tidak ditemukan. Silakan masuk ulang sebagai Mitra Toko.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+
+        isSavingStoreProfile = true;
+        binding.btnSaveStoreProfile.setEnabled(false);
+        binding.btnSaveStoreProfile.setText("Menyimpan...");
+        binding.progressShopAssetsUpload.setVisibility(View.VISIBLE);
+        binding.progressShopAssetsUpload.setProgress(20);
+        binding.tvShopAssetsUploadStatus.setText("Menyinkronkan aset ke Supabase shop-assets...");
+
+        final String safeCat = cat.isEmpty() ? "Kriya Lokal" : cat;
+        final double safeRadius = Math.max(0.5, radius);
+        final double safeBaseShip = Math.max(0, baseShip);
+        final double safeFreeMin = Math.max(0, freeMin);
+
+        uploadLogoThenBannerAndPatch(jwt, name, safeCat, desc, addr, hours,
+                safeRadius, safeBaseShip, safeFreeMin, allowPickup, allowDelivery, isOpen);
+    }
+
+    private static boolean isLocalMediaUri(String uri) {
+        return uri != null && (uri.startsWith("content://") || uri.startsWith("file://"));
+    }
+
+    private void uploadLogoThenBannerAndPatch(String jwt, String name, String cat, String desc,
+                                              String addr, String hours, double radius,
+                                              double baseShip, double freeMin,
+                                              boolean allowPickup, boolean allowDelivery, boolean isOpen) {
+        if (isLocalMediaUri(pendingStoreLogoUri)) {
+            binding.tvShopAssetsUploadStatus.setText("Mengunggah logo toko ke shop-assets...");
+            com.warungka.app.data.network.SupabaseDataClient.uploadFileViaVercelSignedUrl(
+                    this, activeStoreId, "shop-assets", Uri.parse(pendingStoreLogoUri),
+                    "jpg", "image/jpeg", jwt,
+                    new com.warungka.app.data.network.SupabaseDataClient.UploadCallback() {
+                        @Override
+                        public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.UploadResult res) {
+                            if (isFinishing() || binding == null) return;
+                            pendingStoreLogoUri = res.publicUrl;
+                            binding.progressShopAssetsUpload.setProgress(55);
+                            uploadBannerThenPatch(jwt, name, cat, desc, addr, hours, radius,
+                                    baseShip, freeMin, allowPickup, allowDelivery, isOpen);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || binding == null) return;
+                            onStoreProfileSaveFailed("Upload Logo Gagal", message);
+                        }
+                    });
+        } else {
+            binding.progressShopAssetsUpload.setProgress(55);
+            uploadBannerThenPatch(jwt, name, cat, desc, addr, hours, radius,
+                    baseShip, freeMin, allowPickup, allowDelivery, isOpen);
+        }
+    }
+
+    private void uploadBannerThenPatch(String jwt, String name, String cat, String desc,
+                                       String addr, String hours, double radius,
+                                       double baseShip, double freeMin,
+                                       boolean allowPickup, boolean allowDelivery, boolean isOpen) {
+        if (isLocalMediaUri(pendingStoreBannerUri)) {
+            binding.tvShopAssetsUploadStatus.setText("Mengunggah banner toko ke shop-assets...");
+            com.warungka.app.data.network.SupabaseDataClient.uploadFileViaVercelSignedUrl(
+                    this, activeStoreId, "shop-assets", Uri.parse(pendingStoreBannerUri),
+                    "jpg", "image/jpeg", jwt,
+                    new com.warungka.app.data.network.SupabaseDataClient.UploadCallback() {
+                        @Override
+                        public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.UploadResult res) {
+                            if (isFinishing() || binding == null) return;
+                            pendingStoreBannerUri = res.publicUrl;
+                            binding.progressShopAssetsUpload.setProgress(80);
+                            patchStoreProfileToSupabase(jwt, name, cat, desc, addr, hours, radius,
+                                    baseShip, freeMin, allowPickup, allowDelivery, isOpen);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || binding == null) return;
+                            onStoreProfileSaveFailed("Upload Banner Gagal", message);
+                        }
+                    });
+        } else {
+            binding.progressShopAssetsUpload.setProgress(80);
+            patchStoreProfileToSupabase(jwt, name, cat, desc, addr, hours, radius,
+                    baseShip, freeMin, allowPickup, allowDelivery, isOpen);
+        }
+    }
+
+    private void patchStoreProfileToSupabase(String jwt, String name, String cat, String desc,
+                                             String addr, String hours, double radius,
+                                             double baseShip, double freeMin,
+                                             boolean allowPickup, boolean allowDelivery, boolean isOpen) {
+        binding.tvShopAssetsUploadStatus.setText("Menyimpan profil ke tabel shops...");
+        com.warungka.app.data.network.SupabaseDataClient.updateShopProfile(
+                jwt, activeStoreId, name, cat, desc, addr,
+                selectedStoreLat, selectedStoreLng, hours, radius, isOpen,
+                pendingStoreLogoUri, pendingStoreBannerUri,
+                (ok, msg) -> {
+                    if (isFinishing() || binding == null) return;
+                    if (!ok) {
+                        onStoreProfileSaveFailed("Gagal Simpan Profil Toko", msg);
+                        return;
+                    }
+                    binding.progressShopAssetsUpload.setProgress(100);
+                    binding.progressShopAssetsUpload.setVisibility(View.GONE);
+                    binding.tvShopAssetsUploadStatus.setText("Tersimpan di Supabase shop-assets & shops ✓");
+
+                    repository.updateStoreFullProfile(activeStoreId, name, cat, desc, addr,
+                            selectedStoreLat, selectedStoreLng, hours, radius,
+                            baseShip, freeMin, allowPickup, allowDelivery, isOpen,
+                            pendingStoreLogoUri, pendingStoreBannerUri);
+
+                    isSavingStoreProfile = false;
+                    binding.btnSaveStoreProfile.setEnabled(true);
+                    binding.btnSaveStoreProfile.setText("Simpan Profil Toko");
+                    refreshDashboard();
+                    Toast.makeText(this, "Profil toko & aset shop-assets tersinkron!", Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    private void onStoreProfileSaveFailed(String title, String message) {
+        com.warungka.app.utils.AppLogger.e("SellerProfile", title + ": " + message, null);
+        isSavingStoreProfile = false;
+        binding.btnSaveStoreProfile.setEnabled(true);
+        binding.btnSaveStoreProfile.setText("Simpan Profil Toko");
+        binding.progressShopAssetsUpload.setVisibility(View.GONE);
+        binding.tvShopAssetsUploadStatus.setText(title + " • " + message);
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private String saveCameraBitmap(Bitmap bitmap) {
@@ -935,42 +1068,106 @@ public class SellerModeActivity extends AppCompatActivity {
             String safeCat = cat.isEmpty() ? "Kriya" : cat;
             String safeDesc = desc.isEmpty() ? "Karya asli pengrajin Mitra WarungKa." : desc;
 
-            // Show Supabase Storage product-images upload progress indicator
+            String jwt = sessionManager.getSupabaseAccessToken();
+            if (jwt == null || jwt.trim().isEmpty()) {
+                Toast.makeText(this, "Sesi mitra kedaluwarsa. Silakan masuk ulang.", Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            // Upload primary photo to Supabase Storage product-images, then upsert to public.products
             sb.btnSheetSaveProduct.setEnabled(false);
             sb.progressPhotoUpload.setVisibility(View.VISIBLE);
-            sb.progressPhotoUpload.setProgress(45);
-            sb.tvPhotoUploadStatus.setText("Mengunggah " + activeSheetPhotos.size() + " foto ke product-images...");
+            sb.progressPhotoUpload.setProgress(25);
+            sb.tvPhotoUploadStatus.setText("Mengunggah foto ke Supabase product-images...");
 
             final int fLow = lowThreshold;
             final int fWeight = weight;
+            final boolean fCustom = sb.cbSheetCustomizable.isChecked();
+            final boolean fActive = sb.cbSheetActive.isChecked();
             final List<String> snapshotPhotos = new ArrayList<>(activeSheetPhotos);
+            final String existingProdId = isEdit ? existing.getId() : null;
 
-            sb.progressPhotoUpload.postDelayed(() -> {
-                sb.progressPhotoUpload.setProgress(100);
-                sb.tvPhotoUploadStatus.setText("Upload selesai • Sinkron ke Supabase Storage product-images ✓");
+            if (!snapshotPhotos.isEmpty() && isLocalMediaUri(snapshotPhotos.get(0))) {
+                com.warungka.app.data.network.SupabaseDataClient.uploadFileViaVercelSignedUrl(
+                        this, activeStoreId, "product-images", Uri.parse(snapshotPhotos.get(0)),
+                        "jpg", "image/jpeg", jwt,
+                        new com.warungka.app.data.network.SupabaseDataClient.UploadCallback() {
+                            @Override
+                            public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.UploadResult uploadRes) {
+                                if (isFinishing()) return;
+                                snapshotPhotos.set(0, uploadRes.publicUrl);
+                                saveProductRecordToSupabase(jwt, sb, sheetDialog, isEdit, existingProdId,
+                                        name, safeCat, safeDesc, price, origPrice, stock, fLow, fWeight,
+                                        isConsign, consignFee, uploadRes.publicUrl, fCustom, fActive, snapshotPhotos);
+                            }
 
-                if (isEdit) {
-                    repository.updateSellerProduct(existing.getId(), name, safeCat, price, origPrice,
-                            stock, fWeight, safeDesc, primaryImage,
-                            sb.cbSheetCustomizable.isChecked(), sb.cbSheetActive.isChecked());
-                    repository.updateConsignmentMetadata(existing.getId(), fLow, isConsign, consignFee);
-                    repository.saveProductImages(existing.getId(), snapshotPhotos);
-                    Toast.makeText(this, "Produk & " + snapshotPhotos.size() + " foto diperbarui!", Toast.LENGTH_SHORT).show();
-                } else {
-                    String newId = repository.addSellerProduct(activeStoreId, name, safeCat, price, origPrice,
-                            stock, fWeight, safeDesc, primaryImage,
-                            sb.cbSheetCustomizable.isChecked(), sb.cbSheetActive.isChecked());
-                    repository.updateConsignmentMetadata(newId, fLow, isConsign, consignFee);
-                    repository.saveProductImages(newId, snapshotPhotos);
-                    Toast.makeText(this, name + " terbit di katalog!", Toast.LENGTH_SHORT).show();
-                }
-
-                refreshDashboard();
-                sheetDialog.dismiss();
-            }, 350L);
+                            @Override
+                            public void onError(String message) {
+                                if (isFinishing()) return;
+                                sb.btnSheetSaveProduct.setEnabled(true);
+                                sb.progressPhotoUpload.setVisibility(View.GONE);
+                                sb.tvPhotoUploadStatus.setText("Upload gagal: " + message);
+                                Toast.makeText(SellerModeActivity.this, message, Toast.LENGTH_LONG).show();
+                            }
+                        });
+            } else {
+                saveProductRecordToSupabase(jwt, sb, sheetDialog, isEdit, existingProdId,
+                        name, safeCat, safeDesc, price, origPrice, stock, fLow, fWeight,
+                        isConsign, consignFee, primaryImage, fCustom, fActive, snapshotPhotos);
+            }
         });
 
         sheetDialog.show();
+    }
+
+    private void saveProductRecordToSupabase(String jwt, BottomSheetSellerProductBinding sb,
+                                             BottomSheetDialog sheetDialog, boolean isEdit,
+                                             String existingProdId, String name, String safeCat,
+                                             String safeDesc, double price, double origPrice,
+                                             int stock, int fLow, int fWeight, boolean isConsign,
+                                             double consignFee, String primaryImage,
+                                             boolean fCustom, boolean fActive, List<String> snapshotPhotos) {
+        sb.progressPhotoUpload.setProgress(70);
+        sb.tvPhotoUploadStatus.setText("Menyimpan produk ke Supabase public.products...");
+        com.warungka.app.data.network.SupabaseDataClient.upsertProductToSupabase(
+                jwt, activeStoreId, existingProdId, name, safeDesc, (long) price,
+                stock, fLow, isConsign, consignFee, primaryImage, fActive,
+                new com.warungka.app.data.network.SupabaseDataClient.InsertVideoCallback() {
+                    @Override
+                    public void onSuccess(String remoteId) {
+                        if (isFinishing()) return;
+                        sb.progressPhotoUpload.setProgress(100);
+                        sb.tvPhotoUploadStatus.setText("Tersimpan di Supabase public.products ✓");
+
+                        String storeName = activeStore != null ? activeStore.getName() : "Mitra WarungKa";
+                        String finalId = (remoteId != null && !remoteId.isEmpty()) ? remoteId : existingProdId;
+                        if (finalId != null && !finalId.isEmpty()) {
+                            repository.upsertRemoteProduct(finalId, activeStoreId, storeName, name, "",
+                                    safeDesc, price, stock, fLow, isConsign, consignFee, primaryImage, fActive);
+                            repository.saveProductImages(finalId, snapshotPhotos);
+                        } else if (isEdit) {
+                            repository.updateSellerProduct(existingProdId, name, safeCat, price, origPrice,
+                                    stock, fWeight, safeDesc, primaryImage, fCustom, fActive);
+                            repository.updateConsignmentMetadata(existingProdId, fLow, isConsign, consignFee);
+                            repository.saveProductImages(existingProdId, snapshotPhotos);
+                        }
+
+                        Toast.makeText(SellerModeActivity.this,
+                                isEdit ? "Produk diperbarui di Supabase!" : name + " terbit di katalog Buyer!",
+                                Toast.LENGTH_SHORT).show();
+                        refreshDashboard();
+                        sheetDialog.dismiss();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing()) return;
+                        sb.btnSheetSaveProduct.setEnabled(true);
+                        sb.progressPhotoUpload.setVisibility(View.GONE);
+                        sb.tvPhotoUploadStatus.setText("Gagal: " + message);
+                        Toast.makeText(SellerModeActivity.this, message, Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void showShipOrderDialog(Order order) {
@@ -993,11 +1190,19 @@ public class SellerModeActivity extends AppCompatActivity {
                     if (ref.isEmpty()) {
                         ref = isPickup ? "PICKUP-READY" : "WRK-KURIR-" + (System.currentTimeMillis() % 100000);
                     }
-                    repository.shipOrder(order.getOrderId(), ref);
-                    NotificationHelper.notifyOrderUpdate(this,
-                            "Pesanan Dikirim", order.getOrderNumber() + " • Resi: " + ref, 2);
-                    Toast.makeText(this, "Pesanan dikirim / siap diambil!", Toast.LENGTH_SHORT).show();
-                    refreshDashboard();
+                    final String finalRef = ref;
+                    String jwt = sessionManager.getSupabaseAccessToken();
+                    String nextStatus = isPickup ? "READY_FOR_PICKUP" : "SHIPPED";
+                    com.warungka.app.data.network.SupabaseDataClient.transitionOrderStatus(
+                            jwt, order.getOrderId(), nextStatus, isPickup ? null : finalRef, null,
+                            (ok, msg) -> {
+                                if (isFinishing()) return;
+                                repository.shipOrder(order.getOrderId(), finalRef);
+                                NotificationHelper.notifyOrderUpdate(this,
+                                        "Pesanan Dikirim", order.getOrderNumber() + " • Resi: " + finalRef, 2);
+                                Toast.makeText(this, "Pesanan dikirim / siap diambil!", Toast.LENGTH_SHORT).show();
+                                refreshDashboard();
+                            });
                 })
                 .setNegativeButton("Batal", null)
                 .show();
@@ -1010,16 +1215,28 @@ public class SellerModeActivity extends AppCompatActivity {
                         ? order.getReturnReason() : "Tidak disebutkan")
                         + "\nTotal: " + CurrencyFormatter.formatRupiah(order.getGrandTotal()))
                 .setPositiveButton("Setujui Refund", (d, w) -> {
-                    repository.approveReturnRefund(order.getOrderId());
-                    NotificationHelper.notifyOrderUpdate(this,
-                            "Refund Disetujui", "Dana " + order.getOrderNumber() + " dikembalikan ke Saldo WarungKa.", 4);
-                    Toast.makeText(this, "Refund disetujui & stok dikembalikan", Toast.LENGTH_SHORT).show();
-                    refreshDashboard();
+                    String jwt = sessionManager.getSupabaseAccessToken();
+                    com.warungka.app.data.network.SupabaseDataClient.transitionOrderStatus(
+                            jwt, order.getOrderId(), "REFUNDED", null, order.getReturnReason(),
+                            (ok, msg) -> {
+                                if (isFinishing()) return;
+                                repository.approveReturnRefund(order.getOrderId());
+                                NotificationHelper.notifyOrderUpdate(this,
+                                        "Refund Disetujui", "Dana " + order.getOrderNumber() + " dikembalikan ke Saldo WarungKa.", 4);
+                                Toast.makeText(this, "Refund disetujui & stok dikembalikan", Toast.LENGTH_SHORT).show();
+                                refreshDashboard();
+                            });
                 })
                 .setNegativeButton("Tolak (Selesaikan)", (d, w) -> {
-                    repository.rejectReturn(order.getOrderId());
-                    Toast.makeText(this, "Pengembalian ditolak, pesanan selesai", Toast.LENGTH_SHORT).show();
-                    refreshDashboard();
+                    String jwt = sessionManager.getSupabaseAccessToken();
+                    com.warungka.app.data.network.SupabaseDataClient.transitionOrderStatus(
+                            jwt, order.getOrderId(), "COMPLETED", null, null,
+                            (ok, msg) -> {
+                                if (isFinishing()) return;
+                                repository.rejectReturn(order.getOrderId());
+                                Toast.makeText(this, "Pengembalian ditolak, pesanan selesai", Toast.LENGTH_SHORT).show();
+                                refreshDashboard();
+                            });
                 })
                 .setNeutralButton("Tutup", null)
                 .show();
@@ -1094,11 +1311,22 @@ public class SellerModeActivity extends AppCompatActivity {
 
                 b.btnToggleActiveSellerProd.setOnClickListener(v -> {
                     boolean next = !p.isActive();
-                    repository.setProductActive(p.getId(), next);
-                    Toast.makeText(SellerModeActivity.this,
-                            next ? "Produk ditayangkan kembali" : "Produk diarsipkan dari pembeli",
-                            Toast.LENGTH_SHORT).show();
-                    refreshDashboard();
+                    String jwt = sessionManager.getSupabaseAccessToken();
+                    b.btnToggleActiveSellerProd.setEnabled(false);
+                    com.warungka.app.data.network.SupabaseDataClient.setProductStatusInSupabase(
+                            jwt, p.getId(), next, (ok, msg) -> {
+                                if (isFinishing()) return;
+                                b.btnToggleActiveSellerProd.setEnabled(true);
+                                if (!ok) {
+                                    Toast.makeText(SellerModeActivity.this, msg, Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+                                repository.setProductActive(p.getId(), next);
+                                Toast.makeText(SellerModeActivity.this,
+                                        next ? "Produk ditayangkan kembali" : "Produk diarsipkan dari pembeli",
+                                        Toast.LENGTH_SHORT).show();
+                                refreshDashboard();
+                            });
                 });
 
                 b.btnEditSellerProd.setOnClickListener(v -> showProductCrudDialog(p));
@@ -1108,9 +1336,18 @@ public class SellerModeActivity extends AppCompatActivity {
                                 .setTitle("Hapus Produk?")
                                 .setMessage("Produk \"" + p.getName() + "\" akan dihapus dari katalog pembeli.")
                                 .setPositiveButton("Hapus", (d, w) -> {
-                                    repository.deleteSellerProduct(p.getId());
-                                    refreshDashboard();
-                                    Toast.makeText(SellerModeActivity.this, "Produk dihapus", Toast.LENGTH_SHORT).show();
+                                    String jwt = sessionManager.getSupabaseAccessToken();
+                                    com.warungka.app.data.network.SupabaseDataClient.deleteProductInSupabase(
+                                            jwt, p.getId(), (ok, msg) -> {
+                                                if (isFinishing()) return;
+                                                if (!ok) {
+                                                    Toast.makeText(SellerModeActivity.this, msg, Toast.LENGTH_LONG).show();
+                                                    return;
+                                                }
+                                                repository.deleteSellerProduct(p.getId());
+                                                refreshDashboard();
+                                                Toast.makeText(SellerModeActivity.this, "Produk dihapus", Toast.LENGTH_SHORT).show();
+                                            });
                                 })
                                 .setNegativeButton("Batal", null)
                                 .show());

@@ -136,6 +136,16 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".ui.main.FollowedShopsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.main.LikedVideosActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.main.ShopBuyerActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
@@ -154,6 +164,23 @@
             android:name=".ui.main.WalletActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.main.PaymentMethodsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.main.TopUpActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.main.WithdrawActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.main.CoinActivity"

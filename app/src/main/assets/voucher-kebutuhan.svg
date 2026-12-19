@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" width="120" height="96" fill="none">
+  
+  <path d="M52 21V16C52 12.7 54.7 10 58 10H62C65.3 10 68 12.7 68 16V21" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" />
+  <path d="M44 21H76L78 43.5C78.2 44.9 77.1 46 75.7 46H44.3C42.9 46 41.8 44.9 42 43.5L44 21Z" stroke="#FFFFFF" stroke-width="2.8" stroke-linejoin="round" />
+  <polygon points="60,27 66,30.5 66,37.5 60,41 54,37.5 54,30.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linejoin="round" />
+  
+  <text x="60" y="65" text-anchor="middle" fill="#FFFFFF" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="14" letter-spacing="0.3">KEBUTUHAN</text>
+  <polygon points="18,70 104,70 100,86 14,86" fill="#FACC15" />
+  <text x="59" y="81.5" text-anchor="middle" fill="#0F172A" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="10.5" letter-spacing="0.6">PROMO XTRA+</text>
+</svg>

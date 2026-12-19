@@ -209,36 +209,99 @@ public class UploadVideoActivity extends AppCompatActivity {
             return;
         }
 
+        String jwt = new com.warungka.app.utils.SessionManager(this).getSupabaseAccessToken();
+        if (jwt == null || jwt.trim().isEmpty()) {
+            Toast.makeText(this, "Sesi login mitra tidak ditemukan. Silakan masuk ulang.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
         isUploading = true;
         binding.btnPublishVideo.setEnabled(false);
         binding.btnSaveVideoDraft.setEnabled(false);
         binding.layoutUploadProgressBox.setVisibility(View.VISIBLE);
-        binding.progressUploadVideo.setProgress(20);
-        binding.tvUploadProgressLabel.setText("Mengunggah video MP4 ke Supabase Storage: seller-videos...");
+        binding.progressUploadVideo.setProgress(15);
+        binding.tvUploadProgressLabel.setText("Meminta izin upload & mengunggah video MP4...");
 
-        final String videoUriStr = selectedVideoUri.toString();
-        final String coverUriStr = selectedCoverUri != null ? selectedCoverUri : "";
+        com.warungka.app.data.network.SupabaseDataClient.uploadFileViaVercelSignedUrl(
+                this, shopId, "seller-videos", selectedVideoUri, "mp4", "video/mp4", jwt,
+                new com.warungka.app.data.network.SupabaseDataClient.UploadCallback() {
+                    @Override
+                    public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.UploadResult videoRes) {
+                        if (isFinishing() || binding == null) return;
+                        binding.progressUploadVideo.setProgress(55);
+                        if (selectedCoverUri != null && !selectedCoverUri.trim().isEmpty()) {
+                            binding.tvUploadProgressLabel.setText("Mengunggah cover ke video-thumbnails...");
+                            com.warungka.app.data.network.SupabaseDataClient.uploadFileViaVercelSignedUrl(
+                                    UploadVideoActivity.this, shopId, "video-thumbnails",
+                                    Uri.parse(selectedCoverUri), "jpg", "image/jpeg", jwt,
+                                    new com.warungka.app.data.network.SupabaseDataClient.UploadCallback() {
+                                        @Override
+                                        public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.UploadResult thumbRes) {
+                                            saveVideoMetadataToSupabase(jwt, title, caption,
+                                                    videoRes.publicUrl, thumbRes.publicUrl, status, allowComments);
+                                        }
 
-        handler.postDelayed(() -> {
-            if (binding == null) return;
-            binding.progressUploadVideo.setProgress(65);
-            binding.tvUploadProgressLabel.setText("Mengunggah cover ke video-thumbnails & menyimpan ke seller_videos...");
-        }, 400L);
+                                        @Override
+                                        public void onError(String message) {
+                                            // Fallback: simpan video meski cover gagal
+                                            saveVideoMetadataToSupabase(jwt, title, caption,
+                                                    videoRes.publicUrl, "", status, allowComments);
+                                        }
+                                    });
+                        } else {
+                            saveVideoMetadataToSupabase(jwt, title, caption,
+                                    videoRes.publicUrl, "", status, allowComments);
+                        }
+                    }
 
-        handler.postDelayed(() -> {
-            if (binding == null) return;
-            binding.progressUploadVideo.setProgress(100);
-            repository.saveSellerVideoFull(shopId, title, caption, videoUriStr, coverUriStr,
-                    status, null, allowComments);
-            binding.tvUploadProgressLabel.setText("Selesai! Tersimpan di tabel seller_videos ✓");
-            Toast.makeText(this,
-                    "PUBLISHED".equals(status)
-                            ? "Video tayang di grid Video & halaman toko pembeli!"
-                            : "Video disimpan sebagai Draft!",
-                    Toast.LENGTH_SHORT).show();
-            isUploading = false;
-            finish();
-        }, 850L);
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || binding == null) return;
+                        resetUploadUiOnError(message);
+                    }
+                });
+    }
+
+    private void saveVideoMetadataToSupabase(String jwt, String title, String caption,
+                                             String videoUrl, String thumbUrl,
+                                             String status, boolean allowComments) {
+        if (isFinishing() || binding == null) return;
+        binding.progressUploadVideo.setProgress(85);
+        binding.tvUploadProgressLabel.setText("Menyimpan metadata ke Supabase seller_videos...");
+
+        com.warungka.app.data.network.SupabaseDataClient.insertSellerVideoRecord(
+                jwt, shopId, title, caption, videoUrl, thumbUrl, status,
+                new com.warungka.app.data.network.SupabaseDataClient.InsertVideoCallback() {
+                    @Override
+                    public void onSuccess(String videoId) {
+                        if (isFinishing() || binding == null) return;
+                        binding.progressUploadVideo.setProgress(100);
+                        repository.saveSellerVideoFull(shopId, title, caption, videoUrl, thumbUrl,
+                                status, null, allowComments);
+                        binding.tvUploadProgressLabel.setText("Selesai! Tersimpan di Supabase seller_videos ✓");
+                        Toast.makeText(UploadVideoActivity.this,
+                                "PUBLISHED".equals(status)
+                                        ? "Video tayang di grid Video & halaman toko pembeli!"
+                                        : "Video disimpan sebagai Draft!",
+                                Toast.LENGTH_SHORT).show();
+                        isUploading = false;
+                        finish();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || binding == null) return;
+                        resetUploadUiOnError(message);
+                    }
+                });
+    }
+
+    private void resetUploadUiOnError(String message) {
+        isUploading = false;
+        binding.btnPublishVideo.setEnabled(true);
+        binding.btnSaveVideoDraft.setEnabled(true);
+        binding.tvUploadProgressLabel.setText("Gagal: " + message);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private static String formatDuration(int durationMs) {

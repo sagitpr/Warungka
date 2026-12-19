@@ -35,6 +35,10 @@ public class SessionManager {
     private static final String KEY_TT_NAME = "tt_display_name";
     private static final String KEY_TT_AVATAR = "tt_avatar_url";
 
+    private static final String KEY_SB_ACCESS = "sb_access_token";
+    private static final String KEY_SB_REFRESH = "sb_refresh_token";
+    private static final String KEY_SB_USER_ID = "sb_user_id";
+
     private final Context context;
     private final SharedPreferences pref;
     private final SharedPreferences.Editor editor;
@@ -43,6 +47,10 @@ public class SessionManager {
         this.context = context.getApplicationContext();
         pref = this.context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         editor = pref.edit();
+        String existingJwt = SecurePrefs.getString(this.context, KEY_SB_ACCESS, "");
+        if (!TextUtils.isEmpty(existingJwt)) {
+            WarungKaNetworkClient.setAuthToken(existingJwt);
+        }
         migrateLegacySecrets();
     }
 
@@ -189,6 +197,11 @@ public class SessionManager {
     public String getAppLanguage() { return pref.getString(KEY_LANGUAGE, "Indonesia"); }
     public void setAppLanguage(String lang) { editor.putString(KEY_LANGUAGE, lang).apply(); }
 
+    public String getPrimaryPaymentMethod() { return pref.getString("primary_payment_channel", "QRIS"); }
+    public void setPrimaryPaymentMethod(String channelCode) {
+        if (!TextUtils.isEmpty(channelCode)) editor.putString("primary_payment_channel", channelCode).apply();
+    }
+
     // ==================== ENCRYPTED TIKTOK TOKENS ====================
 
     public String getTikTokCodeVerifier() { return SecurePrefs.getString(context, KEY_TT_VERIFIER, ""); }
@@ -224,9 +237,33 @@ public class SessionManager {
         editor.apply();
     }
 
+    public void saveSupabaseSession(String accessToken, String refreshToken, String userId) {
+        SecurePrefs.putString(context, KEY_SB_ACCESS, accessToken != null ? accessToken : "");
+        SecurePrefs.putString(context, KEY_SB_REFRESH, refreshToken != null ? refreshToken : "");
+        SecurePrefs.putString(context, KEY_SB_USER_ID, userId != null ? userId : "");
+        if (!TextUtils.isEmpty(accessToken)) {
+            WarungKaNetworkClient.setAuthToken(accessToken);
+        }
+    }
+
+    public String getSupabaseAccessToken() {
+        return SecurePrefs.getString(context, KEY_SB_ACCESS, "");
+    }
+
+    public String getSupabaseRefreshToken() {
+        return SecurePrefs.getString(context, KEY_SB_REFRESH, "");
+    }
+
+    public String getSupabaseUserId() {
+        return SecurePrefs.getString(context, KEY_SB_USER_ID, "");
+    }
+
     public void clearSession() {
         WarungKaNetworkClient.setAuthToken("");
         clearTikTokTokens();
+        SecurePrefs.remove(context, KEY_SB_ACCESS);
+        SecurePrefs.remove(context, KEY_SB_REFRESH);
+        SecurePrefs.remove(context, KEY_SB_USER_ID);
         SecurePrefs.remove(context, KEY_SALDO_PIN);
         SecurePrefs.remove(context, KEY_PASSWORD_HASH);
         editor.remove(KEY_IS_LOGGED_IN);

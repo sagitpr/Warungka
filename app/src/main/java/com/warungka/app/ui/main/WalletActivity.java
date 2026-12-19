@@ -1,14 +1,13 @@
 package com.warungka.app.ui.main;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -49,35 +48,17 @@ public class WalletActivity extends AppCompatActivity {
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnWithdrawWallet);
 
         binding.btnBackWallet.setOnClickListener(v -> finish());
+        binding.btnTopUpWallet.setOnClickListener(v ->
+                startActivity(new Intent(this, TopUpActivity.class)));
+        binding.btnWithdrawWallet.setOnClickListener(v ->
+                startActivity(new Intent(this, WithdrawActivity.class)));
 
-        binding.btnTopUpWallet.setOnClickListener(v -> {
-            String[] opts = {"Rp 50.000 (QRIS)", "Rp 100.000 (VA Bank)", "Rp 250.000 (QRIS)"};
-            double[] vals = {50000, 100000, 250000};
-            new AlertDialog.Builder(this)
-                    .setTitle("Isi Saldo WarungKa")
-                    .setItems(opts, (d, which) -> {
-                        repository.topUpWallet(vals[which], "Isi Saldo " + opts[which]);
-                        refreshWallet();
-                        Toast.makeText(this, "Saldo berhasil ditambahkan!", Toast.LENGTH_SHORT).show();
-                    })
-                    .show();
-        });
+        refreshWallet();
+    }
 
-        binding.btnWithdrawWallet.setOnClickListener(v -> {
-            String[] banks = {"BCA", "BRI", "Mandiri"};
-            new AlertDialog.Builder(this)
-                    .setTitle("Tarik Dana Rp 50.000")
-                    .setItems(banks, (d, which) -> {
-                        if (repository.withdrawWallet(50000, banks[which])) {
-                            refreshWallet();
-                            Toast.makeText(this, "Penarikan ke " + banks[which] + " berhasil", Toast.LENGTH_SHORT).show();
-                        } else {
-                            Toast.makeText(this, "Saldo tidak mencukupi", Toast.LENGTH_SHORT).show();
-                        }
-                    })
-                    .show();
-        });
-
+    @Override
+    protected void onResume() {
+        super.onResume();
         refreshWallet();
     }
 

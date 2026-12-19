@@ -21,15 +21,20 @@ import com.warungka.app.utils.LiquidGlassAnimator;
 
 public class ResetPasswordActivity extends AppCompatActivity {
 
+    public static final String EXTRA_ACCESS_TOKEN = "extra_access_token";
+
     private ActivityResetPasswordBinding binding;
     private boolean isNewPassVisible = false;
     private boolean isConfirmPassVisible = false;
+    private String recoveryAccessToken = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityResetPasswordBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        recoveryAccessToken = getIntent().getStringExtra(EXTRA_ACCESS_TOKEN);
+        if (recoveryAccessToken == null) recoveryAccessToken = "";
 
         Glide.with(this)
                 .load("file:///android_asset/images/ic_logo_warungka.png")
@@ -67,11 +72,37 @@ public class ResetPasswordActivity extends AppCompatActivity {
         });
 
         binding.btnSavePassword.setOnClickListener(v -> {
-            Toast.makeText(this, "Kata sandi berhasil diperbarui!", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(ResetPasswordActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            finish();
+            String newPass = binding.etNewPassword.getText() != null
+                    ? binding.etNewPassword.getText().toString().trim() : "";
+            String confirmPass = binding.etConfirmNewPassword.getText() != null
+                    ? binding.etConfirmNewPassword.getText().toString().trim() : "";
+
+            if (newPass.length() < 6) {
+                binding.etNewPassword.setError("Minimal 6 karakter");
+                return;
+            }
+            if (!newPass.equals(confirmPass)) {
+                binding.etConfirmNewPassword.setError("Konfirmasi kata sandi tidak sama");
+                return;
+            }
+            if (recoveryAccessToken.isEmpty()) {
+                Toast.makeText(this, "Sesi OTP tidak valid. Ulangi proses Lupa Kata Sandi.", Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            binding.btnSavePassword.setEnabled(false);
+            com.warungka.app.data.network.SupabaseDataClient.updatePasswordWithToken(
+                    recoveryAccessToken, newPass, (ok, msg) -> {
+                        if (isFinishing() || binding == null) return;
+                        binding.btnSavePassword.setEnabled(true);
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                        if (ok) {
+                            Intent intent = new Intent(ResetPasswordActivity.this, LoginActivity.class);
+                            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                            startActivity(intent);
+                            finish();
+                        }
+                    });
         });
     }
 

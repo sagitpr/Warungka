@@ -290,23 +290,55 @@ public class SellerVideoFragment extends Fragment {
         }
 
         pb.btnPreviewEditTags.setOnClickListener(v -> showEditTagsDialog(video, sheet));
+        pb.btnPreviewComments.setOnClickListener(v ->
+                com.warungka.app.ui.components.VideoCommentsBottomSheet.show(
+                        requireContext(), video.id, video.title, null));
+        pb.btnPreviewShareVideo.setOnClickListener(v -> {
+            Intent sendIntent = new Intent(Intent.ACTION_SEND);
+            sendIntent.setType("text/plain");
+            String shareText = video.title
+                    + (TextUtils.isEmpty(video.caption) ? "" : "\n" + video.caption)
+                    + (TextUtils.isEmpty(video.videoPath) ? "" : "\n" + video.videoPath);
+            sendIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+            startActivity(Intent.createChooser(sendIntent, "Bagikan Video Karya"));
+        });
         pb.btnPreviewToggleStatus.setOnClickListener(v -> {
             String nextStatus = isPublished ? "HIDDEN" : "PUBLISHED";
-            repository.updateSellerVideoStatus(video.id, nextStatus);
-            Toast.makeText(requireContext(),
-                    "PUBLISHED".equals(nextStatus) ? "Video ditayangkan ke toko buyer!" : "Video dipindahkan ke Draft",
-                    Toast.LENGTH_SHORT).show();
-            sheet.dismiss();
-            refreshVideos();
+            String jwt = sessionManager.getSupabaseAccessToken();
+            pb.btnPreviewToggleStatus.setEnabled(false);
+            com.warungka.app.data.network.SupabaseDataClient.setSellerVideoStatusInSupabase(
+                    jwt, video.id, nextStatus, (ok, msg) -> {
+                        if (!isAdded()) return;
+                        pb.btnPreviewToggleStatus.setEnabled(true);
+                        if (!ok) {
+                            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        repository.updateSellerVideoStatus(video.id, nextStatus);
+                        Toast.makeText(requireContext(),
+                                "PUBLISHED".equals(nextStatus) ? "Video ditayangkan ke toko buyer!" : "Video dipindahkan ke Draft",
+                                Toast.LENGTH_SHORT).show();
+                        sheet.dismiss();
+                        refreshVideos();
+                    });
         });
         pb.btnPreviewDeleteVideo.setOnClickListener(v -> new AlertDialog.Builder(requireContext())
                 .setTitle("Hapus Video?")
                 .setMessage("Video \"" + video.title + "\" akan dihapus permanen.")
                 .setPositiveButton("Hapus", (d, w) -> {
-                    repository.deleteSellerVideo(video.id);
-                    Toast.makeText(requireContext(), "Video dihapus", Toast.LENGTH_SHORT).show();
-                    sheet.dismiss();
-                    refreshVideos();
+                    String jwt = sessionManager.getSupabaseAccessToken();
+                    com.warungka.app.data.network.SupabaseDataClient.deleteSellerVideoInSupabase(
+                            jwt, video.id, (ok, msg) -> {
+                                if (!isAdded()) return;
+                                if (!ok) {
+                                    Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+                                repository.deleteSellerVideo(video.id);
+                                Toast.makeText(requireContext(), "Video dihapus", Toast.LENGTH_SHORT).show();
+                                sheet.dismiss();
+                                refreshVideos();
+                            });
                 })
                 .setNegativeButton("Batal", null)
                 .show());

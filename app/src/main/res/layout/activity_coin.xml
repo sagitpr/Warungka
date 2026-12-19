@@ -46,7 +46,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-black"
-            android:text="1.450 Koin"
+            android:text="0 Koin"
             android:textColor="@color/surface_white"
             android:textSize="30sp" />
 
@@ -96,6 +96,32 @@
             android:text="• Check-in harian di halaman ini (+50 Koin)\n• Selesaikan pesanan dan beri penilaian bintang (+50 Koin)\n• Tukarkan langsung saat Checkout dengan sakelar Tukarkan Koin"
             android:textColor="@color/gray_muted"
             android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="sans-serif-black"
+            android:text="Riwayat Koin Kriya"
+            android:textColor="@color/charcoal_text"
+            android:textSize="15sp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvCoinHistory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/tvEmptyCoinHistory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Belum ada riwayat masuk/keluar Koin Kriya."
+            android:textColor="@color/gray_muted"
+            android:textSize="12.5sp"
+            android:visibility="gone" />
     </LinearLayout>
 
 </LinearLayout>

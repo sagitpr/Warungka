@@ -12,4 +12,9 @@ public class CoinHistoryEntry {
         this.delta = delta;
         this.timestamp = timestamp;
     }
+
+    public String getId() { return id; }
+    public String getTitle() { return title; }
+    public int getDelta() { return delta; }
+    public long getTimestamp() { return timestamp; }
 }

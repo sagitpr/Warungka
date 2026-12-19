@@ -68,6 +68,18 @@ public final class NotificationHelper {
         post(context, CHANNEL_PROMO, title, message, null);
     }
 
+    public static void notifyLocalDemoOtp(Context context, String otpCode, int validSeconds) {
+        if (!com.warungka.app.BuildConfig.DEBUG) return;
+        createChannels(context);
+        post(
+                context,
+                CHANNEL_ORDERS,
+                "[Demo Lokal] Kode OTP WarungKa",
+                "Kode OTP Anda: " + otpCode + " (berlaku " + validSeconds + " detik). Jangan bagikan ke siapa pun.",
+                null
+        );
+    }
+
     private static void post(Context context, String channelId, String title, String message, Intent intent) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)

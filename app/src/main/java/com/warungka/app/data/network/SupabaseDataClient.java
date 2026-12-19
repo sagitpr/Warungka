@@ -1,0 +1,1541 @@
+package com.warungka.app.data.network;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.warungka.app.BuildConfig;
+import com.warungka.app.model.Store;
+import com.warungka.app.repository.WarungKaRepository;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+/**
+ * Direct REST client for Supabase Auth, Supabase PostgREST, and Vercel Signed Storage Upload.
+ * Uses only SUPABASE_URL, SUPABASE_ANON_KEY, and API_BASE_URL (no service role key in APK).
+ */
+public final class SupabaseDataClient {
+
+    private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
+    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build();
+
+    private SupabaseDataClient() {}
+
+    public static final class AuthResult {
+        public final String accessToken;
+        public final String refreshToken;
+        public final String userId;
+        public final String email;
+        public final String fullName;
+        public final boolean requiresEmailConfirmation;
+
+        public AuthResult(String accessToken, String refreshToken, String userId,
+                          String email, String fullName, boolean requiresEmailConfirmation) {
+            this.accessToken = accessToken;
+            this.refreshToken = refreshToken;
+            this.userId = userId;
+            this.email = email;
+            this.fullName = fullName;
+            this.requiresEmailConfirmation = requiresEmailConfirmation;
+        }
+    }
+
+    public static final class UploadResult {
+        public final String publicUrl;
+        public final String storagePath;
+
+        public UploadResult(String publicUrl, String storagePath) {
+            this.publicUrl = publicUrl;
+            this.storagePath = storagePath;
+        }
+    }
+
+    public interface AuthCallback {
+        void onSuccess(AuthResult result);
+        void onError(String message);
+    }
+
+    public interface ShopsCallback {
+        void onSuccess(List<Store> stores);
+        void onError(String message);
+    }
+
+    public interface CreateShopCallback {
+        void onSuccess(Store store);
+        void onError(String message);
+    }
+
+    public interface SimpleCallback {
+        void onComplete(boolean success, String message);
+    }
+
+    public interface UploadCallback {
+        void onSuccess(UploadResult result);
+        void onError(String message);
+    }
+
+    public interface InsertVideoCallback {
+        void onSuccess(String videoId);
+        void onError(String message);
+    }
+
+    public static final class LikedVideoItem {
+        public final String videoId;
+        public final String shopId;
+        public final String shopName;
+        public final String title;
+        public final String caption;
+        public final String videoPath;
+        public final String thumbnailPath;
+        public final long viewsCount;
+
+        public LikedVideoItem(String videoId, String shopId, String shopName, String title,
+                              String caption, String videoPath, String thumbnailPath, long viewsCount) {
+            this.videoId = videoId;
+            this.shopId = shopId;
+            this.shopName = shopName;
+            this.title = title;
+            this.caption = caption;
+            this.videoPath = videoPath;
+            this.thumbnailPath = thumbnailPath;
+            this.viewsCount = viewsCount;
+        }
+    }
+
+    public interface LikedVideosCallback {
+        void onSuccess(List<LikedVideoItem> videos);
+        void onError(String message);
+    }
+
+    public static final class VideoCommentItem {
+        public final String id;
+        public final String authorName;
+        public final String body;
+
+        public VideoCommentItem(String id, String authorName, String body) {
+            this.id = id;
+            this.authorName = authorName;
+            this.body = body;
+        }
+    }
+
+    public interface VideoCommentsCallback {
+        void onSuccess(List<VideoCommentItem> comments);
+        void onError(String message);
+    }
+
+    private static String supabaseBase() {
+        String url = BuildConfig.SUPABASE_URL;
+        return url != null && url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    private static String vercelBase() {
+        String url = BuildConfig.API_BASE_URL;
+        return url != null && url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean SIGNUP_IN_FLIGHT =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static volatile long lastSignUpAttemptAtMs = 0L;
+    private static volatile String lastSignUpContact = "";
+
+    public static void signUp(String contact, String password, String fullName, AuthCallback callback) {
+        String trimmed = contact != null ? contact.trim() : "";
+        boolean isEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(trimmed).matches();
+        String normalizedPhone = normalizeIndonesianPhone(trimmed);
+        if (!isEmail && normalizedPhone == null) {
+            MAIN.post(() -> callback.onError("Masukkan email atau nomor HP yang valid."));
+            return;
+        }
+        String canonicalContact = isEmail ? trimmed.toLowerCase(java.util.Locale.ROOT) : normalizedPhone;
+        long now = System.currentTimeMillis();
+        if (!SIGNUP_IN_FLIGHT.compareAndSet(false, true)) {
+            return;
+        }
+        if (canonicalContact.equals(lastSignUpContact) && (now - lastSignUpAttemptAtMs) < 3000L) {
+            SIGNUP_IN_FLIGHT.set(false);
+            MAIN.post(() -> callback.onError("Permintaan sedang diproses, mohon tunggu sebentar."));
+            return;
+        }
+        lastSignUpContact = canonicalContact;
+        lastSignUpAttemptAtMs = now;
+
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject meta = new JsonObject();
+                meta.addProperty("full_name", TextUtils.isEmpty(fullName) ? "Sobat Kriya" : fullName);
+
+                JsonObject body = new JsonObject();
+                body.addProperty(isEmail ? "email" : "phone", canonicalContact);
+                body.addProperty("password", password);
+                body.add("data", meta);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/auth/v1/signup")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(body.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = mapSupabaseAuthError(res.code(), raw, "Gagal mendaftar (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    AuthResult result = parseAuthResponse(raw, canonicalContact, fullName);
+                    MAIN.post(() -> callback.onSuccess(result));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            } finally {
+                SIGNUP_IN_FLIGHT.set(false);
+            }
+        });
+    }
+
+    public static void signIn(String contact, String password, AuthCallback callback) {
+        String trimmed = contact != null ? contact.trim() : "";
+        boolean isEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(trimmed).matches();
+        String normalizedPhone = normalizeIndonesianPhone(trimmed);
+        if (!isEmail && normalizedPhone == null) {
+            MAIN.post(() -> callback.onError("Masukkan email atau nomor HP yang valid."));
+            return;
+        }
+        String canonicalContact = isEmail ? trimmed.toLowerCase(java.util.Locale.ROOT) : normalizedPhone;
+
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty(isEmail ? "email" : "phone", canonicalContact);
+                body.addProperty("password", password);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/auth/v1/token?grant_type=password")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(body.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = mapSupabaseAuthError(res.code(), raw, "Email/HP atau kata sandi salah (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    AuthResult result = parseAuthResponse(raw, canonicalContact, "");
+                    MAIN.post(() -> callback.onSuccess(result));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    private static String normalizeIndonesianPhone(String raw) {
+        if (TextUtils.isEmpty(raw)) return null;
+        String digits = raw.replaceAll("[\\s\\-()]", "");
+        if (digits.startsWith("08") && digits.length() >= 10 && digits.length() <= 15) {
+            return "+62" + digits.substring(1);
+        }
+        if (digits.startsWith("628") && digits.length() >= 11 && digits.length() <= 15) {
+            return "+" + digits;
+        }
+        if (digits.startsWith("+") && digits.substring(1).matches("\\d{9,15}")) {
+            return digits;
+        }
+        return null;
+    }
+
+    public static void fetchMyShopsAndSync(String userId, String userEmail, String jwt,
+                                           WarungKaRepository repo, ShopsCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase()
+                        + "/rest/v1/shop_members?user_id=eq." + Uri.encode(userId)
+                        + "&select=role,shops(*)";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal memuat toko (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    List<Store> stores = new ArrayList<>();
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject row = el.getAsJsonObject();
+                        String role = getStr(row, "role", "owner");
+                        JsonObject shop = row.has("shops") && row.get("shops").isJsonObject()
+                                ? row.getAsJsonObject("shops") : null;
+                        if (shop == null) continue;
+                        Store s = mapShopJson(shop);
+                        repo.upsertRemoteStore(
+                                s.getId(), s.getName(), s.getCategory(), s.getDescription(),
+                                s.getAddress(), s.getLatitude(), s.getLongitude(),
+                                s.getDeliveryRadiusKm(), s.getOpenHours(), s.isOpen(),
+                                s.getRating(), s.getFollowers(),
+                                s.getAvatarUri(), s.getBannerUri()
+                        );
+                        repo.ensureShopMember(s.getId(), userEmail, role);
+                        stores.add(s);
+                    }
+                    MAIN.post(() -> callback.onSuccess(stores));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Gagal mengambil data toko: " + safeMsg(e)));
+            }
+        });
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean CREATE_SHOP_IN_FLIGHT =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    public static void createSellerShop(String userId, String userEmail, String jwt,
+                                        String shopName, String category, String address,
+                                        WarungKaRepository repo, CreateShopCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onError("Sesi autentikasi tidak ditemukan. Silakan masuk ulang."));
+            return;
+        }
+        if (!CREATE_SHOP_IN_FLIGHT.compareAndSet(false, true)) {
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            String base = vercelBase();
+            if (base != null && base.endsWith("/api")) {
+                base = base.substring(0, base.length() - 4);
+            }
+            String endpointUrl = base + "/api/shops/create";
+            com.warungka.app.utils.AppLogger.d("SupabaseDataClient", "POST " + endpointUrl);
+
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("name", shopName);
+                payload.addProperty("category", TextUtils.isEmpty(category) ? "Kriya Lokal" : category);
+                payload.addProperty("address", TextUtils.isEmpty(address) ? "Tasikmalaya" : address);
+
+                Request req = new Request.Builder()
+                        .url(endpointUrl)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                Store createdStore;
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal membuat toko (" + res.code() + ")");
+                        if (BuildConfig.DEBUG) {
+                            msg = msg + "\n[DEBUG] POST " + endpointUrl + " -> HTTP " + res.code();
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onError(finalMsg));
+                        return;
+                    }
+                    JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
+                    JsonObject shopObj = obj.has("shop") && obj.get("shop").isJsonObject()
+                            ? obj.getAsJsonObject("shop") : obj;
+                    createdStore = mapShopJson(shopObj);
+                }
+
+                repo.upsertRemoteStore(
+                        createdStore.getId(), createdStore.getName(), createdStore.getCategory(),
+                        createdStore.getDescription(), createdStore.getAddress(),
+                        createdStore.getLatitude(), createdStore.getLongitude(),
+                        createdStore.getDeliveryRadiusKm(), createdStore.getOpenHours(),
+                        createdStore.isOpen(), createdStore.getRating(), createdStore.getFollowers(),
+                        createdStore.getAvatarUri(), createdStore.getBannerUri()
+                );
+                repo.ensureShopMember(createdStore.getId(), userEmail, "owner");
+
+                MAIN.post(() -> callback.onSuccess(createdStore));
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Gagal membuat toko: " + safeMsg(e)));
+            } finally {
+                CREATE_SHOP_IN_FLIGHT.set(false);
+            }
+        });
+    }
+
+    public static void upsertProductToSupabase(String jwt, String shopId, String existingIdOrNull,
+                                               String title, String description, long priceIdr,
+                                               int stock, int lowStockThreshold, boolean isConsignment,
+                                               double consignmentFeePct, String imageUrl,
+                                               boolean isActive, InsertVideoCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onError("Sesi login mitra tidak ditemukan."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                boolean isUuidUpdate = !TextUtils.isEmpty(existingIdOrNull) && !existingIdOrNull.startsWith("prod-");
+                String url = isUuidUpdate
+                        ? supabaseBase() + "/rest/v1/products?id=eq." + Uri.encode(existingIdOrNull)
+                        : supabaseBase() + "/rest/v1/products";
+
+                JsonObject payload = new JsonObject();
+                payload.addProperty("shop_id", shopId);
+                payload.addProperty("title", title);
+                payload.addProperty("description", description != null ? description : "");
+                payload.addProperty("price_idr", Math.max(100L, priceIdr));
+                payload.addProperty("stock", Math.max(0, stock));
+                payload.addProperty("low_stock_threshold", Math.max(0, lowStockThreshold));
+                payload.addProperty("is_consignment", isConsignment);
+                payload.addProperty("consignment_fee_pct", consignmentFeePct);
+                payload.addProperty("image_path", imageUrl != null ? imageUrl : "");
+                payload.addProperty("status", isActive ? "ACTIVE" : "ARCHIVED");
+
+                Request.Builder rb = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "return=representation");
+
+                RequestBody reqBody = RequestBody.create(payload.toString(), JSON);
+                Request req = isUuidUpdate ? rb.patch(reqBody).build() : rb.post(reqBody).build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal menyimpan produk (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    String id = arr.size() > 0 ? getStr(arr.get(0).getAsJsonObject(), "id", existingIdOrNull) : existingIdOrNull;
+                    MAIN.post(() -> callback.onSuccess(id != null ? id : ""));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Gagal simpan produk: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void updateShopProfile(String jwt, String shopId, String name, String category,
+                                         String description, String address, double lat, double lng,
+                                         String openHours, double radiusKm, boolean isOpen,
+                                         String avatarPath, String bannerPath, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Sesi login mitra tidak ditemukan. Silakan masuk ulang."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            String url = supabaseBase() + "/rest/v1/shops?id=eq." + Uri.encode(shopId);
+            com.warungka.app.utils.AppLogger.d("SupabaseDataClient", "PATCH " + url);
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("name", name);
+                payload.addProperty("category", category);
+                payload.addProperty("description", description != null ? description : "");
+                payload.addProperty("address", address != null ? address : "");
+                payload.addProperty("lat", lat);
+                payload.addProperty("lng", lng);
+                payload.addProperty("open_hours", openHours);
+                payload.addProperty("delivery_radius_km", radiusKm);
+                payload.addProperty("is_open", isOpen);
+                if (!TextUtils.isEmpty(avatarPath)) {
+                    payload.addProperty("avatar_path", avatarPath);
+                }
+                if (!TextUtils.isEmpty(bannerPath)) {
+                    payload.addProperty("banner_path", bannerPath);
+                }
+
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "return=representation")
+                        .patch(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal memperbarui profil toko (" + res.code() + ")");
+                        if (BuildConfig.DEBUG) {
+                            String snippet = raw.length() > 160 ? raw.substring(0, 160) : raw;
+                            msg = msg + "\n[DEBUG] PATCH " + url + " -> HTTP " + res.code()
+                                    + (snippet.isEmpty() ? "" : " • " + snippet);
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onComplete(false, finalMsg));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Profil toko diperbarui di Supabase"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Gagal memperbarui toko: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void syncPublicCatalog(WarungKaRepository repo, String jwtOrNull, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+            try {
+                Map<String, String> shopNames = new HashMap<>();
+
+                Request shopsReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/shops?is_open=eq.true&select=*")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(shopsReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            Store s = mapShopJson(el.getAsJsonObject());
+                            shopNames.put(s.getId(), s.getName());
+                            repo.upsertRemoteStore(
+                                    s.getId(), s.getName(), s.getCategory(), s.getDescription(),
+                                    s.getAddress(), s.getLatitude(), s.getLongitude(),
+                                    s.getDeliveryRadiusKm(), s.getOpenHours(), s.isOpen(),
+                                    s.getRating(), s.getFollowers(),
+                                    s.getAvatarUri(), s.getBannerUri()
+                            );
+                        }
+                    }
+                }
+
+                Request prodReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/products?status=eq.ACTIVE&select=*")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(prodReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject p = el.getAsJsonObject();
+                            String shopId = getStr(p, "shop_id", "");
+                            repo.upsertRemoteProduct(
+                                    getStr(p, "id", ""),
+                                    shopId,
+                                    shopNames.getOrDefault(shopId, "Mitra WarungKa"),
+                                    getStr(p, "title", ""),
+                                    getStr(p, "sku", ""),
+                                    getStr(p, "description", ""),
+                                    getDouble(p, "price_idr", 0),
+                                    getInt(p, "stock", 0),
+                                    getInt(p, "low_stock_threshold", 5),
+                                    getBool(p, "is_consignment", false),
+                                    getDouble(p, "consignment_fee_pct", 0),
+                                    getStr(p, "image_path", ""),
+                                    "ACTIVE".equalsIgnoreCase(getStr(p, "status", "ACTIVE"))
+                            );
+                        }
+                    }
+                }
+
+                Request vidReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/seller_videos?status=eq.PUBLISHED&select=*&order=created_at.desc")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(vidReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject v = el.getAsJsonObject();
+                            repo.upsertRemoteVideo(
+                                    getStr(v, "id", ""),
+                                    getStr(v, "shop_id", ""),
+                                    getStr(v, "title", "Video Karya"),
+                                    getStr(v, "caption", ""),
+                                    getStr(v, "video_path", ""),
+                                    getStr(v, "thumbnail_path", ""),
+                                    getStr(v, "status", "PUBLISHED"),
+                                    getLong(v, "views_count", 0)
+                            );
+                        }
+                    }
+                }
+
+                if (callback != null) MAIN.post(() -> callback.onComplete(true, "Synced"));
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
+    public static void uploadFileViaVercelSignedUrl(Context context, String shopId, String bucket,
+                                                    Uri uri, String fileExt, String contentType,
+                                                    String jwt, UploadCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject reqBody = new JsonObject();
+                reqBody.addProperty("shop_id", shopId);
+                reqBody.addProperty("bucket", bucket);
+                reqBody.addProperty("file_ext", fileExt);
+                reqBody.addProperty("content_type", contentType);
+
+                Request signReq = new Request.Builder()
+                        .url(vercelBase() + "/api/storage/signed-upload")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(reqBody.toString(), JSON))
+                        .build();
+
+                String signedUrl;
+                String publicUrl;
+                String path;
+                try (Response signRes = HTTP.newCall(signReq).execute()) {
+                    String raw = signRes.body() != null ? signRes.body().string() : "";
+                    if (!signRes.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal meminta URL upload (" + signRes.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
+                    signedUrl = getStr(obj, "signed_url", "");
+                    publicUrl = getStr(obj, "public_url", "");
+                    path = getStr(obj, "path", "");
+                    if (TextUtils.isEmpty(signedUrl)) {
+                        MAIN.post(() -> callback.onError("Signed URL tidak valid"));
+                        return;
+                    }
+                }
+
+                byte[] bytes = readBytesFromUri(context, uri);
+                if (bytes == null || bytes.length == 0) {
+                    MAIN.post(() -> callback.onError("File kosong atau tidak dapat dibaca"));
+                    return;
+                }
+
+                Request putReq = new Request.Builder()
+                        .url(signedUrl)
+                        .addHeader("Content-Type", contentType)
+                        .put(RequestBody.create(bytes, MediaType.get(contentType)))
+                        .build();
+
+                try (Response putRes = HTTP.newCall(putReq).execute()) {
+                    if (!putRes.isSuccessful()) {
+                        MAIN.post(() -> callback.onError("Gagal mengunggah file ke Storage (" + putRes.code() + ")"));
+                        return;
+                    }
+                }
+
+                UploadResult result = new UploadResult(publicUrl, path);
+                MAIN.post(() -> callback.onSuccess(result));
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Upload gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void insertSellerVideoRecord(String jwt, String shopId, String title,
+                                               String caption, String videoUrl, String thumbUrl,
+                                               String status, InsertVideoCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("shop_id", shopId);
+                payload.addProperty("title", title);
+                payload.addProperty("caption", caption != null ? caption : "");
+                payload.addProperty("video_path", videoUrl);
+                payload.addProperty("thumbnail_path", thumbUrl != null ? thumbUrl : "");
+                payload.addProperty("status", status != null ? status : "PUBLISHED");
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/seller_videos")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "return=representation")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal menyimpan metadata video (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    String id = arr.size() > 0 ? getStr(arr.get(0).getAsJsonObject(), "id", "") : "";
+                    MAIN.post(() -> callback.onSuccess(id));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Gagal simpan video: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchFollowedShops(String userId, String jwt, ShopsCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) {
+                MAIN.post(() -> callback.onError("Silakan login terlebih dahulu untuk melihat galeri diikuti."));
+                return;
+            }
+            try {
+                String url = supabaseBase()
+                        + "/rest/v1/shop_followers?user_id=eq." + Uri.encode(userId)
+                        + "&select=created_at,shops(*)&order=created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal memuat galeri diikuti (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    List<Store> stores = new ArrayList<>();
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject row = el.getAsJsonObject();
+                        JsonObject shop = row.has("shops") && row.get("shops").isJsonObject()
+                                ? row.getAsJsonObject("shops") : null;
+                        if (shop == null) continue;
+                        Store s = mapShopJson(shop);
+                        s.setFollowed(true);
+                        stores.add(s);
+                    }
+                    MAIN.post(() -> callback.onSuccess(stores));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void unfollowShop(String userId, String shopId, String jwt, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) {
+                MAIN.post(() -> callback.onComplete(false, "Sesi login tidak ditemukan"));
+                return;
+            }
+            try {
+                String url = supabaseBase()
+                        + "/rest/v1/shop_followers?user_id=eq." + Uri.encode(userId)
+                        + "&shop_id=eq." + Uri.encode(shopId);
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .delete()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        String msg = extractErrorMessage(raw, "Gagal batal mengikuti (" + res.code() + ")");
+                        MAIN.post(() -> callback.onComplete(false, msg));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Batal mengikuti toko"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void likeVideo(String userId, String videoId, String jwt, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) {
+                MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk menyukai video"));
+                return;
+            }
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("video_id", videoId);
+                payload.addProperty("user_id", userId);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/video_likes")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "resolution=ignore-duplicates")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal menyukai (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Disukai"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchVideoComments(String videoId, VideoCommentsCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase()
+                        + "/rest/v1/video_comments?video_id=eq." + Uri.encode(videoId)
+                        + "&select=id,author_name,body&order=created_at.asc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + BuildConfig.SUPABASE_ANON_KEY)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        MAIN.post(() -> callback.onError(extractErrorMessage(raw, "Gagal memuat komentar (" + res.code() + ")")));
+                        return;
+                    }
+                    List<VideoCommentItem> list = new ArrayList<>();
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject o = el.getAsJsonObject();
+                        list.add(new VideoCommentItem(
+                                getStr(o, "id", ""),
+                                getStr(o, "author_name", "Sobat Kriya"),
+                                getStr(o, "body", "")
+                        ));
+                    }
+                    MAIN.post(() -> callback.onSuccess(list));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void postVideoComment(String jwt, String videoId, String userId,
+                                        String authorName, String body, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("video_id", videoId);
+                payload.addProperty("user_id", userId);
+                payload.addProperty("author_name", TextUtils.isEmpty(authorName) ? "Sobat Kriya" : authorName);
+                payload.addProperty("body", body);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/video_comments")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal mengirim komentar (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Komentar terkirim"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchLikedVideos(String userId, String jwt, LikedVideosCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) {
+                MAIN.post(() -> callback.onError("Silakan login terlebih dahulu untuk melihat video disukai."));
+                return;
+            }
+            try {
+                String url = supabaseBase()
+                        + "/rest/v1/video_likes?user_id=eq." + Uri.encode(userId)
+                        + "&select=created_at,seller_videos(*,shops(name))&order=created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal memuat video disukai (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    List<LikedVideoItem> list = new ArrayList<>();
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject row = el.getAsJsonObject();
+                        JsonObject vid = row.has("seller_videos") && row.get("seller_videos").isJsonObject()
+                                ? row.getAsJsonObject("seller_videos") : null;
+                        if (vid == null) continue;
+                        String shopName = "Mitra WarungKa";
+                        if (vid.has("shops") && vid.get("shops").isJsonObject()) {
+                            String sn = getStr(vid.getAsJsonObject("shops"), "name", "");
+                            if (!TextUtils.isEmpty(sn)) shopName = sn;
+                        }
+                        list.add(new LikedVideoItem(
+                                getStr(vid, "id", ""),
+                                getStr(vid, "shop_id", ""),
+                                shopName,
+                                getStr(vid, "title", "Video Karya"),
+                                getStr(vid, "caption", ""),
+                                getStr(vid, "video_path", ""),
+                                getStr(vid, "thumbnail_path", ""),
+                                getLong(vid, "views_count", 0L)
+                        ));
+                    }
+                    MAIN.post(() -> callback.onSuccess(list));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void unlikeVideo(String userId, String videoId, String jwt, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) {
+                MAIN.post(() -> callback.onComplete(false, "Sesi login tidak ditemukan"));
+                return;
+            }
+            try {
+                String url = supabaseBase()
+                        + "/rest/v1/video_likes?user_id=eq." + Uri.encode(userId)
+                        + "&video_id=eq." + Uri.encode(videoId);
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .delete()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        String msg = extractErrorMessage(raw, "Gagal menghapus suka (" + res.code() + ")");
+                        MAIN.post(() -> callback.onComplete(false, msg));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Dihapus dari Video Disukai"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    private static byte[] readBytesFromUri(Context context, Uri uri) throws IOException {
+        if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
+            try (InputStream in = new FileInputStream(new File(uri.getPath()))) {
+                return readAll(in);
+            }
+        }
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) return null;
+            return readAll(in);
+        }
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    private static AuthResult parseAuthResponse(String raw, String fallbackEmail, String fallbackName) {
+        JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
+        String accessToken = getStr(root, "access_token", "");
+        String refreshToken = getStr(root, "refresh_token", "");
+
+        JsonObject user = root.has("user") && root.get("user").isJsonObject()
+                ? root.getAsJsonObject("user") : root;
+        String userId = getStr(user, "id", "");
+        String email = getStr(user, "email", fallbackEmail);
+        String fullName = fallbackName;
+        if (user.has("user_metadata") && user.get("user_metadata").isJsonObject()) {
+            String metaName = getStr(user.getAsJsonObject("user_metadata"), "full_name", "");
+            if (!TextUtils.isEmpty(metaName)) fullName = metaName;
+        }
+        boolean requiresConfirmation = TextUtils.isEmpty(accessToken);
+        return new AuthResult(accessToken, refreshToken, userId, email, fullName, requiresConfirmation);
+    }
+
+    private static Store mapShopJson(JsonObject shop) {
+        Store s = new Store(
+                getStr(shop, "id", ""),
+                getStr(shop, "name", "Toko WarungKa"),
+                getStr(shop, "category", "Kriya Lokal"),
+                0.5,
+                getDouble(shop, "rating_avg", 5.0),
+                getInt(shop, "follower_count", 0),
+                false,
+                false,
+                ""
+        );
+        s.setDescription(getStr(shop, "description", ""));
+        s.setAddress(getStr(shop, "address", ""));
+        s.setLatitude(getDouble(shop, "lat", -7.3274));
+        s.setLongitude(getDouble(shop, "lng", 108.2207));
+        s.setDeliveryRadiusKm(getDouble(shop, "delivery_radius_km", 5.0));
+        s.setOpenHours(getStr(shop, "open_hours", "08:00 - 20:00"));
+        s.setOpen(getBool(shop, "is_open", true));
+        s.setAvatarUri(getStr(shop, "avatar_path", ""));
+        s.setBannerUri(getStr(shop, "banner_path", ""));
+        return s;
+    }
+
+    public static void upsertUserProfile(String userId, String fullName, String email, String jwt) {
+        if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) return;
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("id", userId);
+                payload.addProperty("full_name", TextUtils.isEmpty(fullName) ? "Sobat Kriya" : fullName);
+                payload.addProperty("email", email != null ? email : "");
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/profiles?on_conflict=id")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "resolution=merge-duplicates")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response ignored = HTTP.newCall(req).execute()) {
+                    // Best-effort sync; does not block sign-up if profiles table is optional
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private static String mapSupabaseAuthError(int httpCode, String raw, String fallback) {
+        String extracted = extractErrorMessage(raw, fallback);
+        String combined = ((raw != null ? raw : "") + " " + extracted).toLowerCase(java.util.Locale.ROOT);
+        if (httpCode == 429
+                || combined.contains("over_email_send_rate_limit")
+                || combined.contains("email rate limit exceeded")
+                || combined.contains("rate limit")) {
+            return "Batas pengiriman email tercapai (terlalu banyak percobaan). Tunggu beberapa menit atau langsung Masuk jika akun Anda sudah terdaftar.";
+        }
+        if (combined.contains("user_already_exists")
+                || combined.contains("already registered")
+                || combined.contains("already exists")) {
+            return "Email ini sudah terdaftar. Silakan langsung Masuk menggunakan akun tersebut.";
+        }
+        if (combined.contains("invalid_credentials")
+                || combined.contains("invalid login credentials")) {
+            return "Email atau kata sandi salah.";
+        }
+        if (combined.contains("email_not_confirmed")
+                || combined.contains("email not confirmed")) {
+            return "Email belum dikonfirmasi. Silakan cek kotak masuk atau spam email Anda.";
+        }
+        if (combined.contains("weak_password")
+                || combined.contains("password should be at least")) {
+            return "Kata sandi terlalu lemah. Gunakan minimal 6 karakter.";
+        }
+        if (combined.contains("smtp")
+                || combined.contains("error sending")
+                || combined.contains("unexpected_failure")) {
+            return "Layanan email (SMTP) Supabase belum dikonfigurasi atau gagal mengirim email. Pastikan SMTP aktif di Supabase Dashboard.";
+        }
+        if (combined.contains("otp_expired")
+                || combined.contains("token has expired")
+                || combined.contains("invalid token")) {
+            return "Kode OTP tidak valid atau sudah kedaluwarsa.";
+        }
+        return extracted;
+    }
+
+    public static void sendPasswordRecoveryOtp(String email, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty("email", email);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/auth/v1/recover")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(body.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = mapSupabaseAuthError(res.code(), raw, "Gagal mengirim kode verifikasi (" + res.code() + ")");
+                        MAIN.post(() -> callback.onComplete(false, msg));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Kode verifikasi telah dikirim ke " + email));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void verifyRecoveryOtp(String email, String otpCode, AuthCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty("type", "recovery");
+                body.addProperty("email", email);
+                body.addProperty("token", otpCode);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/auth/v1/verify")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(body.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = mapSupabaseAuthError(res.code(), raw, "Kode OTP tidak valid (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    AuthResult result = parseAuthResponse(raw, email, "");
+                    MAIN.post(() -> callback.onSuccess(result));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void updatePasswordWithToken(String accessToken, String newPassword, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(accessToken)) {
+                MAIN.post(() -> callback.onComplete(false, "Token sesi verifikasi tidak ditemukan. Ulangi proses OTP."));
+                return;
+            }
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty("password", newPassword);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/auth/v1/user")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + accessToken)
+                        .addHeader("Content-Type", "application/json")
+                        .put(RequestBody.create(body.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = mapSupabaseAuthError(res.code(), raw, "Gagal memperbarui kata sandi (" + res.code() + ")");
+                        MAIN.post(() -> callback.onComplete(false, msg));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Kata sandi berhasil diperbarui!"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void createWalletTopUp(String jwt, long amountIdr, String channelCode, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk isi saldo."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                String apiChannel = channelCode != null && channelCode.contains("VA") ? "BANK" : channelCode;
+                JsonObject payload = new JsonObject();
+                payload.addProperty("amount_idr", amountIdr);
+                payload.addProperty("channel_code", apiChannel != null ? apiChannel : "QRIS");
+                payload.addProperty("idempotency_key", "topup-" + java.util.UUID.randomUUID().toString());
+
+                Request req = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/wallet/topup")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal membuat top-up (" + res.code() + ")")));
+                        return;
+                    }
+                    String payCode = "";
+                    try {
+                        JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
+                        if (obj.has("topup") && obj.get("topup").isJsonObject()) {
+                            payCode = getStr(obj.getAsJsonObject("topup"), "payment_code", "");
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    final String finalCode = payCode;
+                    MAIN.post(() -> callback.onComplete(true, finalCode));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void requestSellerPayout(String jwt, String shopId, long amountIdr,
+                                           String bankName, String accountNumber, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk menarik dana."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("shop_id", shopId);
+                payload.addProperty("amount_idr", amountIdr);
+                payload.addProperty("bank_name", bankName);
+                payload.addProperty("account_number", accountNumber);
+
+                Request req = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/payouts/request")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Idempotency-Key", "po-" + java.util.UUID.randomUUID().toString())
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal menarik dana (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Permintaan penarikan diproses!"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void dailyCoinCheckIn(String jwt, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk check-in koin."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/coins/checkin")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create("{}", JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal check-in (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, raw));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void createPaymentOrder(String jwt, String shopId, String fulfillmentType,
+                                          JsonArray itemsArray, long shippingIdr, long discountIdr,
+                                          String deliveryAddress, String providerName, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk checkout."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("shop_id", shopId);
+                payload.addProperty("fulfillment_type", fulfillmentType);
+                payload.add("items", itemsArray);
+                payload.addProperty("shipping_idr", Math.max(0L, shippingIdr));
+                payload.addProperty("discount_idr", Math.max(0L, discountIdr));
+                payload.addProperty("delivery_address", deliveryAddress != null ? deliveryAddress : "");
+                payload.addProperty("provider_name", !TextUtils.isEmpty(providerName) ? providerName : "qris");
+
+                Request req = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/payments/create")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Idempotency-Key", "pay-" + java.util.UUID.randomUUID().toString())
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal membuat pembayaran (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, raw));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void transitionOrderStatus(String jwt, String orderId, String nextStatus,
+                                             String trackingNumber, String cancelReason, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Sesi login tidak ditemukan."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("next_status", nextStatus);
+                if (!TextUtils.isEmpty(trackingNumber)) payload.addProperty("tracking_number", trackingNumber);
+                if (!TextUtils.isEmpty(cancelReason)) payload.addProperty("cancel_reason", cancelReason);
+
+                Request req = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/orders/" + Uri.encode(orderId) + "/transition")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal memperbarui status pesanan (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Status pesanan diperbarui"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void setProductStatusInSupabase(String jwt, String productId, boolean active, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(productId) || productId.startsWith("prod-")) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("status", active ? "ACTIVE" : "ARCHIVED");
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/products?id=eq." + Uri.encode(productId))
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .patch(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal memperbarui produk (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void deleteProductInSupabase(String jwt, String productId, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(productId) || productId.startsWith("prod-")) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/products?id=eq." + Uri.encode(productId))
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .delete()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal menghapus produk (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void setSellerVideoStatusInSupabase(String jwt, String videoId, String nextStatus, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(videoId) || videoId.startsWith("vid-")) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("status", nextStatus);
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/seller_videos?id=eq." + Uri.encode(videoId))
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .patch(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal memperbarui video (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void deleteSellerVideoInSupabase(String jwt, String videoId, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(videoId) || videoId.startsWith("vid-")) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/seller_videos?id=eq." + Uri.encode(videoId))
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .delete()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal menghapus video (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    private static String vercelBaseNormalized() {
+        String base = vercelBase();
+        if (base != null && base.endsWith("/api")) {
+            base = base.substring(0, base.length() - 4);
+        }
+        return base;
+    }
+
+    private static String extractErrorMessage(String raw, String fallback) {
+        try {
+            JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
+            String msg = getStr(obj, "error_description", "");
+            if (TextUtils.isEmpty(msg)) msg = getStr(obj, "msg", "");
+            if (TextUtils.isEmpty(msg)) msg = getStr(obj, "message", "");
+            if (TextUtils.isEmpty(msg)) msg = getStr(obj, "error", "");
+            return TextUtils.isEmpty(msg) ? fallback : msg;
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private static String getStr(JsonObject o, String key, String def) {
+        if (o == null || !o.has(key) || o.get(key).isJsonNull()) return def;
+        try { return o.get(key).getAsString(); } catch (Exception e) { return def; }
+    }
+
+    private static double getDouble(JsonObject o, String key, double def) {
+        if (o == null || !o.has(key) || o.get(key).isJsonNull()) return def;
+        try { return o.get(key).getAsDouble(); } catch (Exception e) { return def; }
+    }
+
+    private static int getInt(JsonObject o, String key, int def) {
+        if (o == null || !o.has(key) || o.get(key).isJsonNull()) return def;
+        try { return o.get(key).getAsInt(); } catch (Exception e) { return def; }
+    }
+
+    private static long getLong(JsonObject o, String key, long def) {
+        if (o == null || !o.has(key) || o.get(key).isJsonNull()) return def;
+        try { return o.get(key).getAsLong(); } catch (Exception e) { return def; }
+    }
+
+    private static boolean getBool(JsonObject o, String key, boolean def) {
+        if (o == null || !o.has(key) || o.get(key).isJsonNull()) return def;
+        try { return o.get(key).getAsBoolean(); } catch (Exception e) { return def; }
+    }
+
+    private static String safeMsg(Exception e) {
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+    }
+}

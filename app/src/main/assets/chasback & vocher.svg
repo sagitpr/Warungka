@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <path d="M10 22C10 20.34 11.34 19 13 19H43C44.66 19 46 20.34 46 22V26.5C43.79 26.5 42 28.29 42 30.5C42 32.71 43.79 34.5 46 34.5V39C46 40.66 44.66 42 43 42H13C11.34 42 10 40.66 10 39V34.5C12.21 34.5 14 32.71 14 30.5C14 28.29 12.21 26.5 10 26.5V22Z" fill="#16A34A" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
+  <line x1="21" y1="21" x2="21" y2="40" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 3" />
+  <circle cx="29" cy="27" r="2" fill="#FFFFFF" />
+  <circle cx="36" cy="34" r="2" fill="#FFFFFF" />
+  <line x1="36" y1="26.5" x2="29" y2="34.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+  <circle cx="46" cy="41" r="9.5" fill="#FACC15" stroke="#0F172A" stroke-width="2.4" />
+  <path d="M46 36.5V45.5M43.5 39C43.5 37.9 44.6 37.2 46 37.2C47.4 37.2 48.5 37.9 48.5 39C48.5 40.2 47.4 40.7 46 41C44.6 41.3 43.5 41.8 43.5 43C43.5 44.1 44.6 44.8 46 44.8C47.4 44.8 48.5 44.1 48.5 43" stroke="#0F172A" stroke-width="2" stroke-linecap="round" />
+</svg>

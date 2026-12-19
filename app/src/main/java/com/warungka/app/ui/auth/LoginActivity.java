@@ -120,21 +120,49 @@ public class LoginActivity extends AppCompatActivity {
 
             if (hasError) return;
 
-            if (sessionManager.hasPasswordHash() && !sessionManager.verifyPassword(password)) {
-                binding.tvPasswordError.setText("Kata sandi tidak cocok");
-                binding.tvPasswordError.setVisibility(View.VISIBLE);
-                return;
-            }
+            isNavigating = true;
+            binding.etEmail.setEnabled(false);
+            binding.etPassword.setEnabled(false);
+            binding.btnLogin.setEnabled(false);
+            binding.progressLoginBtn.setVisibility(View.VISIBLE);
+            binding.tvLoginBtnText.setText("Memproses...");
 
-            sessionManager.saveUser(sessionManager.getUserName(), email);
-            WarungKaRepository.getInstance(this).recordCurrentDevice();
-            showInlineLoadingAndNavigate();
+            com.warungka.app.data.network.SupabaseDataClient.signIn(email, password,
+                    new com.warungka.app.data.network.SupabaseDataClient.AuthCallback() {
+                        @Override
+                        public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.AuthResult result) {
+                            if (isFinishing() || binding == null) return;
+                            if (result.requiresEmailConfirmation) {
+                                resetLoginButton();
+                                binding.tvPasswordError.setText("Silakan konfirmasi email Anda terlebih dahulu.");
+                                binding.tvPasswordError.setVisibility(View.VISIBLE);
+                                return;
+                            }
+                            sessionManager.saveSupabaseSession(result.accessToken, result.refreshToken, result.userId);
+                            String displayName = !TextUtils.isEmpty(result.fullName) ? result.fullName : "Sobat Kriya";
+                            sessionManager.saveUser(displayName, result.email);
+                            WarungKaRepository repo = WarungKaRepository.getInstance(LoginActivity.this);
+                            repo.recordCurrentDevice();
+                            com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(
+                                    repo, result.accessToken, (ok, msg) -> navigateToMain());
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || binding == null) return;
+                            resetLoginButton();
+                            binding.tvPasswordError.setText(message);
+                            binding.tvPasswordError.setVisibility(View.VISIBLE);
+                        }
+                    });
         });
 
         View.OnClickListener socialListener = v -> {
-            if (isNavigating) return;
-            sessionManager.saveUser("Sobat Kriya", "social@warungka.app");
-            showInlineLoadingAndNavigate();
+            android.widget.Toast.makeText(
+                    LoginActivity.this,
+                    "Login sosial belum diaktifkan. Silakan masuk dengan Email & Kata Sandi terdaftar.",
+                    android.widget.Toast.LENGTH_SHORT
+            ).show();
         };
         binding.btnSocialGoogle.setOnClickListener(socialListener);
         binding.btnSocialFacebook.setOnClickListener(socialListener);
@@ -152,13 +180,25 @@ public class LoginActivity extends AppCompatActivity {
         binding.progressLoginBtn.setVisibility(View.VISIBLE);
         binding.tvLoginBtnText.setText("Memproses...");
 
-        handler.postDelayed(() -> {
-            Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            finish();
-        }, LOGIN_INLINE_DELAY_MS);
+        handler.postDelayed(this::navigateToMain, LOGIN_INLINE_DELAY_MS);
+    }
+
+    private void resetLoginButton() {
+        isNavigating = false;
+        binding.etEmail.setEnabled(true);
+        binding.etPassword.setEnabled(true);
+        binding.btnLogin.setEnabled(true);
+        binding.progressLoginBtn.setVisibility(View.GONE);
+        binding.tvLoginBtnText.setText("Masuk");
+    }
+
+    private void navigateToMain() {
+        if (isFinishing()) return;
+        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 
     @Override

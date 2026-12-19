@@ -16,6 +16,7 @@ public class WarungKaApplication extends Application {
     public void onCreate() {
         super.onCreate();
         installCrashLogger();
+        new com.warungka.app.utils.SessionManager(this);
         NotificationHelper.createChannels(this);
         OfflineSyncDispatcher.flushAsync(this);
     }

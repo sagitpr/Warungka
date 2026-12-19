@@ -45,12 +45,22 @@ import java.util.Locale;
 public class RegisterActivity extends AppCompatActivity {
 
     public static final String EXTRA_IS_SELLER = "extra_is_seller";
+    public static final String EXTRA_ALREADY_AUTHENTICATED = "extra_already_authenticated";
+    public static final String EXTRA_PREFILL_EMAIL = "extra_prefill_email";
+    public static final String EXTRA_PREFILL_USER_ID = "extra_prefill_user_id";
+    public static final String EXTRA_PREFILL_ACCESS_TOKEN = "extra_prefill_access_token";
 
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 301;
 
     private ActivityRegisterBinding binding;
     private SessionManager sessionManager;
     private boolean isSeller;
+    private boolean alreadyAuthenticated = false;
+    private boolean isSubmitting = false;
+    private CharSequence originalSubmitText;
+    private String signedUpUserId = "";
+    private String signedUpEmail = "";
+    private String signedUpAccessToken = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,10 +70,31 @@ public class RegisterActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
         isSeller = getIntent().getBooleanExtra(EXTRA_IS_SELLER, false);
+        alreadyAuthenticated = getIntent().getBooleanExtra(EXTRA_ALREADY_AUTHENTICATED, false);
         if (isSeller) {
             binding.tvRegisterTitle.setText("Daftar Mitra Toko");
-            binding.tvRegisterHeadline.setText("Buka Galeri Kriya Anda");
+            binding.tvRegisterHeadline.setText(alreadyAuthenticated
+                    ? "Lengkapi Data Toko Anda"
+                    : "Buka Galeri Kriya Anda");
             binding.tvGoLogin.setText("Masuk Toko");
+        }
+        if (alreadyAuthenticated) {
+            String prefillEmail = getIntent().getStringExtra(EXTRA_PREFILL_EMAIL);
+            String prefillUid = getIntent().getStringExtra(EXTRA_PREFILL_USER_ID);
+            String prefillJwt = getIntent().getStringExtra(EXTRA_PREFILL_ACCESS_TOKEN);
+            if (TextUtils.isEmpty(prefillUid)) prefillUid = sessionManager.getSupabaseUserId();
+            if (TextUtils.isEmpty(prefillJwt)) prefillJwt = sessionManager.getSupabaseAccessToken();
+            if (!TextUtils.isEmpty(prefillEmail)) {
+                binding.etRegEmail.setText(prefillEmail);
+                binding.etRegEmail.setEnabled(false);
+                signedUpEmail = prefillEmail;
+            }
+            signedUpUserId = prefillUid != null ? prefillUid : "";
+            signedUpAccessToken = prefillJwt != null ? prefillJwt : "";
+            binding.etRegPassword.setEnabled(false);
+            binding.etRegPassword.setHint("Sudah terverifikasi");
+            binding.etRegConfirmPassword.setEnabled(false);
+            binding.etRegConfirmPassword.setHint("Sudah terverifikasi");
         }
 
         Glide.with(this)
@@ -153,6 +184,8 @@ public class RegisterActivity extends AppCompatActivity {
         binding.tvQuickDetect.setOnClickListener(v -> handleQuickDetectLocation());
 
         binding.btnRegisterSubmit.setOnClickListener(v -> {
+            if (isSubmitting) return;
+
             String name = binding.etFullName.getText() != null
                     ? binding.etFullName.getText().toString().trim() : "";
             String email = binding.etRegEmail.getText() != null
@@ -162,42 +195,227 @@ public class RegisterActivity extends AppCompatActivity {
             String confirm = binding.etRegConfirmPassword.getText() != null
                     ? binding.etRegConfirmPassword.getText().toString().trim() : "";
 
-            if (!TextUtils.isEmpty(password) && !InputValidator.isValidPassword(password)) {
-                binding.etRegPassword.setError("Minimal 6 karakter");
+            if (TextUtils.isEmpty(email)) {
+                binding.etRegEmail.setError("Email wajib diisi");
                 return;
             }
-            if (!TextUtils.isEmpty(password) && !password.equals(confirm)) {
-                binding.etRegConfirmPassword.setError("Konfirmasi kata sandi tidak sama");
+            if (!alreadyAuthenticated) {
+                if (!InputValidator.isValidPassword(password)) {
+                    binding.etRegPassword.setError("Minimal 6 karakter");
+                    return;
+                }
+                if (!password.equals(confirm)) {
+                    binding.etRegConfirmPassword.setError("Konfirmasi kata sandi tidak sama");
+                    return;
+                }
+            }
+
+            String finalName = TextUtils.isEmpty(name) ? "Sobat Kriya" : name;
+            setSubmittingState(true);
+
+            // If user already authenticated (e.g. from SellerLoginActivity) or retrying after Auth, skip signUp
+            if (!TextUtils.isEmpty(signedUpAccessToken)
+                    && !TextUtils.isEmpty(signedUpUserId)
+                    && (alreadyAuthenticated || email.equalsIgnoreCase(signedUpEmail))) {
+                proceedAfterSignUp(signedUpUserId, email, signedUpAccessToken, finalName, name);
                 return;
             }
 
-            sessionManager.saveUser(
-                    TextUtils.isEmpty(name) ? "Sobat Kriya" : name,
-                    TextUtils.isEmpty(email) ? "sobat@warungka.app" : email
-            );
-            if (!TextUtils.isEmpty(password)) {
-                sessionManager.setPassword(password);
-            }
-            WarungKaRepository repo = WarungKaRepository.getInstance(this);
-            repo.recordCurrentDevice();
-            if (isSeller) {
-                repo.ensureShopMember(
-                        sessionManager.getActiveSellerStoreId(),
-                        TextUtils.isEmpty(email) ? "sobat@warungka.app" : email,
-                        "owner"
-                );
-            }
+            com.warungka.app.data.network.SupabaseDataClient.signUp(email, password, finalName,
+                    new com.warungka.app.data.network.SupabaseDataClient.AuthCallback() {
+                        @Override
+                        public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.AuthResult result) {
+                            if (isFinishing() || binding == null) return;
+                            if (result.requiresEmailConfirmation) {
+                                setSubmittingState(false);
+                                String confirmMsg = "Akun berhasil dibuat! Silakan cek kotak masuk email Anda untuk konfirmasi lalu masuk.";
+                                if (com.warungka.app.BuildConfig.DEBUG) {
+                                    confirmMsg += "\n\n[DEBUG] Jika ingin langsung masuk tanpa verifikasi email saat development, nonaktifkan 'Confirm email' di Supabase Auth.";
+                                }
+                                new AlertDialog.Builder(RegisterActivity.this)
+                                        .setTitle("Konfirmasi Email")
+                                        .setMessage(confirmMsg)
+                                        .setPositiveButton("Masuk", (d, w) -> navigateToLoginScreen())
+                                        .setCancelable(false)
+                                        .show();
+                                return;
+                            }
+                            if (com.warungka.app.BuildConfig.DEBUG) {
+                                com.warungka.app.utils.AppLogger.d("RegisterAuth",
+                                        "Email confirmation disabled in Supabase — entering active session directly.");
+                            }
+                            signedUpUserId = result.userId;
+                            signedUpEmail = result.email;
+                            signedUpAccessToken = result.accessToken;
+                            sessionManager.saveSupabaseSession(result.accessToken, result.refreshToken, result.userId);
+                            sessionManager.saveUser(finalName, result.email);
 
-            Toast.makeText(this, isSeller
-                    ? "Akun mitra toko berhasil dibuat!"
-                    : "Akun WarungKa berhasil dibuat!", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(RegisterActivity.this,
-                    isSeller ? com.warungka.app.ui.main.SellerModeActivity.class : MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            finish();
+                            if (com.warungka.app.BuildConfig.DEBUG) {
+                                setSubmittingState(false);
+                                Intent otpIntent = new Intent(RegisterActivity.this, OtpVerificationActivity.class);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_CONTACT, result.email);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_DEMO_LOCAL, true);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_USER_ID, result.userId);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_ACCESS_TOKEN, result.accessToken);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_FULL_NAME, finalName);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_RAW_NAME, name);
+                                otpIntent.putExtra(OtpVerificationActivity.EXTRA_IS_SELLER, isSeller);
+                                startActivity(otpIntent);
+                                return;
+                            }
+
+                            proceedAfterSignUp(result.userId, result.email, result.accessToken, finalName, name);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || binding == null) return;
+                            String lower = message != null ? message.toLowerCase(Locale.ROOT) : "";
+                            if (isSeller && (lower.contains("sudah terdaftar") || lower.contains("already registered") || lower.contains("already exists"))) {
+                                // Deadlock recovery: sign in existing auth.users account, then check shop_members
+                                recoverExistingSellerAccount(email, password, finalName, name);
+                                return;
+                            }
+                            setSubmittingState(false);
+                            showSignUpErrorDialog(message);
+                        }
+                    });
         });
+    }
+
+    private void recoverExistingSellerAccount(String email, String password, String finalName, String rawName) {
+        com.warungka.app.data.network.SupabaseDataClient.signIn(email, password,
+                new com.warungka.app.data.network.SupabaseDataClient.AuthCallback() {
+                    @Override
+                    public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.AuthResult result) {
+                        if (isFinishing() || binding == null) return;
+                        signedUpUserId = result.userId;
+                        signedUpEmail = result.email;
+                        signedUpAccessToken = result.accessToken;
+                        sessionManager.saveSupabaseSession(result.accessToken, result.refreshToken, result.userId);
+                        sessionManager.saveUser(finalName, result.email);
+
+                        WarungKaRepository repo = WarungKaRepository.getInstance(RegisterActivity.this);
+                        com.warungka.app.data.network.SupabaseDataClient.fetchMyShopsAndSync(
+                                result.userId, result.email, result.accessToken, repo,
+                                new com.warungka.app.data.network.SupabaseDataClient.ShopsCallback() {
+                                    @Override
+                                    public void onSuccess(java.util.List<com.warungka.app.model.Store> stores) {
+                                        if (isFinishing()) return;
+                                        if (stores == null || stores.isEmpty()) {
+                                            proceedAfterSignUp(result.userId, result.email, result.accessToken, finalName, rawName);
+                                        } else {
+                                            sessionManager.setActiveSellerStoreId(stores.get(0).getId());
+                                            Intent intent = new Intent(RegisterActivity.this,
+                                                    com.warungka.app.ui.main.SellerModeActivity.class);
+                                            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                            startActivity(intent);
+                                            finish();
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onError(String message) {
+                                        if (isFinishing() || binding == null) return;
+                                        setSubmittingState(false);
+                                        Toast.makeText(RegisterActivity.this, message, Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || binding == null) return;
+                        setSubmittingState(false);
+                        showSignUpErrorDialog("Email ini sudah terdaftar. Jika kata sandi berbeda, silakan masuk lewat halaman Masuk Toko.\n\n(" + message + ")");
+                    }
+                });
+    }
+
+    private void proceedAfterSignUp(String userId, String email, String accessToken,
+                                    String finalName, String rawName) {
+        WarungKaRepository repo = WarungKaRepository.getInstance(RegisterActivity.this);
+        repo.recordCurrentDevice();
+        com.warungka.app.data.network.SupabaseDataClient.upsertUserProfile(userId, finalName, email, accessToken);
+
+        if (isSeller) {
+            String storeName = TextUtils.isEmpty(rawName) ? "Toko Kriya" : rawName;
+            com.warungka.app.data.network.SupabaseDataClient.createSellerShop(
+                    userId, email, accessToken,
+                    storeName, "Kriya Lokal", "Tasikmalaya", repo,
+                    new com.warungka.app.data.network.SupabaseDataClient.CreateShopCallback() {
+                        @Override
+                        public void onSuccess(com.warungka.app.model.Store store) {
+                            if (isFinishing()) return;
+                            sessionManager.setActiveSellerStoreId(store.getId());
+                            Toast.makeText(RegisterActivity.this,
+                                    "Akun & toko mitra berhasil dibuat!", Toast.LENGTH_SHORT).show();
+                            Intent intent = new Intent(RegisterActivity.this,
+                                    com.warungka.app.ui.main.SellerModeActivity.class);
+                            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(intent);
+                            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                            finish();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || binding == null) return;
+                            setSubmittingState(false);
+                            new AlertDialog.Builder(RegisterActivity.this)
+                                    .setTitle("Gagal Membuat Toko")
+                                    .setMessage(message)
+                                    .setPositiveButton("OK", null)
+                                    .show();
+                        }
+                    });
+        } else {
+            com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(
+                    repo, accessToken, (ok, msg) -> {
+                        if (isFinishing()) return;
+                        Toast.makeText(RegisterActivity.this,
+                                "Akun WarungKa berhasil dibuat!", Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                        finish();
+                    });
+        }
+    }
+
+    private void setSubmittingState(boolean submitting) {
+        isSubmitting = submitting;
+        if (binding == null) return;
+        if (originalSubmitText == null) {
+            originalSubmitText = binding.btnRegisterSubmit.getText();
+        }
+        binding.btnRegisterSubmit.setEnabled(!submitting);
+        binding.btnRegisterSubmit.setText(submitting ? "Mendaftarkan..." : originalSubmitText);
+    }
+
+    private void showSignUpErrorDialog(String message) {
+        String lower = message != null ? message.toLowerCase(Locale.ROOT) : "";
+        boolean suggestLogin = lower.contains("sudah terdaftar")
+                || lower.contains("batas pengiriman email")
+                || lower.contains("masuk");
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(suggestLogin ? "Pendaftaran Tidak Dapat Dilanjutkan" : "Gagal Mendaftar")
+                .setMessage(message);
+        if (suggestLogin) {
+            builder.setPositiveButton("Masuk", (d, w) -> navigateToLoginScreen());
+            builder.setNegativeButton("Tutup", null);
+        } else {
+            builder.setPositiveButton("OK", null);
+        }
+        builder.show();
+    }
+
+    private void navigateToLoginScreen() {
+        Intent intent = new Intent(this, isSeller ? SellerLoginActivity.class : LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        finish();
     }
 
     private void handleQuickDetectLocation() {

@@ -55,12 +55,29 @@ public class ForgotPasswordActivity extends AppCompatActivity {
             String contact = binding.etForgotContact.getText() != null
                     ? binding.etForgotContact.getText().toString().trim()
                     : "";
-            if (TextUtils.isEmpty(contact)) {
-                contact = "budi.santoso@gmail.com";
+            if (TextUtils.isEmpty(contact) || !android.util.Patterns.EMAIL_ADDRESS.matcher(contact).matches()) {
+                binding.etForgotContact.setError("Masukkan alamat email yang valid");
+                binding.etForgotContact.requestFocus();
+                return;
             }
-            Intent intent = new Intent(ForgotPasswordActivity.this, OtpVerificationActivity.class);
-            intent.putExtra(OtpVerificationActivity.EXTRA_CONTACT, contact);
-            startActivity(intent);
+
+            binding.btnSendOtp.setEnabled(false);
+            com.warungka.app.data.network.SupabaseDataClient.sendPasswordRecoveryOtp(contact, (ok, msg) -> {
+                if (isFinishing() || binding == null) return;
+                binding.btnSendOtp.setEnabled(true);
+                if (!ok) {
+                    new androidx.appcompat.app.AlertDialog.Builder(ForgotPasswordActivity.this)
+                            .setTitle("Gagal Mengirim OTP")
+                            .setMessage(msg)
+                            .setPositiveButton("OK", null)
+                            .show();
+                    return;
+                }
+                android.widget.Toast.makeText(ForgotPasswordActivity.this, msg, android.widget.Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(ForgotPasswordActivity.this, OtpVerificationActivity.class);
+                intent.putExtra(OtpVerificationActivity.EXTRA_CONTACT, contact);
+                startActivity(intent);
+            });
         });
     }
 

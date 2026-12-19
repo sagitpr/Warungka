@@ -32,19 +32,6 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/btnMyStore"
-                    android:layout_width="wrap_content"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_pill_input_selector"
-                    android:backgroundTint="@color/surface_white"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="Toko Saya ›"
-                    android:textColor="@color/emerald_primary"
-                    android:textSize="12sp" />
-
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"
@@ -132,7 +119,7 @@
                         android:backgroundTint="#33FFFFFF"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="3dp"
-                        android:text="Member Kurator • 12 Transaksi"
+                        android:text="Member WarungKa • 0 Transaksi"
                         android:textColor="@color/surface_white"
                         android:textSize="11sp" />
 
@@ -208,15 +195,17 @@
                             app:tint="@color/charcoal_text" />
 
                         <TextView
+                            android:id="@+id/badgeUnpaid"
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:layout_gravity="top|end"
                             android:background="@drawable/bg_circle_emerald"
                             android:backgroundTint="@color/error_red"
                             android:gravity="center"
-                            android:text="1"
+                            android:text="0"
                             android:textColor="@color/surface_white"
-                            android:textSize="9sp" />
+                            android:textSize="9sp"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <TextView
@@ -248,6 +237,19 @@
                             android:layout_gravity="center"
                             android:src="@drawable/ic_cat_anyaman"
                             app:tint="@color/charcoal_text" />
+
+                        <TextView
+                            android:id="@+id/badgePacked"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="top|end"
+                            android:background="@drawable/bg_circle_emerald"
+                            android:backgroundTint="@color/error_red"
+                            android:gravity="center"
+                            android:text="0"
+                            android:textColor="@color/surface_white"
+                            android:textSize="9sp"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <TextView
@@ -281,15 +283,17 @@
                             app:tint="@color/charcoal_text" />
 
                         <TextView
+                            android:id="@+id/badgeShipped"
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:layout_gravity="top|end"
                             android:background="@drawable/bg_circle_emerald"
                             android:backgroundTint="@color/error_red"
                             android:gravity="center"
-                            android:text="2"
+                            android:text="0"
                             android:textColor="@color/surface_white"
-                            android:textSize="9sp" />
+                            android:textSize="9sp"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <TextView
@@ -321,6 +325,19 @@
                             android:layout_gravity="center"
                             android:src="@drawable/ic_cat_mainan"
                             app:tint="@color/charcoal_text" />
+
+                        <TextView
+                            android:id="@+id/badgeReview"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="top|end"
+                            android:background="@drawable/bg_circle_emerald"
+                            android:backgroundTint="@color/error_red"
+                            android:gravity="center"
+                            android:text="0"
+                            android:textColor="@color/surface_white"
+                            android:textSize="9sp"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <TextView
@@ -352,6 +369,19 @@
                             android:layout_gravity="center"
                             android:src="@drawable/ic_history"
                             app:tint="@color/charcoal_text" />
+
+                        <TextView
+                            android:id="@+id/badgeReturn"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="top|end"
+                            android:background="@drawable/bg_circle_emerald"
+                            android:backgroundTint="@color/error_red"
+                            android:gravity="center"
+                            android:text="0"
+                            android:textColor="@color/surface_white"
+                            android:textSize="9sp"
+                            android:visibility="gone" />
                     </FrameLayout>
 
                     <TextView
@@ -403,10 +433,11 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvAssetBalance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-black"
-                        android:text="Rp 250.000"
+                        android:text="Rp 0"
                         android:textColor="@color/emerald_primary"
                         android:textSize="12.5sp" />
 
@@ -439,10 +470,11 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvAssetCoins"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-black"
-                        android:text="1.450"
+                        android:text="0"
                         android:textColor="@color/charcoal_text"
                         android:textSize="12.5sp" />
 
@@ -464,10 +496,11 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvAssetVouchers"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-black"
-                        android:text="4 Aktif"
+                        android:text="0 Aktif"
                         android:textColor="@color/emerald_primary"
                         android:textSize="12.5sp" />
 

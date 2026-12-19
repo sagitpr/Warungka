@@ -270,6 +270,8 @@
                             android:layout_height="wrap_content"
                             android:buttonTint="@color/emerald_primary"
                             android:checked="true"
+                            android:drawableEnd="@drawable/ic_pay_qris"
+                            android:drawablePadding="8dp"
                             android:text="QRIS Terverifikasi"
                             android:textColor="@color/charcoal_text"
                             android:textSize="13sp" />
@@ -279,6 +281,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:buttonTint="@color/emerald_primary"
+                            android:drawableEnd="@drawable/ic_pay_bank"
+                            android:drawablePadding="8dp"
                             android:text="Saldo WarungKa"
                             android:textColor="@color/charcoal_text"
                             android:textSize="13sp" />
