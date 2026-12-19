@@ -53,8 +53,10 @@ import com.warungka.app.viewmodel.VideoViewModel;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class VideoFragment extends Fragment {
 
@@ -66,6 +68,8 @@ public class VideoFragment extends Fragment {
     private ExoPlayer exoPlayer;
     private boolean isMuted = false;
     private boolean isNearbyTabActive = false;
+    private String activePlayingReelId = "";
+    private final Set<String> countedSessionIds = new HashSet<>();
 
     private final ActivityResultLauncher<String[]> locationPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -297,6 +301,7 @@ public class VideoFragment extends Fragment {
                 || lower.endsWith(".mov");
 
         if (isDirectVideo) {
+            activePlayingReelId = reel.getId();
             holder.binding.webViewReel.setVisibility(View.GONE);
             holder.binding.playerView.setVisibility(View.VISIBLE);
             ensureExoPlayer();
@@ -356,6 +361,30 @@ public class VideoFragment extends Fragment {
     private void ensureExoPlayer() {
         if (exoPlayer == null && isAdded()) {
             exoPlayer = new ExoPlayer.Builder(requireContext()).build();
+            exoPlayer.addListener(new Player.Listener() {
+                @Override
+                public void onPlaybackStateChanged(int playbackState) {
+                    maybeCountVideoView();
+                }
+
+                @Override
+                public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                    maybeCountVideoView();
+                }
+            });
+        }
+    }
+
+    private void maybeCountVideoView() {
+        if (exoPlayer == null || TextUtils.isEmpty(activePlayingReelId)) return;
+        if (exoPlayer.getPlayWhenReady() && exoPlayer.getPlaybackState() == Player.STATE_READY) {
+            if (countedSessionIds.add(activePlayingReelId)) {
+                final String countedId = activePlayingReelId;
+                if (repository != null) {
+                    repository.incrementVideoViewLocal(countedId);
+                }
+                SupabaseDataClient.incrementVideoViews(countedId, null);
+            }
         }
     }
 

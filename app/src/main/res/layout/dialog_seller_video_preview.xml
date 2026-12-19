@@ -8,7 +8,7 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- Top Handle & Close -->
+    <!-- Header: Title & Status Badge -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,7 +24,7 @@
             android:fontFamily="sans-serif-black"
             android:maxLines="1"
             android:textColor="@color/charcoal_text"
-            android:textSize="15sp"
+            android:textSize="15.5sp"
             tools:text="Proses Anyam Tas Mendong" />
 
         <TextView
@@ -34,58 +34,66 @@
             android:layout_marginStart="8dp"
             android:background="@color/emerald_soft"
             android:fontFamily="sans-serif-medium"
-            android:paddingHorizontal="8dp"
+            android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
             android:textColor="@color/emerald_primary"
             android:textSize="11sp"
             tools:text="Tayang" />
     </LinearLayout>
 
-    <!-- 9:16 Video Player Container -->
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <!-- Rounded Video Frame (9:10 compact ratio to avoid excessive letterboxing) -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp">
+        android:layout_marginTop="12dp"
+        app:cardBackgroundColor="#111827"
+        app:cardCornerRadius="14dp"
+        app:cardElevation="0dp">
 
-        <FrameLayout
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="#111827"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="9:12"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-            <VideoView
-                android:id="@+id/videoPreviewPlayer"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_gravity="center" />
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintDimensionRatio="9:10"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
 
-            <ImageView
-                android:id="@+id/imgPreviewFallback"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="Fallback cover video"
-                android:scaleType="centerCrop" />
+                <VideoView
+                    android:id="@+id/videoPreviewPlayer"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center" />
 
-            <TextView
-                android:id="@+id/tvPreviewViewsOverlay"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_margin="10dp"
-                android:background="#99000000"
-                android:fontFamily="sans-serif-medium"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:textColor="@color/surface_white"
-                android:textSize="11.5sp"
-                tools:text="▷ 1,2 rb tayangan" />
-        </FrameLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+                <ImageView
+                    android:id="@+id/imgPreviewFallback"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Fallback cover video"
+                    android:scaleType="centerCrop" />
 
+                <TextView
+                    android:id="@+id/tvPreviewViewsOverlay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="10dp"
+                    android:background="#99000000"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/surface_white"
+                    android:textSize="11.5sp"
+                    tools:text="▷ 1,2 rb tayangan" />
+            </FrameLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Metadata -->
     <TextView
         android:id="@+id/tvPreviewVideoCaption"
         android:layout_width="match_parent"
@@ -99,99 +107,124 @@
         android:id="@+id/tvPreviewTaggedProducts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:fontFamily="sans-serif-medium"
         android:textColor="@color/emerald_primary"
         android:textSize="12sp"
         tools:text="Produk Tertaut: Tas Anyaman Mendong" />
 
-    <!-- Action Buttons -->
+    <!-- Primary Row: Edit Tag Produk (Emerald) + Arsipkan (Neutral) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreviewEditTags"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_pill_input_selector"
-            android:backgroundTint="@color/emerald_soft"
-            android:fontFamily="sans-serif-medium"
-            android:stateListAnimator="@null"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="Edit Tag Produk"
             android:textAllCaps="false"
             android:textColor="@color/emerald_primary"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            app:backgroundTint="@color/emerald_soft"
+            app:cornerRadius="12dp" />
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreviewToggleStatus"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_pill_input_selector"
-            android:backgroundTint="#F3F4F6"
-            android:fontFamily="sans-serif-medium"
-            android:stateListAnimator="@null"
-            android:text="Arsipkan"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Arsipkan (Draft)"
             android:textAllCaps="false"
             android:textColor="@color/charcoal_text"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            app:backgroundTint="#F3F4F6"
+            app:cornerRadius="12dp"
+            app:strokeColor="#E5E7EB"
+            app:strokeWidth="1dp" />
     </LinearLayout>
 
+    <!-- Secondary Row: Identical Neutral Outlined Pair (Komentar & Bagikan) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreviewComments"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_pill_input_selector"
-            android:backgroundTint="#EEF2FF"
-            android:fontFamily="sans-serif-medium"
-            android:stateListAnimator="@null"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="Komentar"
             android:textAllCaps="false"
-            android:textColor="#3730A3"
-            android:textSize="12sp" />
+            android:textColor="#1E293B"
+            android:textSize="12sp"
+            app:backgroundTint="#F8FAFC"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_chat"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="16dp"
+            app:iconTint="#1E293B"
+            app:strokeColor="#E2E8F0"
+            app:strokeWidth="1dp" />
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPreviewShareVideo"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_pill_input_selector"
-            android:backgroundTint="#ECFDF5"
-            android:fontFamily="sans-serif-medium"
-            android:stateListAnimator="@null"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="Bagikan"
             android:textAllCaps="false"
-            android:textColor="@color/emerald_primary"
-            android:textSize="12sp" />
+            android:textColor="#1E293B"
+            android:textSize="12sp"
+            app:backgroundTint="#F8FAFC"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_share"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="16dp"
+            app:iconTint="#1E293B"
+            app:strokeColor="#E2E8F0"
+            app:strokeWidth="1dp" />
     </LinearLayout>
 
-    <androidx.appcompat.widget.AppCompatButton
+    <!-- Destructive Row: Subtle Outlined/Soft Hapus Video -->
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPreviewDeleteVideo"
+        style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="42dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_pill_input_selector"
-        android:backgroundTint="#FEE2E2"
-        android:fontFamily="sans-serif-medium"
-        android:stateListAnimator="@null"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
         android:text="Hapus Video"
         android:textAllCaps="false"
         android:textColor="@color/error_red"
-        android:textSize="12.5sp" />
+        android:textSize="12.5sp"
+        app:backgroundTint="#FFF5F5"
+        app:cornerRadius="12dp"
+        app:strokeColor="#FCA5A5"
+        app:strokeWidth="1dp" />
 
 </LinearLayout>

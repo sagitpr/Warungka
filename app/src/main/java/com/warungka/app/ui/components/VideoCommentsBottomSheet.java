@@ -103,7 +103,19 @@ public final class VideoCommentsBottomSheet {
         root.addView(inputRow);
         sheet.setContentView(root);
 
-        Runnable reloadComments = () -> SupabaseDataClient.fetchVideoComments(videoId,
+        Runnable reloadComments = () -> {
+            if (SupabaseDataClient.normalizeUuidOrNull(videoId) == null) {
+                progress.setVisibility(View.GONE);
+                listContainer.removeAllViews();
+                TextView empty = new TextView(context);
+                empty.setText("Belum ada komentar (video demo lokal).");
+                empty.setTextColor(ContextCompat.getColor(context, R.color.gray_muted));
+                empty.setTextSize(13f);
+                empty.setPadding(0, dp(context, 16), 0, dp(context, 16));
+                listContainer.addView(empty);
+                return;
+            }
+            SupabaseDataClient.fetchVideoComments(videoId,
                 new SupabaseDataClient.VideoCommentsCallback() {
                     @Override
                     public void onSuccess(List<VideoCommentItem> comments) {
@@ -161,6 +173,7 @@ public final class VideoCommentsBottomSheet {
                         listContainer.addView(err);
                     }
                 });
+        };
 
         btnSend.setOnClickListener(v -> {
             String body = etComment.getText() != null ? etComment.getText().toString().trim() : "";

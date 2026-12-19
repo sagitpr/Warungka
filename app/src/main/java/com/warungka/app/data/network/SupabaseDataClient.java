@@ -819,11 +819,57 @@ public final class SupabaseDataClient {
         });
     }
 
+    private static final java.util.regex.Pattern UUID_REGEX =
+            java.util.regex.Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+
+    public static String normalizeUuidOrNull(String rawId) {
+        if (TextUtils.isEmpty(rawId)) return null;
+        String cleaned = rawId.trim();
+        if (cleaned.startsWith("vid-")) {
+            cleaned = cleaned.substring(4);
+        }
+        return UUID_REGEX.matcher(cleaned).matches() ? cleaned.toLowerCase(java.util.Locale.ROOT) : null;
+    }
+
+    public static void incrementVideoViews(String videoId, SimpleCallback callback) {
+        String uuid = normalizeUuidOrNull(videoId);
+        if (uuid == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local demo video"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("p_video_id", uuid);
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/rpc/increment_video_views")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (callback != null) {
+                        boolean ok = res.isSuccessful();
+                        MAIN.post(() -> callback.onComplete(ok, ok ? "OK" : "HTTP " + res.code()));
+                    }
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
     public static void fetchVideoComments(String videoId, VideoCommentsCallback callback) {
+        String uuid = normalizeUuidOrNull(videoId);
+        if (uuid == null) {
+            MAIN.post(() -> callback.onSuccess(new ArrayList<>()));
+            return;
+        }
         EXECUTOR.execute(() -> {
             try {
                 String url = supabaseBase()
-                        + "/rest/v1/video_comments?video_id=eq." + Uri.encode(videoId)
+                        + "/rest/v1/video_comments?video_id=eq." + Uri.encode(uuid)
                         + "&select=id,author_name,body&order=created_at.asc";
                 Request req = new Request.Builder()
                         .url(url)
@@ -858,10 +904,15 @@ public final class SupabaseDataClient {
 
     public static void postVideoComment(String jwt, String videoId, String userId,
                                         String authorName, String body, SimpleCallback callback) {
+        String uuid = normalizeUuidOrNull(videoId);
+        if (uuid == null) {
+            MAIN.post(() -> callback.onComplete(false, "Video demo lokal belum tersinkron ke Supabase."));
+            return;
+        }
         EXECUTOR.execute(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("video_id", videoId);
+                payload.addProperty("video_id", uuid);
                 payload.addProperty("user_id", userId);
                 payload.addProperty("author_name", TextUtils.isEmpty(authorName) ? "Sobat Kriya" : authorName);
                 payload.addProperty("body", body);

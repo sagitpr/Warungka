@@ -2600,4 +2600,11 @@ public class WarungKaRepository {
             db.insertWithOnConflict("published_reels", null, reel, SQLiteDatabase.CONFLICT_REPLACE);
         }
     }
+
+    public void incrementVideoViewLocal(String videoId) {
+        if (TextUtils.isEmpty(videoId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.execSQL("UPDATE seller_videos SET views_count = COALESCE(views_count, 0) + 1 WHERE id = ?",
+                new Object[]{videoId});
+    }
 }

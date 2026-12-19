@@ -109,6 +109,14 @@ public class SellerVideoFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refreshVideos();
+        if (repository != null && sessionManager != null && isAdded()) {
+            com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(
+                    repository, sessionManager.getSupabaseAccessToken(), (ok, msg) -> {
+                        if (ok && isAdded() && binding != null) {
+                            refreshVideos();
+                        }
+                    });
+        }
     }
 
     @Override
