@@ -183,3 +183,6 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.claim_store_voucher_atomic(uuid) TO authenticated;
+
+-- Refresh PostgREST schema cache immediately
+NOTIFY pgrst, 'reload schema';

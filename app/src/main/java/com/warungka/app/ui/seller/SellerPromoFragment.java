@@ -17,8 +17,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.warungka.app.R;
 import com.warungka.app.data.network.SupabaseDataClient;
+import com.warungka.app.databinding.DialogSellerVoucherBinding;
 import com.warungka.app.databinding.FragmentSellerPromoBinding;
 import com.warungka.app.domain.InputValidator;
 import com.warungka.app.model.StoreVoucher;
@@ -42,6 +44,7 @@ public class SellerPromoFragment extends Fragment {
     private WarungKaRepository repository;
     private SessionManager sessionManager;
     private String shopId;
+    private boolean isSubmittingVoucher = false;
 
     public static SellerPromoFragment newInstance(String shopId) {
         SellerPromoFragment fragment = new SellerPromoFragment();
@@ -250,62 +253,67 @@ public class SellerPromoFragment extends Fragment {
 
     private void showVoucherDialog(@Nullable StoreVoucher existing) {
         boolean isEdit = existing != null;
-        LinearLayout layout = new LinearLayout(requireContext());
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        layout.setPadding(pad, pad / 2, pad, 0);
+        isSubmittingVoucher = false;
+        DialogSellerVoucherBinding db = DialogSellerVoucherBinding.inflate(getLayoutInflater());
 
-        EditText etCode = addLabeledInput(layout, "Kode Voucher (huruf/angka)", "Cth: KRIYA20",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        EditText etTitle = addLabeledInput(layout, "Judul Promo", "Cth: Diskon Rp 20.000",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        EditText etAmount = addLabeledInput(layout, "Nominal Potongan (Rp)", "20000",
-                InputType.TYPE_CLASS_NUMBER);
-        EditText etMin = addLabeledInput(layout, "Minimum Belanja (Rp)", "50000",
-                InputType.TYPE_CLASS_NUMBER);
-        EditText etQuota = addLabeledInput(layout, "Kuota Klaim", "50",
-                InputType.TYPE_CLASS_NUMBER);
-        EditText etCategory = addLabeledInput(layout, "Kategori Voucher", "Voucher Toko",
-                InputType.TYPE_CLASS_TEXT);
+        db.tvVoucherDialogTitle.setText(isEdit ? "Edit Voucher Toko" : "Buat Voucher Toko");
+        db.btnSaveVoucherDialog.setText(isEdit ? "Simpan" : "Terbitkan");
 
         if (isEdit) {
-            etCode.setText(existing.getCode());
-            etTitle.setText(existing.getTitle());
-            etAmount.setText(String.valueOf((long) existing.getDiscountAmount()));
-            etMin.setText(String.valueOf((long) existing.getMinSpend()));
-            etQuota.setText(String.valueOf(existing.getQuota()));
-            etCategory.setText(existing.getCategory());
+            db.etVoucherCode.setText(existing.getCode());
+            db.etVoucherTitle.setText(existing.getTitle());
+            db.etVoucherAmount.setText(String.valueOf((long) existing.getDiscountAmount()));
+            db.etVoucherMinSpend.setText(String.valueOf((long) existing.getMinSpend()));
+            db.etVoucherQuota.setText(String.valueOf(existing.getQuota()));
+            db.etVoucherCategory.setText(existing.getCategory());
         } else {
-            etQuota.setText("50");
-            etCategory.setText("Voucher Toko");
+            db.etVoucherQuota.setText("50");
+            db.etVoucherCategory.setText("Voucher Toko");
         }
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(isEdit ? "Edit Voucher Toko" : "Buat Voucher Toko")
-                .setView(layout)
-                .setPositiveButton(isEdit ? "Simpan" : "Terbitkan", null)
-                .setNegativeButton("Batal", null)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setView(db.getRoot())
                 .create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_dialog_rounded_16);
+        }
 
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String code = etCode.getText().toString().trim().toUpperCase(Locale.US);
-            String title = etTitle.getText().toString().trim();
-            double amount = InputValidator.parseDoubleSafe(etAmount.getText().toString(), -1);
-            double minSpend = InputValidator.parseDoubleSafe(etMin.getText().toString(), 0);
-            int quota = InputValidator.parseIntSafe(etQuota.getText().toString(), 50);
-            String category = etCategory.getText().toString().trim();
+        db.btnCancelVoucherDialog.setOnClickListener(v -> dialog.dismiss());
+        db.btnSaveVoucherDialog.setOnClickListener(v -> {
+            if (isSubmittingVoucher) return;
+
+            db.tilVoucherCode.setError(null);
+            db.tilVoucherTitle.setError(null);
+            db.tilVoucherAmount.setError(null);
+            db.tilVoucherQuota.setError(null);
+
+            String code = db.etVoucherCode.getText() != null
+                    ? db.etVoucherCode.getText().toString().trim().toUpperCase(Locale.US) : "";
+            String title = db.etVoucherTitle.getText() != null
+                    ? db.etVoucherTitle.getText().toString().trim() : "";
+            double amount = InputValidator.parseDoubleSafe(
+                    db.etVoucherAmount.getText() != null ? db.etVoucherAmount.getText().toString() : "", -1);
+            double minSpend = InputValidator.parseDoubleSafe(
+                    db.etVoucherMinSpend.getText() != null ? db.etVoucherMinSpend.getText().toString() : "", 0);
+            int quota = InputValidator.parseIntSafe(
+                    db.etVoucherQuota.getText() != null ? db.etVoucherQuota.getText().toString() : "", 50);
+            String category = db.etVoucherCategory.getText() != null
+                    ? db.etVoucherCategory.getText().toString().trim() : "";
             if (category.isEmpty()) category = "Voucher Toko";
 
             if (!InputValidator.isValidVoucherCode(code)) {
-                etCode.setError("3-20 karakter huruf/angka");
+                db.tilVoucherCode.setError("3-20 karakter huruf/angka tanpa spasi");
+                db.etVoucherCode.requestFocus();
                 return;
             }
             if (title.isEmpty()) {
-                etTitle.setError("Judul wajib diisi");
+                db.tilVoucherTitle.setError("Judul promo wajib diisi");
+                db.etVoucherTitle.requestFocus();
                 return;
             }
             if (!InputValidator.isValidPrice(amount)) {
-                etAmount.setError("Nominal tidak valid");
+                db.tilVoucherAmount.setError("Nominal potongan minimal Rp 100");
+                db.etVoucherAmount.requestFocus();
                 return;
             }
             if (quota <= 0) quota = 1;
@@ -314,9 +322,11 @@ public class SellerPromoFragment extends Fragment {
             final int finalQuota = quota;
             final long expiry = isEdit ? existing.getExpiryAt() : (System.currentTimeMillis() + (30L * 24L * 3600L * 1000L));
             final boolean isActive = !isEdit || existing.isActive();
-            final android.widget.Button posBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            posBtn.setEnabled(false);
-            posBtn.setText("Menyimpan...");
+
+            isSubmittingVoucher = true;
+            db.btnSaveVoucherDialog.setEnabled(false);
+            db.btnSaveVoucherDialog.setText("Menyimpan...");
+            db.btnCancelVoucherDialog.setEnabled(false);
 
             String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
             SupabaseDataClient.upsertStoreVoucherToSupabase(
@@ -326,7 +336,7 @@ public class SellerPromoFragment extends Fragment {
                     code,
                     title,
                     Math.round(amount),
-                    Math.round(minSpend),
+                    Math.round(Math.max(0, minSpend)),
                     finalQuota,
                     finalCategory,
                     expiry,
@@ -334,6 +344,7 @@ public class SellerPromoFragment extends Fragment {
                     new SupabaseDataClient.InsertVideoCallback() {
                         @Override
                         public void onSuccess(String remoteId) {
+                            isSubmittingVoucher = false;
                             if (!isAdded()) return;
                             String resolvedId = (remoteId != null && !remoteId.isEmpty())
                                     ? remoteId
@@ -349,35 +360,24 @@ public class SellerPromoFragment extends Fragment {
                                 Toast.makeText(requireContext(), "Voucher toko aktif & tampil ke pembeli!", Toast.LENGTH_SHORT).show();
                             }
                             refreshVouchers();
-                            dialog.dismiss();
+                            try {
+                                if (dialog.isShowing()) dialog.dismiss();
+                            } catch (IllegalArgumentException ignored) {
+                            }
                         }
 
                         @Override
                         public void onError(String message) {
+                            isSubmittingVoucher = false;
                             if (!isAdded()) return;
-                            posBtn.setEnabled(true);
-                            posBtn.setText(isEdit ? "Simpan" : "Terbitkan");
+                            db.btnSaveVoucherDialog.setEnabled(true);
+                            db.btnSaveVoucherDialog.setText(isEdit ? "Simpan" : "Terbitkan");
+                            db.btnCancelVoucherDialog.setEnabled(true);
                             Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
                         }
                     });
-        }));
+        });
         dialog.show();
-    }
-
-    private EditText addLabeledInput(LinearLayout parent, String label, String hint, int inputType) {
-        TextView tv = new TextView(requireContext());
-        tv.setText(label);
-        tv.setTextSize(11.5f);
-        tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.charcoal_text));
-        tv.setPadding(0, dp(8), 0, dp(2));
-        parent.addView(tv);
-
-        EditText et = new EditText(requireContext());
-        et.setHint(hint);
-        et.setInputType(inputType);
-        et.setTextSize(13f);
-        parent.addView(et);
-        return et;
     }
 
     private int dp(int value) {

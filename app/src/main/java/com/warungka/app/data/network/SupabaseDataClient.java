@@ -1900,8 +1900,22 @@ public final class SupabaseDataClient {
                 try (Response res = HTTP.newCall(req).execute()) {
                     String raw = res.body() != null ? res.body().string() : "";
                     if (!res.isSuccessful()) {
-                        String msg = extractErrorMessage(raw, "Gagal menyimpan voucher (" + res.code() + ")");
-                        MAIN.post(() -> callback.onError(msg));
+                        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+                        if (BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.w("StoreVouchers",
+                                    "UPSERT store_vouchers HTTP " + res.code() + " url=" + url + " body=" + raw);
+                        }
+                        String msg;
+                        if (lower.contains("schema cache") || lower.contains("pgrst205") || lower.contains("does not exist")) {
+                            msg = "Tabel voucher toko belum tersedia di Supabase. Jalankan migrasi SQL 011_store_vouchers.sql terlebih dahulu.";
+                            if (BuildConfig.DEBUG) {
+                                msg += "\n[DEBUG] HTTP " + res.code() + " • public.store_vouchers missing in schema cache";
+                            }
+                        } else {
+                            msg = extractErrorMessage(raw, "Gagal menyimpan voucher (" + res.code() + ")");
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onError(finalMsg));
                         return;
                     }
                     JsonArray arr = JsonParser.parseString(TextUtils.isEmpty(raw) ? "[]" : raw).getAsJsonArray();
