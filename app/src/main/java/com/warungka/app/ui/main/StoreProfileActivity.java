@@ -120,6 +120,7 @@ public class StoreProfileActivity extends AppCompatActivity {
 
         applyViewerModeHeader();
         bindStoreInfo();
+        syncShopFromSupabase();
         setupTabs();
         setupProductGrid();
         setupRecommendations();
@@ -166,6 +167,26 @@ public class StoreProfileActivity extends AppCompatActivity {
         applyFilterAndSort();
     }
 
+    private void syncShopFromSupabase() {
+        if (store == null || sessionManager == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        com.warungka.app.data.network.SupabaseDataClient.fetchShopById(
+                jwt, store.getId(), repository,
+                new com.warungka.app.data.network.SupabaseDataClient.CreateShopCallback() {
+                    @Override
+                    public void onSuccess(Store updated) {
+                        if (isFinishing() || isDestroyed() || updated == null) return;
+                        store = updated;
+                        bindStoreInfo();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // Keep existing local store data if offline
+                    }
+                });
+    }
+
     // ==================== HEADER ====================
 
     private void bindStoreInfo() {
@@ -175,19 +196,27 @@ public class StoreProfileActivity extends AppCompatActivity {
         String banner = !resolvedBanner.isEmpty()
                 ? resolvedBanner
                 : "file:///android_asset/images/banner_home_kriya.jfif";
-        String avatar = !resolvedAvatar.isEmpty()
-                ? resolvedAvatar
-                : "file:///android_asset/images/Kustomi_produk.png";
+
         Glide.with(this).load(banner).centerCrop().into(binding.imgStoreBanner);
         Glide.with(this).load(banner)
                 .transform(new RoundedCorners(corner))
                 .centerCrop()
                 .into(binding.imgGalleryBanner);
-        Glide.with(this)
-                .load(avatar)
-                .circleCrop()
-                .error(R.drawable.ic_store)
-                .into(binding.imgStoreAvatar);
+
+        binding.imgStoreAvatar.clearColorFilter();
+        androidx.core.widget.ImageViewCompat.setImageTintList(binding.imgStoreAvatar, null);
+        if (!resolvedAvatar.isEmpty()) {
+            Glide.with(this)
+                    .load(resolvedAvatar)
+                    .circleCrop()
+                    .error(R.drawable.ic_store)
+                    .into(binding.imgStoreAvatar);
+        } else {
+            binding.imgStoreAvatar.setImageResource(R.drawable.ic_store);
+            androidx.core.widget.ImageViewCompat.setImageTintList(
+                    binding.imgStoreAvatar,
+                    android.content.res.ColorStateList.valueOf(getColor(R.color.emerald_primary)));
+        }
 
         binding.tvStoreName.setText(store.getName());
         binding.tvStoreChoiceBadge.setText(store.isOpen() ? "BUKA" : "TUTUP");

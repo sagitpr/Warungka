@@ -152,8 +152,7 @@
                         android:contentDescription="Foto toko"
                         android:padding="2dp"
                         android:scaleType="centerCrop"
-                        android:src="@drawable/ic_store"
-                        app:tint="@color/emerald_primary" />
+                        android:src="@drawable/ic_store" />
 
                     <TextView
                         android:id="@+id/tvStoreChoiceBadge"
