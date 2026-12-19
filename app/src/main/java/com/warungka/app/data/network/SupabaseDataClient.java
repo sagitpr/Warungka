@@ -2442,7 +2442,8 @@ public final class SupabaseDataClient {
                         if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal mengirim pesan (" + r.code() + ")")));
                         return;
                     }
-                    if (callback != null) MAIN.post(() -> callback.onComplete(true, threadUuid));
+                    final String finalThreadUuid = threadUuid;
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, finalThreadUuid));
                 }
             } catch (Exception e) {
                 if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
