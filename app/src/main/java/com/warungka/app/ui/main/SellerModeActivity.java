@@ -1177,7 +1177,7 @@ public class SellerModeActivity extends AppCompatActivity {
                         new com.warungka.app.data.network.SupabaseDataClient.UploadCallback() {
                             @Override
                             public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.UploadResult uploadRes) {
-                                if (isFinishing()) return;
+                                if (isFinishing() || isDestroyed()) return;
                                 snapshotPhotos.set(0, uploadRes.publicUrl);
                                 saveProductRecordToSupabase(jwt, sb, sheetDialog, isEdit, existingProdId,
                                         name, safeCat, safeDesc, price, origPrice, stock, fLow, fWeight,
@@ -1186,7 +1186,7 @@ public class SellerModeActivity extends AppCompatActivity {
 
                             @Override
                             public void onError(String message) {
-                                if (isFinishing()) return;
+                                if (isFinishing() || isDestroyed()) return;
                                 sb.btnSheetSaveProduct.setEnabled(true);
                                 sb.progressPhotoUpload.setVisibility(View.GONE);
                                 sb.tvPhotoUploadStatus.setText("Upload gagal: " + message);
@@ -1218,7 +1218,7 @@ public class SellerModeActivity extends AppCompatActivity {
                 new com.warungka.app.data.network.SupabaseDataClient.InsertVideoCallback() {
                     @Override
                     public void onSuccess(String remoteId) {
-                        if (isFinishing()) return;
+                        if (isFinishing() || isDestroyed()) return;
                         sb.progressPhotoUpload.setProgress(100);
                         sb.tvPhotoUploadStatus.setText("Tersimpan di Supabase public.products ✓");
 
@@ -1239,12 +1239,15 @@ public class SellerModeActivity extends AppCompatActivity {
                                 isEdit ? "Produk diperbarui di Supabase!" : name + " terbit di katalog Buyer!",
                                 Toast.LENGTH_SHORT).show();
                         refreshDashboard();
-                        sheetDialog.dismiss();
+                        try {
+                            if (sheetDialog.isShowing()) sheetDialog.dismiss();
+                        } catch (IllegalArgumentException ignored) {
+                        }
                     }
 
                     @Override
                     public void onError(String message) {
-                        if (isFinishing()) return;
+                        if (isFinishing() || isDestroyed()) return;
                         sb.btnSheetSaveProduct.setEnabled(true);
                         sb.progressPhotoUpload.setVisibility(View.GONE);
                         sb.tvPhotoUploadStatus.setText("Gagal: " + message);

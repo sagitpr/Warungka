@@ -768,7 +768,7 @@ public final class SupabaseDataClient {
                 reqBody.addProperty("content_type", contentType);
 
                 Request signReq = new Request.Builder()
-                        .url(vercelBase() + "/api/storage/signed-upload")
+                        .url(vercelBaseNormalized() + "/api/storage/signed-upload")
                         .addHeader("Authorization", "Bearer " + jwt)
                         .addHeader("Content-Type", "application/json")
                         .post(RequestBody.create(reqBody.toString(), JSON))
@@ -794,7 +794,9 @@ public final class SupabaseDataClient {
                     }
                 }
 
-                byte[] bytes = readBytesFromUri(context, uri);
+                byte[] bytes = (contentType != null && contentType.startsWith("image/"))
+                        ? readCompressedImageOrRaw(context, uri)
+                        : readBytesFromUri(context, uri);
                 if (bytes == null || bytes.length == 0) {
                     MAIN.post(() -> callback.onError("File kosong atau tidak dapat dibaca"));
                     return;
@@ -815,10 +817,43 @@ public final class SupabaseDataClient {
 
                 UploadResult result = new UploadResult(publicUrl, path);
                 MAIN.post(() -> callback.onSuccess(result));
-            } catch (Exception e) {
-                MAIN.post(() -> callback.onError("Upload gagal: " + safeMsg(e)));
+            } catch (Throwable e) {
+                MAIN.post(() -> callback.onError("Upload gagal: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())));
             }
         });
+    }
+
+    private static byte[] readCompressedImageOrRaw(Context context, Uri uri) {
+        try {
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+                if (is != null) android.graphics.BitmapFactory.decodeStream(is, null, bounds);
+            }
+            int sample = 1;
+            int maxDim = 1280;
+            while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+                sample *= 2;
+            }
+            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+            opts.inSampleSize = Math.max(1, sample);
+            android.graphics.Bitmap bmp = null;
+            try (InputStream is2 = context.getContentResolver().openInputStream(uri)) {
+                if (is2 != null) bmp = android.graphics.BitmapFactory.decodeStream(is2, null, opts);
+            }
+            if (bmp != null) {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, baos);
+                bmp.recycle();
+                return baos.toByteArray();
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            return readBytesFromUri(context, uri);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static void insertSellerVideoRecord(String jwt, String shopId, String title,
