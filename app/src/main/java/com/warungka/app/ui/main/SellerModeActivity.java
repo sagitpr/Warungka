@@ -558,21 +558,13 @@ public class SellerModeActivity extends AppCompatActivity {
             binding.switchStoreOpen.setChecked(activeStore.isOpen());
             isBindingStoreSwitch = false;
 
-            pendingStoreLogoUri = activeStore.getAvatarUri();
-            pendingStoreBannerUri = activeStore.getBannerUri();
-            Glide.with(this)
-                    .load(ImagePathUtils.resolve(activeStore.getAvatarUri()))
-                    .circleCrop()
-                    .error(R.drawable.ic_store)
-                    .into(binding.imgSellerLogoPreview);
-            String bannerLoad = (activeStore.getBannerUri() != null && !activeStore.getBannerUri().isEmpty())
-                    ? ImagePathUtils.resolve(activeStore.getBannerUri())
-                    : "file:///android_asset/images/banner_home_kriya.jfif";
-            Glide.with(this)
-                    .load(bannerLoad)
-                    .centerCrop()
-                    .error(R.drawable.ic_logo_warungka)
-                    .into(binding.imgSellerBannerPreview);
+            if (!isLocalMediaUri(pendingStoreLogoUri)) {
+                pendingStoreLogoUri = activeStore.getAvatarUri();
+            }
+            if (!isLocalMediaUri(pendingStoreBannerUri)) {
+                pendingStoreBannerUri = activeStore.getBannerUri();
+            }
+            renderStoreLogoAndBannerPreview(pendingStoreLogoUri, pendingStoreBannerUri, false);
         }
 
         SellerStats stats = repository.getSellerStats(activeStoreId);
@@ -625,6 +617,53 @@ public class SellerModeActivity extends AppCompatActivity {
             binding.rvSellerOrders.setVisibility(View.VISIBLE);
             orderAdapter.setItems(orders);
         }
+    }
+
+    private void renderStoreLogoAndBannerPreview(String logoUri, String bannerUri, boolean bustCache) {
+        if (binding == null) return;
+        String finalLogo = (logoUri != null && !logoUri.trim().isEmpty()) ? ImagePathUtils.resolve(logoUri) : "";
+        String finalBanner = (bannerUri != null && !bannerUri.trim().isEmpty())
+                ? ImagePathUtils.resolve(bannerUri)
+                : "file:///android_asset/images/banner_home_kriya.jfif";
+
+        if (bustCache) {
+            long ts = System.currentTimeMillis();
+            if (finalLogo.startsWith("http")) {
+                finalLogo = finalLogo + (finalLogo.contains("?") ? "&" : "?") + "v=" + ts;
+            }
+            if (finalBanner.startsWith("http")) {
+                finalBanner = finalBanner + (finalBanner.contains("?") ? "&" : "?") + "v=" + ts;
+            }
+        }
+
+        com.warungka.app.utils.AppLogger.d("SellerProfile",
+                "renderStoreLogoAndBannerPreview: avatar_path=" + finalLogo + ", banner_path=" + finalBanner);
+
+        if (!finalLogo.isEmpty()) {
+            com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> logoReq = Glide.with(this)
+                    .load(finalLogo)
+                    .circleCrop()
+                    .error(R.drawable.ic_store);
+            if (bustCache) {
+                logoReq = logoReq
+                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE)
+                        .skipMemoryCache(true);
+            }
+            logoReq.into(binding.imgSellerLogoPreview);
+        } else {
+            binding.imgSellerLogoPreview.setImageResource(R.drawable.ic_store);
+        }
+
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> bannerReq = Glide.with(this)
+                .load(finalBanner)
+                .centerCrop()
+                .error(R.drawable.ic_logo_warungka);
+        if (bustCache) {
+            bannerReq = bannerReq
+                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE)
+                    .skipMemoryCache(true);
+        }
+        bannerReq.into(binding.imgSellerBannerPreview);
     }
 
     private void showShopAssetUploadProgress(String message) {
@@ -836,6 +875,9 @@ public class SellerModeActivity extends AppCompatActivity {
                     binding.progressShopAssetsUpload.setVisibility(View.GONE);
                     binding.tvShopAssetsUploadStatus.setText("Tersimpan di Supabase shop-assets & shops ✓");
 
+                    com.warungka.app.utils.AppLogger.d("SellerProfile",
+                            "Saved shop profile: avatar_path=" + pendingStoreLogoUri + ", banner_path=" + pendingStoreBannerUri);
+
                     repository.updateStoreFullProfile(activeStoreId, name, cat, desc, addr,
                             selectedStoreLat, selectedStoreLng, hours, radius,
                             baseShip, freeMin, allowPickup, allowDelivery, isOpen,
@@ -844,8 +886,30 @@ public class SellerModeActivity extends AppCompatActivity {
                     isSavingStoreProfile = false;
                     binding.btnSaveStoreProfile.setEnabled(true);
                     binding.btnSaveStoreProfile.setText("Simpan Profil Toko");
-                    refreshDashboard();
-                    Toast.makeText(this, "Profil toko & aset shop-assets tersinkron!", Toast.LENGTH_SHORT).show();
+
+                    com.warungka.app.data.network.SupabaseDataClient.fetchShopById(
+                            jwt, activeStoreId, repository,
+                            new com.warungka.app.data.network.SupabaseDataClient.CreateShopCallback() {
+                                @Override
+                                public void onSuccess(Store reloaded) {
+                                    if (isFinishing() || binding == null) return;
+                                    pendingStoreLogoUri = reloaded.getAvatarUri();
+                                    pendingStoreBannerUri = reloaded.getBannerUri();
+                                    refreshDashboard();
+                                    renderStoreLogoAndBannerPreview(pendingStoreLogoUri, pendingStoreBannerUri, true);
+                                    Toast.makeText(SellerModeActivity.this,
+                                            "Profil toko & aset shop-assets tersinkron!", Toast.LENGTH_SHORT).show();
+                                }
+
+                                @Override
+                                public void onError(String err) {
+                                    if (isFinishing() || binding == null) return;
+                                    refreshDashboard();
+                                    renderStoreLogoAndBannerPreview(pendingStoreLogoUri, pendingStoreBannerUri, true);
+                                    Toast.makeText(SellerModeActivity.this,
+                                            "Profil toko tersimpan!", Toast.LENGTH_SHORT).show();
+                                }
+                            });
                 });
     }
 

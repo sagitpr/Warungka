@@ -453,6 +453,52 @@ public final class SupabaseDataClient {
         });
     }
 
+    public static void fetchShopById(String jwt, String shopId, WarungKaRepository repo, CreateShopCallback callback) {
+        if (TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onError("shop_id kosong"));
+            return;
+        }
+        String auth = !TextUtils.isEmpty(jwt) ? jwt : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/shops?id=eq." + Uri.encode(shopId) + "&select=*&limit=1";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) {
+                            MAIN.post(() -> callback.onError(extractErrorMessage(raw, "Gagal memuat toko (" + res.code() + ")")));
+                        }
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    if (arr.size() == 0) {
+                        if (callback != null) MAIN.post(() -> callback.onError("Toko tidak ditemukan"));
+                        return;
+                    }
+                    Store s = mapShopJson(arr.get(0).getAsJsonObject());
+                    if (repo != null) {
+                        repo.upsertRemoteStore(
+                                s.getId(), s.getName(), s.getCategory(), s.getDescription(),
+                                s.getAddress(), s.getLatitude(), s.getLongitude(),
+                                s.getDeliveryRadiusKm(), s.getOpenHours(), s.isOpen(),
+                                s.getRating(), s.getFollowers(),
+                                s.getAvatarUri(), s.getBannerUri()
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onSuccess(s));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onError("Gagal memuat toko: " + safeMsg(e)));
+            }
+        });
+    }
+
     public static void updateShopProfile(String jwt, String shopId, String name, String category,
                                          String description, String address, double lat, double lng,
                                          String openHours, double radiusKm, boolean isOpen,
