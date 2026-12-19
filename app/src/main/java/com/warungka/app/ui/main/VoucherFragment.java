@@ -45,6 +45,7 @@ public class VoucherFragment extends Fragment {
     private VoucherAdapter adapter;
     private final List<VoucherAdapter.VoucherItem> allVouchers = new ArrayList<>();
     private final Map<String, StoreVoucher> voucherById = new HashMap<>();
+    private final java.util.Set<String> claimingIds = new java.util.HashSet<>();
     private final String[] categories = {"Semua", "Terdekat", "Gratis Ongkir", "Voucher Toko", "Eksklusif Video"};
     private String selectedCategory = "Semua";
 
@@ -193,22 +194,25 @@ public class VoucherFragment extends Fragment {
         adapter = new VoucherAdapter(item -> {
             StoreVoucher sv = voucherById.get(item.id);
             if (!repository.isVoucherClaimed(item.id)) {
-                if (sv == null) return;
+                if (sv == null || claimingIds.contains(item.id)) return;
                 String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
                 if (TextUtils.isEmpty(jwt)) {
                     Snackbar.make(binding.getRoot(), "Silakan masuk akun terlebih dahulu untuk mengklaim voucher", Snackbar.LENGTH_SHORT).show();
                     return;
                 }
+                claimingIds.add(item.id);
+                Snackbar.make(binding.getRoot(), "Mengklaim voucher...", Snackbar.LENGTH_SHORT).show();
                 SupabaseDataClient.claimStoreVoucherInSupabase(jwt, sv.getId(), (ok, msg) -> {
+                    claimingIds.remove(item.id);
                     if (!isAdded() || binding == null) return;
                     if (ok) {
                         repository.claimStoreVoucher(sv);
                         repository.incrementStoreVoucherUsedLocal(sv.getId());
                         item.claimed = true;
                         adapter.notifyDataSetChanged();
-                        Snackbar.make(binding.getRoot(), "Voucher berhasil diklaim!", Snackbar.LENGTH_SHORT).show();
-                    } else {
                         Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
+                    } else {
+                        Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_LONG).show();
                     }
                 });
             } else {

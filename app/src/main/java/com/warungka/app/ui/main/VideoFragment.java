@@ -142,9 +142,15 @@ public class VideoFragment extends Fragment {
                     Toast.makeText(requireContext(), "Silakan masuk akun untuk menyukai video", Toast.LENGTH_SHORT).show();
                     return;
                 }
+                if (repository != null) {
+                    repository.setVideoLikeState(reel.getId(), reel.isLiked(), reel.getLikeCount());
+                }
                 SupabaseDataClient.SimpleCallback cb = (ok, msg) -> {
                     if (!ok && isAdded()) {
                         rollback.run();
+                        if (repository != null) {
+                            repository.setVideoLikeState(reel.getId(), reel.isLiked(), reel.getLikeCount());
+                        }
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
                     }
                 };
@@ -162,7 +168,14 @@ public class VideoFragment extends Fragment {
                         requireContext(),
                         reel.getId(),
                         reel.getCreatorName(),
-                        () -> Toast.makeText(requireContext(), "Komentar ditambahkan", Toast.LENGTH_SHORT).show()
+                        () -> {
+                            reel.setCommentCount(reel.getCommentCount() + 1);
+                            if (repository != null) {
+                                repository.setVideoCommentCount(reel.getId(), reel.getCommentCount());
+                            }
+                            if (adapter != null) adapter.notifyDataSetChanged();
+                            Toast.makeText(requireContext(), "Komentar ditambahkan", Toast.LENGTH_SHORT).show();
+                        }
                 );
             }
 
@@ -176,6 +189,47 @@ public class VideoFragment extends Fragment {
                         + (TextUtils.isEmpty(reel.getVideoUrl()) ? "" : "\n" + reel.getVideoUrl());
                 sendIntent.putExtra(Intent.EXTRA_TEXT, text);
                 startActivity(Intent.createChooser(sendIntent, "Bagikan Video Karya"));
+            }
+
+            @Override
+            public void onFollowClick(VideoReel reel, Runnable rollback) {
+                if (reel == null || !isAdded()) return;
+                String shopId = reel.getShopId();
+                if (TextUtils.isEmpty(shopId)) {
+                    rollback.run();
+                    Toast.makeText(requireContext(), "ID toko tidak tersedia", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                SessionManager session = new SessionManager(requireContext());
+                String uid = session.getSupabaseUserId();
+                String jwt = session.getSupabaseAccessToken();
+                if (TextUtils.isEmpty(uid) || TextUtils.isEmpty(jwt)) {
+                    rollback.run();
+                    Toast.makeText(requireContext(), "Silakan masuk akun untuk mengikuti toko", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (repository != null) {
+                    repository.setStoreFollowedLocal(shopId, reel.isFollowing());
+                }
+                SupabaseDataClient.SimpleCallback cb = (ok, msg) -> {
+                    if (!isAdded()) return;
+                    if (!ok) {
+                        rollback.run();
+                        if (repository != null) {
+                            repository.setStoreFollowedLocal(shopId, reel.isFollowing());
+                        }
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(requireContext(),
+                                reel.isFollowing() ? "Mengikuti " + reel.getCreatorName() : "Batal mengikuti",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                };
+                if (reel.isFollowing()) {
+                    SupabaseDataClient.followShop(uid, shopId, jwt, cb);
+                } else {
+                    SupabaseDataClient.unfollowShop(uid, shopId, jwt, cb);
+                }
             }
         });
 
@@ -214,13 +268,40 @@ public class VideoFragment extends Fragment {
         }
 
         if (repository != null && isAdded()) {
-            String jwt = new com.warungka.app.utils.SessionManager(requireContext()).getSupabaseAccessToken();
-            com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(repository, jwt, (ok, msg) -> {
+            SessionManager session = new SessionManager(requireContext());
+            String jwt = session.getSupabaseAccessToken();
+            String uid = session.getSupabaseUserId();
+            List<String> initialIds = new ArrayList<>();
+            for (VideoReel r : saved) {
+                if (r != null && !TextUtils.isEmpty(r.getId())) initialIds.add(r.getId());
+            }
+            if (!initialIds.isEmpty()) {
+                SupabaseDataClient.fetchVideoSocialStates(uid, jwt, initialIds, repository, (sOk, sMsg) -> {
+                    if (!sOk || !isAdded() || binding == null || viewModel == null) return;
+                    try {
+                        List<VideoReel> updated = repository.getPublishedReels();
+                        if (updated != null && !updated.isEmpty()) viewModel.setReelsFromServer(updated);
+                    } catch (RuntimeException ignored) {
+                    }
+                });
+            }
+            SupabaseDataClient.syncPublicCatalog(repository, jwt, (ok, msg) -> {
                 if (!ok || !isAdded() || binding == null || viewModel == null) return;
                 try {
                     List<VideoReel> refreshed = repository.getPublishedReels();
                     if (refreshed != null && !refreshed.isEmpty()) {
                         viewModel.setReelsFromServer(refreshed);
+                        List<String> ids = new ArrayList<>();
+                        for (VideoReel r : refreshed) {
+                            if (r != null && !TextUtils.isEmpty(r.getId())) ids.add(r.getId());
+                        }
+                        if (!ids.isEmpty()) {
+                            SupabaseDataClient.fetchVideoSocialStates(uid, jwt, ids, repository, (sOk, sMsg) -> {
+                                if (!sOk || !isAdded() || binding == null || viewModel == null) return;
+                                List<VideoReel> synced = repository.getPublishedReels();
+                                if (synced != null && !synced.isEmpty()) viewModel.setReelsFromServer(synced);
+                            });
+                        }
                     }
                 } catch (RuntimeException ignored) {
                 }

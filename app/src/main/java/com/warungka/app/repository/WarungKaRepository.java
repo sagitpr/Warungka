@@ -2291,13 +2291,66 @@ public class WarungKaRepository {
         db.update("published_reels", cv, "video_id = ?", new String[]{videoId});
     }
 
-    /** Eliminates N+1 queries using LEFT JOIN with products. */
+    private void ensureVideoSocialTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS video_social_state ("
+                + "video_id TEXT PRIMARY KEY,"
+                + "likes_count INTEGER DEFAULT 0,"
+                + "comments_count INTEGER DEFAULT 0,"
+                + "is_liked INTEGER DEFAULT 0)");
+    }
+
+    public void saveVideoSocialState(String videoId, int likesCount, int commentsCount, boolean isLiked) {
+        if (TextUtils.isEmpty(videoId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureVideoSocialTable(db);
+        ContentValues cv = new ContentValues();
+        cv.put("video_id", videoId);
+        cv.put("likes_count", Math.max(0, likesCount));
+        cv.put("comments_count", Math.max(0, commentsCount));
+        cv.put("is_liked", isLiked ? 1 : 0);
+        db.insertWithOnConflict("video_social_state", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void setVideoLikeState(String videoId, boolean isLiked, int likesCount) {
+        if (TextUtils.isEmpty(videoId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureVideoSocialTable(db);
+        db.execSQL("INSERT INTO video_social_state (video_id, likes_count, comments_count, is_liked) "
+                + "VALUES (?, ?, 0, ?) ON CONFLICT(video_id) DO UPDATE SET likes_count = ?, is_liked = ?",
+                new Object[]{videoId, Math.max(0, likesCount), isLiked ? 1 : 0, Math.max(0, likesCount), isLiked ? 1 : 0});
+    }
+
+    public void setVideoCommentCount(String videoId, int commentsCount) {
+        if (TextUtils.isEmpty(videoId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureVideoSocialTable(db);
+        db.execSQL("INSERT INTO video_social_state (video_id, likes_count, comments_count, is_liked) "
+                + "VALUES (?, 0, ?, 0) ON CONFLICT(video_id) DO UPDATE SET comments_count = ?",
+                new Object[]{videoId, Math.max(0, commentsCount), Math.max(0, commentsCount)});
+    }
+
+    public void setStoreFollowedLocal(String shopId, boolean followed) {
+        if (TextUtils.isEmpty(shopId)) return;
+        ContentValues cv = new ContentValues();
+        cv.put("is_followed", followed ? 1 : 0);
+        dbHelper.getWritableDatabase().update("stores", cv, "id = ?", new String[]{shopId});
+    }
+
+    /** Eliminates N+1 queries using LEFT JOIN with products, seller_videos, stores, and social state. */
     public List<VideoReel> getPublishedReels() {
         List<VideoReel> list = new ArrayList<>();
         try {
-            SQLiteDatabase db = dbHelper.getReadableDatabase();
-            String sql = "SELECT r.*, p.id AS p_id, p.name AS p_name, p.price AS p_price, p.image_url AS p_img "
-                    + "FROM published_reels r LEFT JOIN products p ON r.tagged_product_id = p.id "
+            SQLiteDatabase db = dbHelper.getWritableDatabase();
+            ensureVideoSocialTable(db);
+            String sql = "SELECT r.*, p.id AS p_id, p.name AS p_name, p.price AS p_price, p.image_url AS p_img, "
+                    + "sv.shop_id AS v_shop_id, COALESCE(st.is_followed, 0) AS v_following, "
+                    + "COALESCE(vs.likes_count, 0) AS v_likes, COALESCE(vs.comments_count, 0) AS v_comments, "
+                    + "COALESCE(vs.is_liked, 0) AS v_liked "
+                    + "FROM published_reels r "
+                    + "LEFT JOIN products p ON r.tagged_product_id = p.id "
+                    + "LEFT JOIN seller_videos sv ON r.video_id = sv.id "
+                    + "LEFT JOIN stores st ON sv.shop_id = st.id "
+                    + "LEFT JOIN video_social_state vs ON r.video_id = vs.video_id "
                     + "ORDER BY r.published_at DESC";
             try (Cursor c = db.rawQuery(sql, null)) {
                 while (c.moveToNext()) {
@@ -2315,7 +2368,13 @@ public class WarungKaRepository {
                     String title = c.getString(c.getColumnIndexOrThrow("title"));
                     String caption = (desc != null && !desc.isEmpty()) ? desc : title;
 
-                    list.add(new VideoReel(
+                    int likesIdx = c.getColumnIndex("v_likes");
+                    int commentsIdx = c.getColumnIndex("v_comments");
+                    int likedIdx = c.getColumnIndex("v_liked");
+                    int shopIdx = c.getColumnIndex("v_shop_id");
+                    int followIdx = c.getColumnIndex("v_following");
+
+                    VideoReel reel = new VideoReel(
                             c.getString(c.getColumnIndexOrThrow("video_id")),
                             c.getString(c.getColumnIndexOrThrow("embed_link")),
                             c.getString(c.getColumnIndexOrThrow("cover_image_url")),
@@ -2324,8 +2383,14 @@ public class WarungKaRepository {
                             c.getString(c.getColumnIndexOrThrow("creator_avatar")),
                             "Galeri Kriya",
                             "0.3 km",
-                            0, 0, false, tagged
-                    ));
+                            likesIdx >= 0 ? c.getInt(likesIdx) : 0,
+                            commentsIdx >= 0 ? c.getInt(commentsIdx) : 0,
+                            likedIdx >= 0 && c.getInt(likedIdx) == 1,
+                            tagged
+                    );
+                    if (shopIdx >= 0 && !c.isNull(shopIdx)) reel.setShopId(c.getString(shopIdx));
+                    if (followIdx >= 0) reel.setFollowing(c.getInt(followIdx) == 1);
+                    list.add(reel);
                 }
             }
         } catch (RuntimeException e) {

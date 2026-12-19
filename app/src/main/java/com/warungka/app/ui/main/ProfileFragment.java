@@ -109,6 +109,21 @@ public class ProfileFragment extends Fragment {
         updateBadge(binding.badgeShipped, cShipped);
         updateBadge(binding.badgeReview, cReview);
         updateBadge(binding.badgeReturn, cReturn);
+
+        syncProfileClaimedVouchers();
+    }
+
+    private void syncProfileClaimedVouchers() {
+        if (sessionManager == null || repository == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        String userId = sessionManager.getSupabaseUserId();
+        if (android.text.TextUtils.isEmpty(jwt) || android.text.TextUtils.isEmpty(userId)) return;
+        com.warungka.app.data.network.SupabaseDataClient.syncUserClaimedVouchers(
+                jwt, userId, repository, (ok, msg) -> {
+                    if (!isAdded() || binding == null || !ok) return;
+                    int activeVouchers = repository.getClaimedVouchers(true).size();
+                    binding.tvAssetVouchers.setText(activeVouchers + " Aktif");
+                });
     }
 
     private void updateBadge(TextView badge, int count) {

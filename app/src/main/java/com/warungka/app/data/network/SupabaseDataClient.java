@@ -1002,6 +1002,134 @@ public final class SupabaseDataClient {
         });
     }
 
+    public static void followShop(String userId, String shopId, String jwt, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt) || TextUtils.isEmpty(shopId)) {
+                MAIN.post(() -> callback.onComplete(false, "Silakan login terlebih dahulu untuk mengikuti toko"));
+                return;
+            }
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty("user_id", userId);
+                body.addProperty("shop_id", shopId);
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/shop_followers?on_conflict=user_id,shop_id")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "resolution=merge-duplicates")
+                        .post(RequestBody.create(body.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal mengikuti toko (" + res.code() + ")")));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Berhasil mengikuti toko"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchVideoSocialStates(String userIdOrNull, String jwtOrNull,
+                                              List<String> videoIds, WarungKaRepository repo,
+                                              SimpleCallback callback) {
+        if (videoIds == null || videoIds.isEmpty() || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Empty"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+            try {
+                List<String> uuids = new ArrayList<>();
+                for (String id : videoIds) {
+                    String u = normalizeUuidOrNull(id);
+                    if (u != null) uuids.add(u);
+                }
+                if (!uuids.isEmpty()) {
+                    String inFilter = "(" + TextUtils.join(",", uuids) + ")";
+                    Map<String, Integer> likesMap = new HashMap<>();
+                    Map<String, Integer> commentsMap = new HashMap<>();
+                    java.util.Set<String> likedSet = new java.util.HashSet<>();
+
+                    Request likesReq = new Request.Builder()
+                            .url(supabaseBase() + "/rest/v1/video_likes?video_id=in." + Uri.encode(inFilter) + "&select=video_id,user_id")
+                            .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer " + auth)
+                            .get()
+                            .build();
+                    try (Response r = HTTP.newCall(likesReq).execute()) {
+                        if (r.isSuccessful() && r.body() != null) {
+                            JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                            for (JsonElement el : arr) {
+                                if (!el.isJsonObject()) continue;
+                                JsonObject o = el.getAsJsonObject();
+                                String vid = getStr(o, "video_id", "");
+                                String uid = getStr(o, "user_id", "");
+                                likesMap.put(vid, likesMap.getOrDefault(vid, 0) + 1);
+                                if (!TextUtils.isEmpty(userIdOrNull) && userIdOrNull.equals(uid)) {
+                                    likedSet.add(vid);
+                                }
+                            }
+                        }
+                    }
+
+                    Request commentsReq = new Request.Builder()
+                            .url(supabaseBase() + "/rest/v1/video_comments?video_id=in." + Uri.encode(inFilter) + "&select=video_id")
+                            .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer " + auth)
+                            .get()
+                            .build();
+                    try (Response r = HTTP.newCall(commentsReq).execute()) {
+                        if (r.isSuccessful() && r.body() != null) {
+                            JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                            for (JsonElement el : arr) {
+                                if (!el.isJsonObject()) continue;
+                                String vid = getStr(el.getAsJsonObject(), "video_id", "");
+                                commentsMap.put(vid, commentsMap.getOrDefault(vid, 0) + 1);
+                            }
+                        }
+                    }
+
+                    for (String vid : uuids) {
+                        repo.saveVideoSocialState(
+                                vid,
+                                likesMap.getOrDefault(vid, 0),
+                                commentsMap.getOrDefault(vid, 0),
+                                likedSet.contains(vid)
+                        );
+                    }
+                }
+
+                if (!TextUtils.isEmpty(userIdOrNull) && !TextUtils.isEmpty(jwtOrNull)) {
+                    Request followReq = new Request.Builder()
+                            .url(supabaseBase() + "/rest/v1/shop_followers?user_id=eq." + Uri.encode(userIdOrNull) + "&select=shop_id")
+                            .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer " + jwtOrNull)
+                            .get()
+                            .build();
+                    try (Response r = HTTP.newCall(followReq).execute()) {
+                        if (r.isSuccessful() && r.body() != null) {
+                            JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                            for (JsonElement el : arr) {
+                                if (!el.isJsonObject()) continue;
+                                String sid = getStr(el.getAsJsonObject(), "shop_id", "");
+                                if (!TextUtils.isEmpty(sid)) repo.setStoreFollowedLocal(sid, true);
+                            }
+                        }
+                    }
+                }
+
+                if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
     public static void likeVideo(String userId, String videoId, String jwt, SimpleCallback callback) {
         String uuid = normalizeUuidOrNull(videoId);
         if (uuid == null) {
@@ -2105,11 +2233,34 @@ public final class SupabaseDataClient {
                 try (Response res = HTTP.newCall(req).execute()) {
                     String raw = res.body() != null ? res.body().string() : "";
                     if (!res.isSuccessful()) {
-                        String msg = extractErrorMessage(raw, "Gagal mengklaim voucher (" + res.code() + ")");
-                        MAIN.post(() -> callback.onComplete(false, msg));
+                        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+                        if (BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.w("VoucherClaim",
+                                    "[DEBUG] RPC claim_store_voucher_atomic HTTP " + res.code() + " body=" + raw);
+                        }
+                        String msg;
+                        if (lower.contains("schema cache") || lower.contains("pgrst202") || lower.contains("could not find the function")) {
+                            msg = "Fungsi klaim voucher belum tersedia di Supabase. Jalankan migrasi SQL 011_store_vouchers.sql terlebih dahulu.";
+                            if (BuildConfig.DEBUG) {
+                                msg += "\n[DEBUG] HTTP " + res.code() + " • claim_store_voucher_atomic missing";
+                            }
+                        } else {
+                            msg = extractErrorMessage(raw, "Gagal mengklaim voucher (" + res.code() + ")");
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onComplete(false, finalMsg));
                         return;
                     }
-                    MAIN.post(() -> callback.onComplete(true, "Voucher berhasil diklaim!"));
+                    String status = "OK";
+                    try {
+                        JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
+                        status = getStr(obj, "status", "OK");
+                    } catch (Exception ignored) {
+                    }
+                    String successMsg = "ALREADY_CLAIMED".equalsIgnoreCase(status)
+                            ? "Voucher sudah Anda klaim!"
+                            : "Voucher berhasil diklaim!";
+                    MAIN.post(() -> callback.onComplete(true, successMsg));
                 }
             } catch (Exception e) {
                 MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));

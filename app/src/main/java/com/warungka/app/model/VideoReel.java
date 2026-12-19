@@ -43,8 +43,10 @@ public class VideoReel implements Serializable {
     private final String galleryName;
     private final String distanceText;
     private int likeCount;
-    private final int commentCount;
+    private int commentCount;
     private boolean isLiked;
+    private String shopId = "";
+    private boolean isFollowing = false;
     private final TaggedProduct taggedProduct;
 
     public VideoReel(String id, String videoUrl, String thumbnailUrl, String caption,
@@ -107,6 +109,26 @@ public class VideoReel implements Serializable {
 
     public int getCommentCount() {
         return commentCount;
+    }
+
+    public void setCommentCount(int commentCount) {
+        this.commentCount = Math.max(0, commentCount);
+    }
+
+    public String getShopId() {
+        return shopId != null ? shopId : "";
+    }
+
+    public void setShopId(String shopId) {
+        this.shopId = shopId != null ? shopId : "";
+    }
+
+    public boolean isFollowing() {
+        return isFollowing;
+    }
+
+    public void setFollowing(boolean following) {
+        isFollowing = following;
     }
 
     public boolean isLiked() {

@@ -29,6 +29,7 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
         void onLikeToggle(VideoReel reel, Runnable rollback);
         void onCommentClick(VideoReel reel);
         void onShareClick(VideoReel reel);
+        void onFollowClick(VideoReel reel, Runnable rollback);
     }
 
     private final List<VideoReel> reels = new ArrayList<>();
@@ -90,6 +91,20 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
                     .into(binding.imgCreatorAvatar);
 
             applyLikeVisual(reel.isLiked());
+            applyFollowVisual(reel.isFollowing());
+
+            binding.btnFollowCreator.setOnClickListener(v -> {
+                final boolean prevFollowing = reel.isFollowing();
+                final boolean nextFollowing = !prevFollowing;
+                reel.setFollowing(nextFollowing);
+                applyFollowVisual(nextFollowing);
+                if (listener != null) {
+                    listener.onFollowClick(reel, () -> {
+                        reel.setFollowing(prevFollowing);
+                        applyFollowVisual(prevFollowing);
+                    });
+                }
+            });
 
             if (!TextUtils.isEmpty(reel.getDistanceText())) {
                 binding.pillVideoLocation.setVisibility(View.VISIBLE);
@@ -151,6 +166,11 @@ public class VideoReelAdapter extends RecyclerView.Adapter<VideoReelAdapter.Reel
         private void applyLikeVisual(boolean liked) {
             int color = liked ? Color.parseColor("#FF2D55") : Color.WHITE;
             ImageViewCompat.setImageTintList(binding.btnLikeVideo, ColorStateList.valueOf(color));
+        }
+
+        private void applyFollowVisual(boolean following) {
+            binding.btnFollowCreator.setImageResource(following ? R.drawable.ic_check : R.drawable.ic_add_plus);
+            binding.btnFollowCreator.setVisibility(View.VISIBLE);
         }
     }
 }
