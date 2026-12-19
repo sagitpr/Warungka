@@ -583,6 +583,14 @@ public class SellerModeActivity extends AppCompatActivity {
         refreshProductsList();
         refreshOrdersList();
         syncSellerOrdersFromSupabase();
+        com.warungka.app.data.network.SupabaseDataClient.fetchShopWalletFromSupabase(
+                sessionManager.getSupabaseAccessToken(), activeStoreId, repository, (ok, msg) -> {
+                    if (isFinishing() || isDestroyed() || binding == null || !ok) return;
+                    WalletAccount updatedWallet = repository.getWalletAccount(activeStoreId);
+                    binding.tvSellerBalance.setText(CurrencyFormatter.formatRupiah(updatedWallet.availableIdr));
+                    binding.tvSellerAvailableBalance.setText(CurrencyFormatter.formatRupiah(updatedWallet.availableIdr));
+                    binding.tvSellerPendingBalance.setText(CurrencyFormatter.formatRupiah(updatedWallet.pendingIdr));
+                });
         if (sellerReviewFragment != null) sellerReviewFragment.setShopId(activeStoreId);
         if (sellerVideoFragment != null) sellerVideoFragment.setShopId(activeStoreId);
         if (sellerPromoFragment != null) sellerPromoFragment.setShopId(activeStoreId);

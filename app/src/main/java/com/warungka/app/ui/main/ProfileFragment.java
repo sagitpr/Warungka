@@ -191,7 +191,7 @@ public class ProfileFragment extends Fragment {
         binding.statusPacked.setOnClickListener(v -> openOrderTab(1));
         binding.statusShipped.setOnClickListener(v -> openOrderTab(2));
         binding.statusReview.setOnClickListener(v -> openOrderTab(3));
-        binding.statusReturn.setOnClickListener(v -> openOrderTab(4));
+        binding.statusReturn.setOnClickListener(v -> openOrderTab(5));
 
         binding.assetBalance.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), WalletActivity.class)));

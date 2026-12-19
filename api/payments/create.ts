@@ -89,13 +89,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     let updatedBalanceIdr: number | undefined;
     if ((body.provider_name ?? "").toLowerCase() === "wallet") {
-      const { data: walletRes, error: debitErr } = await supabase.rpc("apply_wallet_entry_atomic", {
-        p_user_id: user.id,
-        p_tx_type: "DEBIT",
-        p_amount_idr: Math.round(Number(order.total_idr)),
-        p_title: `Bayar Pesanan ${String(order.order_number)}`,
-        p_reference_id: String(order.id),
-        p_idempotency_key: `pay-debit-${idempotencyKey}`,
+      const totalIdr = Math.round(Number(order.total_idr));
+      const { data: walletRes, error: debitErr } = await supabase.rpc("checkout_wallet_to_shop_atomic", {
+        p_buyer_id: user.id,
+        p_shop_id: String(order.shop_id),
+        p_order_id: String(order.id),
+        p_order_number: String(order.order_number),
+        p_total_idr: totalIdr,
+        p_seller_credit_idr: totalIdr,
+        p_instant_settle: false,
+        p_idempotency_key: String(order.id),
       });
       if (debitErr) {
         // Cancel order if wallet debit fails so unpaid order is not stuck as paid
@@ -106,7 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         jsonError(res, 400, debitErr.message);
         return;
       }
-      updatedBalanceIdr = Number((walletRes as Record<string, unknown>)?.balance_idr ?? 0);
+      updatedBalanceIdr = Number((walletRes as Record<string, unknown>)?.buyer_balance_idr ?? 0);
       await supabase
         .from("orders")
         .update({ status: "PAID", payment_method: "Saldo WarungKa", updated_at: new Date().toISOString() })

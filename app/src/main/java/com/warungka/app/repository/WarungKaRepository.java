@@ -1947,17 +1947,12 @@ public class WarungKaRepository {
                         new Object[]{sId, t});
                 db.execSQL("UPDATE wallet_accounts SET pending_idr = MAX(0, pending_idr - ?), available_idr = available_idr + ?, updated_at = ? WHERE shop_id = ?",
                         new Object[]{order.getGrandTotal(), order.getGrandTotal(), t, sId});
-                recordWalletTxInternal(db, "Pencairan Escrow " + order.getOrderNumber(),
-                        "SELLER_PAYOUT", order.getGrandTotal());
             }
 
             enqueueSyncInternal(db, "order", "STATUS_" + nextStatus, "{\"order_id\":\"" + orderId + "\"}");
             db.setTransactionSuccessful();
 
             if (refundBuyer) {
-                sessionManager.setWalletBalance(sessionManager.getWalletBalance() + order.getGrandTotal());
-            }
-            if (settleEscrow) {
                 sessionManager.setWalletBalance(sessionManager.getWalletBalance() + order.getGrandTotal());
             }
             return true;
@@ -2008,9 +2003,7 @@ public class WarungKaRepository {
                         new Object[]{order.getStoreId(), order.getStoreId()});
             }
 
-            recordCoinHistoryInternal(db, "Reward Ulasan " + order.getOrderNumber(), 50);
             db.setTransactionSuccessful();
-            sessionManager.setKoinKriya(sessionManager.getKoinKriya() + 50);
         } finally {
             db.endTransaction();
         }
@@ -2880,6 +2873,17 @@ public class WarungKaRepository {
         dbHelper.getWritableDatabase().execSQL(
                 "UPDATE store_vouchers SET used_count = MIN(quota, COALESCE(used_count, 0) + 1) WHERE id = ?",
                 new Object[]{voucherId});
+    }
+
+    public void syncRemoteShopWallet(String shopId, double availableIdr, double pendingIdr) {
+        if (TextUtils.isEmpty(shopId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("shop_id", shopId);
+        cv.put("available_idr", Math.max(0.0, availableIdr));
+        cv.put("pending_idr", Math.max(0.0, pendingIdr));
+        cv.put("updated_at", System.currentTimeMillis());
+        db.insertWithOnConflict("wallet_accounts", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     public void upsertRemoteOrder(String orderId, String orderNumber, String storeId, String storeName,

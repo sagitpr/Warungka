@@ -45,12 +45,13 @@ public class OrderListActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private OrderAdapter adapter;
 
-    private final String[] tabLabels = {"Belum Bayar", "Dikemas", "Dikirim / Diambil", "Beri Penilaian", "Pengembalian"};
+    private final String[] tabLabels = {"Belum Bayar", "Dikemas", "Dikirim / Diambil", "Beri Penilaian", "Selesai", "Pengembalian"};
     private final String[] tabStatuses = {
             OrderStateMachine.STATUS_UNPAID,
             OrderStateMachine.STATUS_PACKED,
             OrderStateMachine.STATUS_SHIPPED,
             OrderStateMachine.STATUS_TO_REVIEW,
+            OrderStateMachine.STATUS_COMPLETED,
             OrderStateMachine.STATUS_RETURN
     };
     private int selectedTab = 1;
@@ -168,6 +169,7 @@ public class OrderListActivity extends AppCompatActivity {
                             return;
                         }
                         String jwt = sessionManager.getSupabaseAccessToken();
+                        String uid = sessionManager.getSupabaseUserId();
                         SupabaseDataClient.transitionOrderStatus(jwt, order.getOrderId(), "PAID", null, null, (ok, msg) -> {
                             if (isFinishing()) return;
                             if (!ok && order.getOrderId() != null && !order.getOrderId().startsWith("ord-")) {
@@ -175,6 +177,7 @@ public class OrderListActivity extends AppCompatActivity {
                                 return;
                             }
                             repository.payUnpaidOrder(order.getOrderId(), "Saldo WarungKa");
+                            SupabaseDataClient.fetchUserWalletFromSupabase(jwt, uid, repository, null);
                             Toast.makeText(this, "Lunas dengan Saldo WarungKa!", Toast.LENGTH_SHORT).show();
                             loadOrders();
                         });
@@ -233,16 +236,40 @@ public class OrderListActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle("Nilai Karya Kriya")
-                .setMessage("Beri rating untuk " + order.getOrderNumber() + " & dapatkan +50 Koin Kriya!")
+                .setMessage("Beri rating untuk " + order.getOrderNumber())
                 .setView(layout)
                 .setPositiveButton("Kirim Ulasan", (d, w) -> {
                     repository.submitOrderReview(order.getOrderId(), ratingBar.getRating(),
                             etComment.getText().toString().trim());
-                    Toast.makeText(this, "Terima kasih! +50 Koin Kriya ditambahkan", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Terima kasih! Ulasan tersimpan di riwayat Selesai.", Toast.LENGTH_SHORT).show();
+                    selectedTab = 4; // Pindah ke tab Selesai agar pesanan tetap terlihat
+                    setupTabs();
                     loadOrders();
                 })
                 .setNegativeButton("Batal", null)
                 .show();
+    }
+
+    private void buyOrderAgain(Order order) {
+        if (order == null || order.getItems() == null || order.getItems().isEmpty()) {
+            Toast.makeText(this, "Produk pesanan tidak tersedia", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int added = 0;
+        for (com.warungka.app.model.CartItem ci : order.getItems()) {
+            if (ci == null || ci.getProduct() == null) continue;
+            com.warungka.app.model.Product fresh = repository.getProductById(ci.getProduct().getId());
+            com.warungka.app.model.Product target = fresh != null ? fresh : ci.getProduct();
+            if (repository.addToCart(target, Math.max(1, ci.getQuantity()), ci.getCustomNotes())) {
+                added++;
+            }
+        }
+        if (added > 0) {
+            Toast.makeText(this, "Produk ditambahkan ke keranjang", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, CartActivity.class));
+        } else {
+            Toast.makeText(this, "Stok produk sedang habis atau tidak tersedia", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.OrderVH> {
@@ -321,10 +348,14 @@ public class OrderListActivity extends AppCompatActivity {
 
                 switch (order.getStatus()) {
                     case OrderStateMachine.STATUS_UNPAID:
+                        b.btnOrderBuyAgain.setVisibility(View.GONE);
+                        b.btnOrderAction.setVisibility(View.VISIBLE);
                         b.btnOrderAction.setText("Bayar Sekarang");
                         b.btnOrderAction.setOnClickListener(v -> showPayDialog(order));
                         break;
                     case OrderStateMachine.STATUS_SHIPPED:
+                        b.btnOrderBuyAgain.setVisibility(View.GONE);
+                        b.btnOrderAction.setVisibility(View.VISIBLE);
                         b.btnOrderAction.setText("Pesanan Diterima");
                         b.btnOrderAction.setOnClickListener(v -> {
                             String jwt = sessionManager.getSupabaseAccessToken();
@@ -339,21 +370,34 @@ public class OrderListActivity extends AppCompatActivity {
                                         }
                                         repository.updateOrderStatus(order.getOrderId(), OrderStateMachine.STATUS_TO_REVIEW);
                                         NotificationHelper.notifyOrderUpdate(OrderListActivity.this,
-                                                "Pesanan Selesai", "Beri ulasan " + order.getOrderNumber() + " untuk +50 Koin Kriya!", 3);
+                                                "Pesanan Selesai", "Pesanan " + order.getOrderNumber() + " telah diterima. Silakan beri ulasan!", 3);
                                         Toast.makeText(OrderListActivity.this, "Pesanan diterima! Silakan beri penilaian.", Toast.LENGTH_SHORT).show();
                                         loadOrders();
                                     });
                         });
                         break;
                     case OrderStateMachine.STATUS_TO_REVIEW:
-                        b.btnOrderAction.setText("Nilai Produk");
+                        b.btnOrderBuyAgain.setVisibility(View.VISIBLE);
+                        b.btnOrderBuyAgain.setOnClickListener(v -> buyOrderAgain(order));
+                        b.btnOrderAction.setVisibility(View.VISIBLE);
+                        b.btnOrderAction.setText("Beri Penilaian");
                         b.btnOrderAction.setOnClickListener(v -> showRatingDialog(order));
                         break;
+                    case OrderStateMachine.STATUS_COMPLETED:
+                        b.tvOrderStatusBadge.setText("Selesai • Sudah Dinilai");
+                        b.btnOrderAction.setVisibility(View.GONE);
+                        b.btnOrderBuyAgain.setVisibility(View.VISIBLE);
+                        b.btnOrderBuyAgain.setOnClickListener(v -> buyOrderAgain(order));
+                        break;
                     case OrderStateMachine.STATUS_RETURN:
+                        b.btnOrderBuyAgain.setVisibility(View.GONE);
+                        b.btnOrderAction.setVisibility(View.VISIBLE);
                         b.btnOrderAction.setText("Chat Penjual");
                         b.btnOrderAction.setOnClickListener(v -> openStoreChat(order));
                         break;
                     default:
+                        b.btnOrderBuyAgain.setVisibility(View.GONE);
+                        b.btnOrderAction.setVisibility(View.VISIBLE);
                         b.btnOrderAction.setText("Chat Penjual");
                         b.btnOrderAction.setOnClickListener(v -> openStoreChat(order));
                         break;

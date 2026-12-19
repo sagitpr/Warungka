@@ -21,6 +21,7 @@ import com.warungka.app.model.Product;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.product.ProductDetailActivity;
 import com.warungka.app.utils.CurrencyFormatter;
+import com.warungka.app.utils.ImagePathUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,14 +59,21 @@ public class RecentlyViewedActivity extends AppCompatActivity {
     }
 
     private void refreshList() {
-        List<Product> list = repository.getRecentlyViewedProducts();
-        if (list.isEmpty()) {
+        List<Product> raw = repository.getRecentlyViewedProducts();
+        List<Product> deduped = new ArrayList<>();
+        java.util.Set<String> seenIds = new java.util.HashSet<>();
+        for (Product p : raw) {
+            if (p != null && p.getId() != null && seenIds.add(p.getId())) {
+                deduped.add(p);
+            }
+        }
+        if (deduped.isEmpty()) {
             binding.rvRecent.setVisibility(View.GONE);
             binding.tvEmptyRecent.setVisibility(View.VISIBLE);
         } else {
             binding.tvEmptyRecent.setVisibility(View.GONE);
             binding.rvRecent.setVisibility(View.VISIBLE);
-            adapter.setItems(list);
+            adapter.setItems(deduped);
         }
     }
 
@@ -109,7 +117,7 @@ public class RecentlyViewedActivity extends AppCompatActivity {
                 b.tvProductPrice.setText(CurrencyFormatter.formatRupiah(product.getPrice()));
                 int cornerPx = (int) (12f * getResources().getDisplayMetrics().density);
                 Glide.with(RecentlyViewedActivity.this)
-                        .load("file:///android_asset/images/" + product.getImageUrl())
+                        .load(ImagePathUtils.resolve(product.getImageUrl()))
                         .transform(new RoundedCorners(cornerPx))
                         .error(R.drawable.ic_logo_warungka)
                         .into(b.imgProduct);

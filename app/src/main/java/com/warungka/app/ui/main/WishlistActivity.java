@@ -21,6 +21,7 @@ import com.warungka.app.model.Product;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.product.ProductDetailActivity;
 import com.warungka.app.utils.CurrencyFormatter;
+import com.warungka.app.utils.ImagePathUtils;
 import com.warungka.app.utils.LiquidGlassAnimator;
 
 import java.util.ArrayList;
@@ -108,7 +109,7 @@ public class WishlistActivity extends AppCompatActivity {
                 b.tvProductPrice.setText(CurrencyFormatter.formatRupiah(product.getPrice()));
                 int cornerPx = (int) (12f * getResources().getDisplayMetrics().density);
                 Glide.with(WishlistActivity.this)
-                        .load("file:///android_asset/images/" + product.getImageUrl())
+                        .load(ImagePathUtils.resolve(product.getImageUrl()))
                         .transform(new RoundedCorners(cornerPx))
                         .error(R.drawable.ic_logo_warungka)
                         .into(b.imgProduct);

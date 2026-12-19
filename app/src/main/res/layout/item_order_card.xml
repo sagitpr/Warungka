@@ -87,6 +87,21 @@
                 tools:text="Rp 140.000" />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnOrderBuyAgain"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_voucher_outline_btn"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="12dp"
+                android:stateListAnimator="@null"
+                android:text="Beli Lagi"
+                android:textAllCaps="false"
+                android:textColor="@color/emerald_primary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnOrderAction"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"

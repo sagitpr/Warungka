@@ -3058,6 +3058,39 @@ public final class SupabaseDataClient {
         });
     }
 
+    public static void fetchShopWalletFromSupabase(String jwt, String shopId,
+                                                   WarungKaRepository repo, SimpleCallback callback) {
+        String shopUuid = normalizeUuidOrNull(shopId);
+        if (TextUtils.isEmpty(jwt) || shopUuid == null || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "No shop session"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/shop_wallets?shop_id=eq." + Uri.encode(shopUuid) + "&select=balance_idr,pending_idr&limit=1")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(req).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        if (arr.size() > 0) {
+                            JsonObject w = arr.get(0).getAsJsonObject();
+                            double avail = getDouble(w, "balance_idr", 0.0);
+                            double pending = getDouble(w, "pending_idr", 0.0);
+                            repo.syncRemoteShopWallet(shopUuid, avail, pending);
+                        }
+                    }
+                }
+                if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
     private static String vercelBaseNormalized() {
         String base = vercelBase();
         if (base != null && base.endsWith("/api")) {
