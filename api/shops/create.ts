@@ -78,7 +78,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     });
   } catch (err) {
     if (err instanceof HttpAuthError) {
-      jsonError(res, err.status, err.message);
+      jsonError(res, err.statusCode, err.message);
       return;
     }
     const msg = err instanceof Error ? err.message : "Internal server error";
