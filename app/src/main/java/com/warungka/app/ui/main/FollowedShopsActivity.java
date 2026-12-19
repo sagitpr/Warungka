@@ -227,7 +227,33 @@ public class FollowedShopsActivity extends AppCompatActivity {
             String initials = name.length() >= 2
                     ? name.substring(0, 2).toUpperCase(Locale.ROOT)
                     : name.toUpperCase(Locale.ROOT);
-            holder.tvInitial.setText(initials);
+            String bannerUrl = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(s.getBannerUri());
+            String finalBanner = !android.text.TextUtils.isEmpty(bannerUrl)
+                    ? bannerUrl
+                    : "file:///android_asset/images/banner_home_kriya.jfif";
+            com.bumptech.glide.Glide.with(holder.itemView.getContext())
+                    .load(finalBanner)
+                    .centerCrop()
+                    .error(R.drawable.ic_logo_warungka)
+                    .into(holder.imgBanner);
+
+            String avatarUrl = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(s.getAvatarUri());
+            if (!android.text.TextUtils.isEmpty(avatarUrl)) {
+                holder.tvInitial.setVisibility(View.GONE);
+                holder.imgLogo.setVisibility(View.VISIBLE);
+                holder.imgLogo.clearColorFilter();
+                androidx.core.widget.ImageViewCompat.setImageTintList(holder.imgLogo, null);
+                com.bumptech.glide.Glide.with(holder.itemView.getContext())
+                        .load(avatarUrl)
+                        .circleCrop()
+                        .error(R.drawable.ic_store)
+                        .into(holder.imgLogo);
+            } else {
+                holder.imgLogo.setVisibility(View.GONE);
+                holder.tvInitial.setVisibility(View.VISIBLE);
+                holder.tvInitial.setText(initials);
+            }
+
             holder.tvName.setText(name);
             holder.tvMeta.setText(String.format(Locale.US, "%s • ★ %.1f", s.getCategory(), s.getRating()));
             holder.tvAddress.setText(s.getAddress() != null && !s.getAddress().isEmpty()
@@ -235,12 +261,13 @@ public class FollowedShopsActivity extends AppCompatActivity {
 
             if (s.isOpen()) {
                 holder.tvStatus.setText("Buka");
-                holder.tvStatus.setBackgroundResource(R.color.emerald_soft);
-                holder.tvStatus.setTextColor(holder.itemView.getContext().getColor(R.color.emerald_primary));
+                holder.tvStatus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        holder.itemView.getContext().getColor(R.color.emerald_primary)));
+                holder.tvStatus.setTextColor(holder.itemView.getContext().getColor(R.color.surface_white));
             } else {
                 holder.tvStatus.setText("Tutup");
-                holder.tvStatus.setBackgroundColor(0xFFF3F4F6);
-                holder.tvStatus.setTextColor(holder.itemView.getContext().getColor(R.color.gray_muted));
+                holder.tvStatus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF6B7280));
+                holder.tvStatus.setTextColor(holder.itemView.getContext().getColor(R.color.surface_white));
             }
 
             holder.itemView.setOnClickListener(v -> listener.onVisitShop(s));
@@ -254,6 +281,8 @@ public class FollowedShopsActivity extends AppCompatActivity {
         }
 
         static final class VH extends RecyclerView.ViewHolder {
+            final android.widget.ImageView imgBanner;
+            final android.widget.ImageView imgLogo;
             final TextView tvInitial;
             final TextView tvName;
             final TextView tvStatus;
@@ -264,6 +293,8 @@ public class FollowedShopsActivity extends AppCompatActivity {
 
             VH(@NonNull View itemView) {
                 super(itemView);
+                imgBanner = itemView.findViewById(R.id.imgFollowedShopBanner);
+                imgLogo = itemView.findViewById(R.id.imgFollowedShopLogo);
                 tvInitial = itemView.findViewById(R.id.tvShopInitial);
                 tvName = itemView.findViewById(R.id.tvFollowedShopName);
                 tvStatus = itemView.findViewById(R.id.tvFollowedShopStatus);

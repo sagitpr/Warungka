@@ -159,6 +159,9 @@ public class StoreProfileActivity extends AppCompatActivity {
         storeProducts.clear();
         storeProducts.addAll(repository.getProductsByStore(store.getId()));
         bindStoreInfo();
+        if (sessionManager != null) {
+            syncFollowStateFromSupabase(sessionManager.getSupabaseUserId(), sessionManager.getSupabaseAccessToken());
+        }
         setupRecommendations();
         setupCategories();
         setupVouchers();
@@ -170,21 +173,37 @@ public class StoreProfileActivity extends AppCompatActivity {
     private void syncShopFromSupabase() {
         if (store == null || sessionManager == null) return;
         String jwt = sessionManager.getSupabaseAccessToken();
+        String uid = sessionManager.getSupabaseUserId();
+        boolean prevFollowed = store.isFollowed();
         com.warungka.app.data.network.SupabaseDataClient.fetchShopById(
                 jwt, store.getId(), repository,
                 new com.warungka.app.data.network.SupabaseDataClient.CreateShopCallback() {
                     @Override
                     public void onSuccess(Store updated) {
                         if (isFinishing() || isDestroyed() || updated == null) return;
+                        updated.setFollowed(prevFollowed);
                         store = updated;
                         bindStoreInfo();
+                        syncFollowStateFromSupabase(uid, jwt);
                     }
 
                     @Override
                     public void onError(String message) {
-                        // Keep existing local store data if offline
+                        syncFollowStateFromSupabase(uid, jwt);
                     }
                 });
+    }
+
+    private void syncFollowStateFromSupabase(String uid, String jwt) {
+        if (store == null || android.text.TextUtils.isEmpty(uid) || android.text.TextUtils.isEmpty(jwt)) return;
+        com.warungka.app.data.network.SupabaseDataClient.checkShopFollowed(uid, store.getId(), jwt, (followed, msg) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if ("FOLLOWED".equals(msg) || "NOT_FOLLOWED".equals(msg)) {
+                store.setFollowed(followed);
+                repository.setStoreFollowedLocal(store.getId(), followed);
+                updateFollowButton();
+            }
+        });
     }
 
     // ==================== HEADER ====================
@@ -580,13 +599,43 @@ public class StoreProfileActivity extends AppCompatActivity {
         binding.btnBackStore.setOnClickListener(v -> finish());
 
         binding.btnFollowStore.setOnClickListener(v -> {
-            boolean followed = repository.toggleFollowStore(store.getId());
-            Store refreshed = repository.getStoreById(store.getId());
-            if (refreshed != null) store = refreshed;
+            String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+            String uid = sessionManager != null ? sessionManager.getSupabaseUserId() : "";
+            if (android.text.TextUtils.isEmpty(jwt) || android.text.TextUtils.isEmpty(uid)) {
+                Toast.makeText(this, "Silakan masuk akun untuk mengikuti toko", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final boolean prevFollowed = store.isFollowed();
+            final int prevFollowers = store.getFollowers();
+            final boolean nextFollowed = !prevFollowed;
+            final int nextFollowers = Math.max(0, prevFollowers + (nextFollowed ? 1 : -1));
+
+            store.setFollowed(nextFollowed);
+            store.setFollowers(nextFollowers);
+            repository.setStoreFollowedLocal(store.getId(), nextFollowed);
             updateFollowButton();
             binding.tvStoreStats.setText("★ " + store.getRating() + " | "
                     + formatFollowers(store.getFollowers()) + " Pengikut");
-            Toast.makeText(this, followed ? "Berhasil mengikuti toko" : "Berhenti mengikuti toko", Toast.LENGTH_SHORT).show();
+
+            com.warungka.app.data.network.SupabaseDataClient.SimpleCallback cb = (ok, msg) -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!ok) {
+                    store.setFollowed(prevFollowed);
+                    store.setFollowers(prevFollowers);
+                    repository.setStoreFollowedLocal(store.getId(), prevFollowed);
+                    updateFollowButton();
+                    binding.tvStoreStats.setText("★ " + store.getRating() + " | "
+                            + formatFollowers(store.getFollowers()) + " Pengikut");
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, nextFollowed ? "Berhasil mengikuti toko" : "Berhenti mengikuti toko", Toast.LENGTH_SHORT).show();
+                }
+            };
+            if (nextFollowed) {
+                com.warungka.app.data.network.SupabaseDataClient.followShop(uid, store.getId(), jwt, cb);
+            } else {
+                com.warungka.app.data.network.SupabaseDataClient.unfollowShop(uid, store.getId(), jwt, cb);
+            }
         });
 
         binding.btnChatStore.setOnClickListener(v -> {

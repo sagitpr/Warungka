@@ -1034,6 +1034,37 @@ public final class SupabaseDataClient {
         });
     }
 
+    public static void checkShopFollowed(String userId, String shopId, String jwt, SimpleCallback callback) {
+        if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt) || TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "No session"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/shop_followers?user_id=eq." + Uri.encode(userId)
+                        + "&shop_id=eq." + Uri.encode(shopId) + "&select=shop_id&limit=1";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, "HTTP " + res.code()));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    boolean followed = arr.size() > 0;
+                    if (callback != null) MAIN.post(() -> callback.onComplete(followed, followed ? "FOLLOWED" : "NOT_FOLLOWED"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
     public static void fetchVideoSocialStates(String userIdOrNull, String jwtOrNull,
                                               List<String> videoIds, WarungKaRepository repo,
                                               SimpleCallback callback) {

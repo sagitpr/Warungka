@@ -3,123 +3,161 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:layout_marginBottom="12dp"
     app:cardBackgroundColor="@color/surface_white"
     app:cardCornerRadius="16dp"
-    app:cardElevation="1dp"
+    app:cardElevation="2dp"
     app:strokeColor="@color/border_light"
     app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:orientation="vertical">
 
+        <!-- Banner Header -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="88dp"
+            android:background="@drawable/bg_store_banner">
+
+            <ImageView
+                android:id="@+id/imgFollowedShopBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Banner toko"
+                android:scaleType="centerCrop" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#4D000000" />
+
+            <TextView
+                android:id="@+id/tvFollowedShopStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="10dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:backgroundTint="@color/emerald_primary"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="Buka"
+                android:textColor="@color/surface_white"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Info & Actions -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvShopInitial"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@color/emerald_soft"
-                android:fontFamily="sans-serif-black"
-                android:gravity="center"
-                android:text="WK"
-                android:textColor="@color/emerald_primary"
-                android:textSize="15sp" />
+            android:orientation="vertical"
+            android:padding="14dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="52dp"
+                    android:layout_height="52dp">
+
+                    <TextView
+                        android:id="@+id/tvShopInitial"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_circle_emerald"
+                        android:backgroundTint="@color/emerald_soft"
+                        android:fontFamily="sans-serif-black"
+                        android:gravity="center"
+                        android:text="WK"
+                        android:textColor="@color/emerald_primary"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:id="@+id/imgFollowedShopLogo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_circle_emerald"
+                        android:backgroundTint="@color/surface_white"
+                        android:contentDescription="Logo toko"
+                        android:padding="2dp"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvFollowedShopName"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-bold"
                         android:maxLines="1"
                         android:textColor="@color/charcoal_text"
-                        android:textSize="15sp" />
+                        android:textSize="15.5sp" />
 
                     <TextView
-                        android:id="@+id/tvFollowedShopStatus"
+                        android:id="@+id/tvFollowedShopMeta"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@color/emerald_soft"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"
-                        android:text="Buka"
-                        android:textColor="@color/emerald_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvFollowedShopAddress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="11sp" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvFollowedShopMeta"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/gray_muted"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/tvFollowedShopAddress"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/gray_muted"
-                    android:textSize="11sp" />
             </LinearLayout>
-        </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="end"
-            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="end"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnUnfollowShop"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginEnd="8dp"
-                android:text="Batal Ikuti"
-                android:textColor="#D32F2F"
-                android:textSize="12sp"
-                app:cornerRadius="10dp"
-                app:strokeColor="#F5C2C2" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUnfollowShop"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="Batal Ikuti"
+                    android:textColor="#D32F2F"
+                    android:textSize="12sp"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#F5C2C2" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVisitShop"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:text="Kunjungi"
-                android:textColor="@color/surface_white"
-                android:textSize="12sp"
-                app:backgroundTint="@color/emerald_primary"
-                app:cornerRadius="10dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVisitShop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:text="Kunjungi"
+                    android:textColor="@color/surface_white"
+                    android:textSize="12sp"
+                    app:backgroundTint="@color/emerald_primary"
+                    app:cornerRadius="10dp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
