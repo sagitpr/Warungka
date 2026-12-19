@@ -450,12 +450,86 @@ public final class SupabaseDataClient {
                         MAIN.post(() -> callback.onError(finalMsg));
                         return;
                     }
-                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
-                    String id = arr.size() > 0 ? getStr(arr.get(0).getAsJsonObject(), "id", existingIdOrNull) : existingIdOrNull;
+                    JsonArray arr = JsonParser.parseString(TextUtils.isEmpty(raw) ? "[]" : raw).getAsJsonArray();
+                    if (arr.size() == 0) {
+                        String rlsMsg = "Perubahan produk ditolak (0 baris diperbarui di public.products). "
+                                + "Pastikan akun terdaftar di shop_members dan policy UPDATE public.products aktif.";
+                        if (BuildConfig.DEBUG) {
+                            rlsMsg += "\n[DEBUG] " + (isUuidUpdate ? "PATCH " : "POST ") + url + " -> HTTP " + res.code() + " body=[]";
+                        }
+                        com.warungka.app.utils.AppLogger.w("ProductUpload", rlsMsg);
+                        final String finalRlsMsg = rlsMsg;
+                        MAIN.post(() -> callback.onError(finalRlsMsg));
+                        return;
+                    }
+                    JsonObject savedRow = arr.get(0).getAsJsonObject();
+                    String id = getStr(savedRow, "id", existingIdOrNull);
+                    if (BuildConfig.DEBUG) {
+                        com.warungka.app.utils.AppLogger.d("ProductUpload",
+                                "Saved product id=" + id + ", stock=" + getInt(savedRow, "stock", stock));
+                    }
                     MAIN.post(() -> callback.onSuccess(id != null ? id : ""));
                 }
             } catch (Exception e) {
                 MAIN.post(() -> callback.onError("Gagal simpan produk: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchProductByIdFromSupabase(String jwtOrNull, String productId,
+                                                    WarungKaRepository repo, SimpleCallback callback) {
+        String prodUuid = normalizeUuidOrNull(productId);
+        if (prodUuid == null || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "Invalid product id"));
+            return;
+        }
+        String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/products?id=eq." + Uri.encode(prodUuid)
+                        + "&select=*,shops(name)&limit=1";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "HTTP " + res.code())));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    if (arr.size() == 0) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, "Produk tidak ditemukan"));
+                        return;
+                    }
+                    JsonObject p = arr.get(0).getAsJsonObject();
+                    String shopId = getStr(p, "shop_id", "");
+                    String shopName = "Mitra WarungKa";
+                    if (p.has("shops") && p.get("shops").isJsonObject()) {
+                        shopName = getStr(p.getAsJsonObject("shops"), "name", shopName);
+                    }
+                    repo.upsertRemoteProduct(
+                            getStr(p, "id", prodUuid),
+                            shopId,
+                            shopName,
+                            getStr(p, "title", ""),
+                            getStr(p, "sku", ""),
+                            getStr(p, "description", ""),
+                            getDouble(p, "price_idr", 0),
+                            getInt(p, "stock", 0),
+                            getInt(p, "low_stock_threshold", 5),
+                            getBool(p, "is_consignment", false),
+                            getDouble(p, "consignment_fee_pct", 0),
+                            getStr(p, "image_path", ""),
+                            "ACTIVE".equalsIgnoreCase(getStr(p, "status", "ACTIVE"))
+                    );
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
             }
         });
     }

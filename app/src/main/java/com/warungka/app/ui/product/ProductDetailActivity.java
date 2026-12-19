@@ -112,6 +112,7 @@ public class ProductDetailActivity extends AppCompatActivity {
                 bindProductData(currentProduct);
                 applyRoleSeparation();
             }
+            refreshProductFromSupabase();
         }
     }
 
@@ -138,8 +139,30 @@ public class ProductDetailActivity extends AppCompatActivity {
                 repository.recordRecentlyViewed(currentProduct.getId());
             }
             bindProductData(currentProduct);
+            refreshProductFromSupabase();
             syncProductSocialFromSupabase();
         }
+    }
+
+    private void refreshProductFromSupabase() {
+        if (currentProduct == null || sessionManager == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        com.warungka.app.data.network.SupabaseDataClient.fetchProductByIdFromSupabase(
+                jwt, currentProduct.getId(), repository, (ok, msg) -> {
+                    if (isFinishing() || isDestroyed() || binding == null || !ok) return;
+                    Product updated = repository.getProductById(currentProduct.getId());
+                    if (updated != null) {
+                        currentProduct = updated;
+                        int maxStock = Math.max(0, updated.getStock());
+                        if (maxStock > 0 && selectedQty > maxStock) {
+                            selectedQty = maxStock;
+                        } else if (maxStock > 0 && selectedQty < 1) {
+                            selectedQty = 1;
+                        }
+                        bindProductData(currentProduct);
+                        applyRoleSeparation();
+                    }
+                });
     }
 
     private void syncProductSocialFromSupabase() {
