@@ -1,6 +1,8 @@
 package com.warungka.app.ui.auth;
 
+import android.app.ActivityManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,17 +14,22 @@ import android.text.method.PasswordTransformationMethod;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
+import com.warungka.app.BuildConfig;
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivityLoginBinding;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.main.MainActivity;
 import com.warungka.app.ui.main.SellerModeActivity;
+import com.warungka.app.utils.AppLogger;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
+
+import java.util.List;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -49,6 +56,12 @@ public class LoginActivity extends AppCompatActivity {
 
         applyTwoToneTexts();
         setupInteractions();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBackNavigation();
+            }
+        });
     }
 
     private void applyTwoToneTexts() {
@@ -73,7 +86,7 @@ public class LoginActivity extends AppCompatActivity {
         LiquidGlassAnimator.attachGlassBubbleEffect(binding.tvGoRegister);
         LiquidGlassAnimator.attachGlassBubbleEffect(binding.cardMitraWarungKa);
 
-        binding.btnBackLogin.setOnClickListener(v -> finish());
+        binding.btnBackLogin.setOnClickListener(v -> handleBackNavigation());
 
         binding.btnTogglePassword.setOnClickListener(v -> {
             isPasswordVisible = !isPasswordVisible;
@@ -131,7 +144,7 @@ public class LoginActivity extends AppCompatActivity {
                     new com.warungka.app.data.network.SupabaseDataClient.AuthCallback() {
                         @Override
                         public void onSuccess(com.warungka.app.data.network.SupabaseDataClient.AuthResult result) {
-                            if (isFinishing() || binding == null) return;
+                            if (isFinishing() || isDestroyed() || binding == null) return;
                             if (result.requiresEmailConfirmation) {
                                 resetLoginButton();
                                 binding.tvPasswordError.setText("Silakan konfirmasi email Anda terlebih dahulu.");
@@ -144,12 +157,15 @@ public class LoginActivity extends AppCompatActivity {
                             WarungKaRepository repo = WarungKaRepository.getInstance(LoginActivity.this);
                             repo.recordCurrentDevice();
                             com.warungka.app.data.network.SupabaseDataClient.syncPublicCatalog(
-                                    repo, result.accessToken, (ok, msg) -> navigateToMain());
+                                    repo, result.accessToken, (ok, msg) -> {
+                                        if (isFinishing() || isDestroyed() || binding == null) return;
+                                        navigateToMain();
+                                    });
                         }
 
                         @Override
                         public void onError(String message) {
-                            if (isFinishing() || binding == null) return;
+                            if (isFinishing() || isDestroyed() || binding == null) return;
                             resetLoginButton();
                             binding.tvPasswordError.setText(message);
                             binding.tvPasswordError.setVisibility(View.VISIBLE);
@@ -192,8 +208,50 @@ public class LoginActivity extends AppCompatActivity {
         binding.tvLoginBtnText.setText("Masuk");
     }
 
+    private void handleBackNavigation() {
+        boolean taskRoot = isTaskRoot();
+        int stackCount = getTaskActivityCount();
+        if (BuildConfig.DEBUG) {
+            AppLogger.d("LoginNav", "handleBackNavigation: isTaskRoot=" + taskRoot
+                    + ", stackCount=" + stackCount + ", isNavigating=" + isNavigating);
+        }
+        if (taskRoot) {
+            try {
+                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            } catch (Exception e) {
+                if (BuildConfig.DEBUG) {
+                    AppLogger.e("LoginNav", "Error navigating from LoginActivity root to MainActivity", e);
+                }
+            }
+        }
+        finish();
+    }
+
+    private int getTaskActivityCount() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null) {
+                List<ActivityManager.AppTask> tasks = am.getAppTasks();
+                if (tasks != null && !tasks.isEmpty()) {
+                    ActivityManager.RecentTaskInfo info = tasks.get(0).getTaskInfo();
+                    if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        return info.numActivities;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            if (BuildConfig.DEBUG) {
+                AppLogger.e("LoginNav", "Failed reading stackCount", e);
+            }
+        }
+        return -1;
+    }
+
     private void navigateToMain() {
-        if (isFinishing()) return;
+        if (isFinishing() || isDestroyed()) return;
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
@@ -203,8 +261,22 @@ public class LoginActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        if (BuildConfig.DEBUG) {
+            AppLogger.d("LoginNav", "onDestroy: isFinishing=" + isFinishing() + ", isTaskRoot=" + isTaskRoot());
+        }
         handler.removeCallbacksAndMessages(null);
-        binding = null;
+        if (binding != null) {
+            binding.btnBackLogin.setOnClickListener(null);
+            binding.btnLogin.setOnClickListener(null);
+            binding.btnTogglePassword.setOnClickListener(null);
+            binding.tvForgotPassword.setOnClickListener(null);
+            binding.tvGoRegister.setOnClickListener(null);
+            binding.btnSocialGoogle.setOnClickListener(null);
+            binding.btnSocialFacebook.setOnClickListener(null);
+            binding.btnSocialApple.setOnClickListener(null);
+            binding.cardMitraWarungKa.setOnClickListener(null);
+            binding = null;
+        }
+        super.onDestroy();
     }
 }

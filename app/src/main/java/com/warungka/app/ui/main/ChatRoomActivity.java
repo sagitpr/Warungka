@@ -49,6 +49,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     public static final String EXTRA_STORE_ID = "extra_store_id";
     public static final String EXTRA_STORE_NAME = "extra_store_name";
     public static final String EXTRA_BUYER_NAME = "extra_buyer_name";
+    public static final String EXTRA_BUYER_AVATAR = "extra_buyer_avatar";
     public static final String EXTRA_ORDER_ID = "order_id";
     public static final String EXTRA_FULFILLMENT_TYPE = "extra_fulfillment_type";
     public static final String EXTRA_CONTEXT_TYPE = "extra_context_type";
@@ -67,6 +68,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     private com.warungka.app.data.network.SupabaseRealtimeClient realtimeClient;
     private SessionManager sessionManager;
     private String storeAvatarUrl = "";
+    private String buyerAvatarUrl = "";
     private MessageAdapter adapter;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -100,6 +102,8 @@ public class ChatRoomActivity extends AppCompatActivity {
         contextType = getIntent().getStringExtra(EXTRA_CONTEXT_TYPE);
         contextThumb = getIntent().getStringExtra(EXTRA_CONTEXT_THUMB);
         buyerName = getIntent().getStringExtra(EXTRA_BUYER_NAME);
+        buyerAvatarUrl = getIntent().getStringExtra(EXTRA_BUYER_AVATAR);
+        if (buyerAvatarUrl == null) buyerAvatarUrl = "";
         contextProdId = getIntent().getStringExtra(EXTRA_PRODUCT_ID);
         contextProdName = getIntent().getStringExtra(EXTRA_PRODUCT_NAME);
         contextProdPrice = getIntent().getDoubleExtra(EXTRA_PRODUCT_PRICE, 0);
@@ -152,10 +156,20 @@ public class ChatRoomActivity extends AppCompatActivity {
         if (isSeller) {
             String displayBuyer = !TextUtils.isEmpty(buyerName) ? buyerName : "Sobat Kriya";
             binding.tvChatStoreName.setText(displayBuyer);
-            binding.imgChatHeaderIcon.setVisibility(View.GONE);
-            binding.tvChatHeaderInitial.setVisibility(View.VISIBLE);
-            binding.tvChatHeaderInitial.setText(extractInitial(displayBuyer));
-            binding.tvChatOnlineStatus.setText("Pembeli • Balasan cepat mitra aktif");
+            bindBuyerHeaderAvatar(buyerAvatarUrl, displayBuyer);
+            if (TextUtils.isEmpty(buyerAvatarUrl) && !TextUtils.isEmpty(storeId)) {
+                com.warungka.app.data.network.SupabaseDataClient.fetchBuyerProfileAvatarsForShop(
+                        sessionManager.getSupabaseAccessToken(), storeId, map -> {
+                            if (isFinishing() || isDestroyed() || binding == null || map == null) return;
+                            String found = map.get("name:" + displayBuyer.trim().toLowerCase(Locale.ROOT));
+                            if (!TextUtils.isEmpty(found)) {
+                                buyerAvatarUrl = found;
+                                bindBuyerHeaderAvatar(buyerAvatarUrl, displayBuyer);
+                                if (adapter != null) adapter.setBuyerAvatar(buyerAvatarUrl);
+                            }
+                        });
+            }
+            binding.tvChatOnlineStatus.setText("Pembeli • Menunggu balasan");
             binding.btnVisitStoreFromChat.setVisibility(View.GONE);
             binding.etChatMessage.setHint("Tulis balasan ke pembeli...");
             binding.btnQuickOffer.setText(SELLER_REPLY_STOCK_READY);
@@ -199,8 +213,7 @@ public class ChatRoomActivity extends AppCompatActivity {
         bindTopContextBar(isSeller);
 
         if (!TextUtils.isEmpty(orderIdContext)) {
-            binding.btnViewOrderFromChat.setVisibility(View.VISIBLE);
-            binding.btnViewOrderFromChat.setOnClickListener(v -> {
+            View.OnClickListener openOrderAction = v -> {
                 if (isSeller) {
                     Intent sellerOrders = new Intent(this, ShopSellerDashboardActivity.class);
                     sellerOrders.putExtra(SellerModeActivity.EXTRA_OPEN_TAB, 1);
@@ -208,7 +221,10 @@ public class ChatRoomActivity extends AppCompatActivity {
                 } else {
                     startActivity(new Intent(this, OrderListActivity.class));
                 }
-            });
+            };
+            binding.btnViewOrderFromChat.setVisibility(View.VISIBLE);
+            binding.btnViewOrderFromChat.setOnClickListener(openOrderAction);
+            binding.layoutChatContextBar.setOnClickListener(openOrderAction);
         } else if (!isSeller) {
             binding.btnViewOrderFromChat.setVisibility(View.VISIBLE);
             binding.btnViewOrderFromChat.setOnClickListener(v ->
@@ -267,6 +283,26 @@ public class ChatRoomActivity extends AppCompatActivity {
                         refreshMessages();
                     }
                 });
+    }
+
+    private void bindBuyerHeaderAvatar(String avatarUrl, String displayBuyer) {
+        if (binding == null) return;
+        binding.imgChatHeaderIcon.clearColorFilter();
+        androidx.core.widget.ImageViewCompat.setImageTintList(binding.imgChatHeaderIcon, null);
+        if (!TextUtils.isEmpty(avatarUrl)) {
+            binding.tvChatHeaderInitial.setVisibility(View.GONE);
+            binding.imgChatHeaderIcon.setVisibility(View.VISIBLE);
+            binding.imgChatHeaderIcon.setPadding(0, 0, 0, 0);
+            Glide.with(this)
+                    .load(avatarUrl)
+                    .circleCrop()
+                    .error(R.drawable.ic_profile)
+                    .into(binding.imgChatHeaderIcon);
+        } else {
+            binding.imgChatHeaderIcon.setVisibility(View.GONE);
+            binding.tvChatHeaderInitial.setVisibility(View.VISIBLE);
+            binding.tvChatHeaderInitial.setText(extractInitial(displayBuyer));
+        }
     }
 
     private void bindStoreHeaderAvatar(String avatarUrl) {
@@ -362,7 +398,10 @@ public class ChatRoomActivity extends AppCompatActivity {
     }
 
     private void setupRecyclerView() {
-        adapter = new MessageAdapter(new SessionManager(this).getAvatarUri(), storeAvatarUrl, ROLE_SELLER.equals(threadRole));
+        String activeBuyerAvatar = ROLE_SELLER.equals(threadRole)
+                ? buyerAvatarUrl
+                : new SessionManager(this).getAvatarUri();
+        adapter = new MessageAdapter(activeBuyerAvatar, storeAvatarUrl, ROLE_SELLER.equals(threadRole));
         LinearLayoutManager lm = new LinearLayoutManager(this);
         lm.setStackFromEnd(true);
         binding.rvChatMessages.setLayoutManager(lm);
@@ -390,23 +429,11 @@ public class ChatRoomActivity extends AppCompatActivity {
         webSocketManager.setListener(new WarungKaWebSocketManager.MessageListener() {
             @Override
             public void onMessageReceived(String payload) {
-                runOnUiThread(() -> {
-                    repository.sendChatMessage(threadId, false, ChatMessage.TYPE_TEXT, payload, null, null, 0);
-                    refreshMessages();
-                });
+                // Disabled local mock echo/auto-reply; real messages sync via Supabase Realtime
             }
 
             @Override
             public void onConnectionStateChanged(boolean connected) {
-                runOnUiThread(() -> {
-                    if (binding != null && !ROLE_SELLER.equals(threadRole)) {
-                        Store st = repository.getStoreById(storeId);
-                        boolean isOpen = st == null || st.isOpen();
-                        binding.tvChatOnlineStatus.setText(isOpen
-                                ? "Toko Buka • Menunggu balasan toko"
-                                : "Toko Tutup • Menunggu konfirmasi");
-                    }
-                });
             }
         });
         webSocketManager.connect();
@@ -517,14 +544,18 @@ public class ChatRoomActivity extends AppCompatActivity {
         adapter.setItems(list);
         if (!list.isEmpty()) {
             binding.rvChatMessages.scrollToPosition(list.size() - 1);
-            if (!ROLE_SELLER.equals(threadRole)) {
-                boolean hasSellerReply = false;
-                for (ChatMessage m : list) {
-                    if (!m.isFromBuyer()) {
-                        hasSellerReply = true;
-                        break;
-                    }
+            boolean hasSellerReply = false;
+            for (ChatMessage m : list) {
+                if (!m.isFromBuyer()) {
+                    hasSellerReply = true;
+                    break;
                 }
+            }
+            if (ROLE_SELLER.equals(threadRole)) {
+                binding.tvChatOnlineStatus.setText(hasSellerReply
+                        ? "Pembeli • Percakapan aktif"
+                        : "Pembeli • Menunggu balasan Anda");
+            } else {
                 Store st = repository.getStoreById(storeId);
                 boolean isOpen = st == null || st.isOpen();
                 binding.tvChatOnlineStatus.setText(hasSellerReply
@@ -545,7 +576,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     private static class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MsgVH> {
         private final List<ChatMessage> items = new ArrayList<>();
         private final SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
-        private final String buyerAvatar;
+        private String buyerAvatar;
         private String storeAvatar;
         private final boolean isSellerView;
 
@@ -553,6 +584,11 @@ public class ChatRoomActivity extends AppCompatActivity {
             this.buyerAvatar = buyerAvatar;
             this.storeAvatar = storeAvatar;
             this.isSellerView = isSellerView;
+        }
+
+        void setBuyerAvatar(String buyerAvatar) {
+            this.buyerAvatar = buyerAvatar != null ? buyerAvatar : "";
+            notifyDataSetChanged();
         }
 
         void setStoreAvatar(String storeAvatar) {
@@ -634,6 +670,15 @@ public class ChatRoomActivity extends AppCompatActivity {
                         } else {
                             b.imgStoreAvatar.setImageResource(R.drawable.ic_store);
                         }
+                    } else if (!TextUtils.isEmpty(buyerAvatar)) {
+                        b.imgStoreAvatar.setVisibility(View.VISIBLE);
+                        b.imgStoreAvatar.clearColorFilter();
+                        androidx.core.widget.ImageViewCompat.setImageTintList(b.imgStoreAvatar, null);
+                        Glide.with(b.imgStoreAvatar.getContext())
+                                .load(buyerAvatar)
+                                .circleCrop()
+                                .error(R.drawable.ic_profile)
+                                .into(b.imgStoreAvatar);
                     } else {
                         b.imgStoreAvatar.setVisibility(View.GONE);
                     }

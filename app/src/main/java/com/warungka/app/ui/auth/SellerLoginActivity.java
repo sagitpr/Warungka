@@ -1,6 +1,8 @@
 package com.warungka.app.ui.auth;
 
+import android.app.ActivityManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,16 +15,19 @@ import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
+import com.warungka.app.BuildConfig;
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivitySellerLoginBinding;
 import com.warungka.app.model.Store;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.main.SellerModeActivity;
+import com.warungka.app.utils.AppLogger;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
 
@@ -60,6 +65,12 @@ public class SellerLoginActivity extends AppCompatActivity {
 
         applyTwoToneBrand();
         setupInteractions();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBackNavigation();
+            }
+        });
     }
 
     private void applyTwoToneBrand() {
@@ -80,8 +91,8 @@ public class SellerLoginActivity extends AppCompatActivity {
         LiquidGlassAnimator.attachGlassBubbleEffect(binding.tvGoRegisterSeller);
         LiquidGlassAnimator.attachGlassBubbleEffect(binding.tvBackToBuyerLogin);
 
-        binding.btnBackSellerLogin.setOnClickListener(v -> finish());
-        binding.tvBackToBuyerLogin.setOnClickListener(v -> finish());
+        binding.btnBackSellerLogin.setOnClickListener(v -> handleBackNavigation());
+        binding.tvBackToBuyerLogin.setOnClickListener(v -> handleBackNavigation());
 
         binding.btnToggleSellerPassword.setOnClickListener(v -> {
             isPasswordVisible = !isPasswordVisible;
@@ -239,10 +250,63 @@ public class SellerLoginActivity extends AppCompatActivity {
         binding.tvSellerLoginBtnText.setText(loading ? "Memverifikasi..." : "Masuk ke Toko");
     }
 
+    private void handleBackNavigation() {
+        boolean taskRoot = isTaskRoot();
+        int stackCount = getTaskActivityCount();
+        if (BuildConfig.DEBUG) {
+            AppLogger.d("SellerLoginNav", "handleBackNavigation: isTaskRoot=" + taskRoot
+                    + ", stackCount=" + stackCount + ", isNavigating=" + isNavigating);
+        }
+        if (taskRoot) {
+            try {
+                Intent intent = new Intent(SellerLoginActivity.this, LoginActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            } catch (Exception e) {
+                if (BuildConfig.DEBUG) {
+                    AppLogger.e("SellerLoginNav", "Error navigating from SellerLoginActivity root to LoginActivity", e);
+                }
+            }
+        }
+        finish();
+    }
+
+    private int getTaskActivityCount() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null) {
+                List<ActivityManager.AppTask> tasks = am.getAppTasks();
+                if (tasks != null && !tasks.isEmpty()) {
+                    ActivityManager.RecentTaskInfo info = tasks.get(0).getTaskInfo();
+                    if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        return info.numActivities;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            if (BuildConfig.DEBUG) {
+                AppLogger.e("SellerLoginNav", "Failed reading stackCount", e);
+            }
+        }
+        return -1;
+    }
+
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        if (BuildConfig.DEBUG) {
+            AppLogger.d("SellerLoginNav", "onDestroy: isFinishing=" + isFinishing() + ", isTaskRoot=" + isTaskRoot());
+        }
         handler.removeCallbacksAndMessages(null);
-        binding = null;
+        if (binding != null) {
+            binding.btnBackSellerLogin.setOnClickListener(null);
+            binding.tvBackToBuyerLogin.setOnClickListener(null);
+            binding.btnSellerLogin.setOnClickListener(null);
+            binding.btnToggleSellerPassword.setOnClickListener(null);
+            binding.tvSellerForgotPassword.setOnClickListener(null);
+            binding.tvGoRegisterSeller.setOnClickListener(null);
+            binding = null;
+        }
+        super.onDestroy();
     }
 }

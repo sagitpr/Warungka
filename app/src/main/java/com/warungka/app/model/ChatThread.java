@@ -12,7 +12,9 @@ public class ChatThread implements Serializable {
     private final boolean online;
 
     // Context metadata for Seller inbox (buyer identity, unreplied detection, product/order badge)
+    private String buyerId = "";
     private String buyerName = "Sobat Kriya";
+    private String buyerAvatarUrl = "";
     private String lastSenderRole = "BUYER"; // BUYER | SELLER
     private String contextType = ""; // PRODUCT | ORDER | ""
     private String contextLabel = "";
@@ -39,8 +41,12 @@ public class ChatThread implements Serializable {
     public int getUnreadCount() { return unreadCount; }
     public boolean isOnline() { return online; }
 
+    public String getBuyerId() { return buyerId; }
+    public void setBuyerId(String buyerId) { this.buyerId = buyerId; }
     public String getBuyerName() { return buyerName; }
     public void setBuyerName(String buyerName) { this.buyerName = buyerName; }
+    public String getBuyerAvatarUrl() { return buyerAvatarUrl; }
+    public void setBuyerAvatarUrl(String buyerAvatarUrl) { this.buyerAvatarUrl = buyerAvatarUrl; }
     public String getLastSenderRole() { return lastSenderRole; }
     public void setLastSenderRole(String lastSenderRole) { this.lastSenderRole = lastSenderRole; }
     public String getContextType() { return contextType; }

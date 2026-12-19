@@ -155,7 +155,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:buttonTint="@color/emerald_primary"
-                            android:text="Ambil di Toko Terdekat (Rp 0)"
+                            android:text="Ambil di Toko (Pickup) (Rp 0)"
                             android:textColor="@color/charcoal_text"
                             android:textSize="13sp" />
                     </RadioGroup>
@@ -250,43 +250,145 @@
                     android:orientation="vertical"
                     android:padding="14dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
-                        android:text="Metode Pembayaran"
-                        android:textColor="@color/charcoal_text"
-                        android:textSize="14sp" />
-
-                    <RadioGroup
-                        android:id="@+id/rgPaymentMethod"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-black"
+                            android:text="Metode Pembayaran"
+                            android:textColor="@color/charcoal_text"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/btnManagePaymentChannels"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Kanal Lain ›"
+                            android:textColor="@color/emerald_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- QRIS Option Row -->
+                    <LinearLayout
+                        android:id="@+id/rowPayQris"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:backgroundTint="@color/emerald_soft"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp">
+
+                        <ImageView
+                            android:id="@+id/imgPayQrisLogo"
+                            android:layout_width="48dp"
+                            android:layout_height="24dp"
+                            android:adjustViewBounds="true"
+                            android:contentDescription="QRIS"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_pay_qris" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvPayQrisTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="QRIS Instant"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Bebas biaya admin • Verifikasi otomatis"
+                                android:textColor="@color/gray_muted"
+                                android:textSize="11sp" />
+                        </LinearLayout>
 
                         <RadioButton
                             android:id="@+id/rbPayQris"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:buttonTint="@color/emerald_primary"
                             android:checked="true"
-                            android:drawableEnd="@drawable/ic_pay_qris"
-                            android:drawablePadding="8dp"
-                            android:text="QRIS Terverifikasi"
-                            android:textColor="@color/charcoal_text"
-                            android:textSize="13sp" />
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
+
+                    <!-- Saldo WarungKa Option Row -->
+                    <LinearLayout
+                        android:id="@+id/rowPayWallet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:backgroundTint="#F6F7F9"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="24dp"
+                            android:adjustViewBounds="true"
+                            android:contentDescription="Saldo WarungKa"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_wallet"
+                            app:tint="@color/emerald_primary" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Saldo WarungKa"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvPayWalletBalanceSub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Tersedia: Rp 0"
+                                android:textColor="@color/emerald_primary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
 
                         <RadioButton
                             android:id="@+id/rbPayWallet"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:buttonTint="@color/emerald_primary"
-                            android:drawableEnd="@drawable/ic_pay_bank"
-                            android:drawablePadding="8dp"
-                            android:text="Saldo WarungKa"
-                            android:textColor="@color/charcoal_text"
-                            android:textSize="13sp" />
-                    </RadioGroup>
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -370,6 +472,31 @@
                             android:layout_height="wrap_content"
                             android:textColor="@color/emerald_primary"
                             android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutRemainingBalance"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Estimasi Sisa Saldo"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/tvRemainingBalance"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/emerald_primary"
+                            android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -25,6 +25,7 @@ import com.warungka.app.model.ChatThread;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.utils.ImagePathUtils;
 import com.warungka.app.utils.LiquidGlassAnimator;
+import com.warungka.app.utils.SessionManager;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -39,8 +40,10 @@ public class ChatListActivity extends AppCompatActivity {
 
     private ActivityChatListBinding binding;
     private WarungKaRepository repository;
+    private SessionManager sessionManager;
     private ThreadAdapter adapter;
     private List<ChatThread> allThreads = new ArrayList<>();
+    private final java.util.Map<String, String> buyerAvatarMap = new java.util.HashMap<>();
     private boolean onlyUnreadOrUnreplied = false;
     private String threadRole = ChatRoomActivity.ROLE_BUYER;
     private String scopedShopId = null;
@@ -52,6 +55,7 @@ public class ChatListActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         repository = WarungKaRepository.getInstance(this);
+        sessionManager = new SessionManager(this);
 
         String roleArg = getIntent().getStringExtra(EXTRA_THREAD_ROLE);
         if (ChatRoomActivity.ROLE_SELLER.equalsIgnoreCase(roleArg)) {
@@ -97,6 +101,18 @@ public class ChatListActivity extends AppCompatActivity {
         super.onResume();
         allThreads = repository.getChatThreads();
         applyFilter();
+        if (ChatRoomActivity.ROLE_SELLER.equals(threadRole)) {
+            String shopTarget = !TextUtils.isEmpty(scopedShopId)
+                    ? scopedShopId
+                    : sessionManager.getActiveSellerStoreId();
+            com.warungka.app.data.network.SupabaseDataClient.fetchBuyerProfileAvatarsForShop(
+                    sessionManager.getSupabaseAccessToken(), shopTarget, map -> {
+                        if (isFinishing() || isDestroyed() || binding == null || map == null || map.isEmpty()) return;
+                        buyerAvatarMap.clear();
+                        buyerAvatarMap.putAll(map);
+                        if (adapter != null) adapter.notifyDataSetChanged();
+                    });
+        }
     }
 
     private void styleFilterChips() {
@@ -216,12 +232,31 @@ public class ChatListActivity extends AppCompatActivity {
                         ? thread.getBuyerName() : "Sobat Kriya";
 
                 if (isSeller) {
-                    // Seller inbox displays BUYER identity + initial avatar, never the store's own name
+                    // Seller inbox displays BUYER identity + profile photo (fallback initial if empty)
                     b.tvThreadStoreName.setText(buyerDisplay);
                     b.imgThreadAvatarIcon.setVisibility(View.GONE);
-                    b.imgThreadAvatarPhoto.setVisibility(View.GONE);
-                    b.tvThreadAvatarInitial.setVisibility(View.VISIBLE);
-                    b.tvThreadAvatarInitial.setText(extractInitial(buyerDisplay));
+                    String resolvedBuyerAvatar = thread.getBuyerAvatarUrl();
+                    if (TextUtils.isEmpty(resolvedBuyerAvatar) && !TextUtils.isEmpty(thread.getBuyerId())) {
+                        resolvedBuyerAvatar = buyerAvatarMap.get(thread.getBuyerId());
+                    }
+                    if (TextUtils.isEmpty(resolvedBuyerAvatar)) {
+                        resolvedBuyerAvatar = buyerAvatarMap.get("name:" + buyerDisplay.trim().toLowerCase(Locale.ROOT));
+                    }
+                    b.imgThreadAvatarPhoto.clearColorFilter();
+                    androidx.core.widget.ImageViewCompat.setImageTintList(b.imgThreadAvatarPhoto, null);
+                    if (!TextUtils.isEmpty(resolvedBuyerAvatar)) {
+                        b.tvThreadAvatarInitial.setVisibility(View.GONE);
+                        b.imgThreadAvatarPhoto.setVisibility(View.VISIBLE);
+                        Glide.with(ChatListActivity.this)
+                                .load(resolvedBuyerAvatar)
+                                .circleCrop()
+                                .error(R.drawable.ic_profile)
+                                .into(b.imgThreadAvatarPhoto);
+                    } else {
+                        b.imgThreadAvatarPhoto.setVisibility(View.GONE);
+                        b.tvThreadAvatarInitial.setVisibility(View.VISIBLE);
+                        b.tvThreadAvatarInitial.setText(extractInitial(buyerDisplay));
+                    }
                 } else {
                     b.tvThreadStoreName.setText(thread.getStoreName());
                     b.tvThreadAvatarInitial.setVisibility(View.GONE);
@@ -281,6 +316,16 @@ public class ChatListActivity extends AppCompatActivity {
                     intent.putExtra(ChatRoomActivity.EXTRA_STORE_ID, thread.getStoreId());
                     intent.putExtra(ChatRoomActivity.EXTRA_STORE_NAME, thread.getStoreName());
                     intent.putExtra(ChatRoomActivity.EXTRA_BUYER_NAME, buyerDisplay);
+                    String passAvatar = thread.getBuyerAvatarUrl();
+                    if (TextUtils.isEmpty(passAvatar) && !TextUtils.isEmpty(thread.getBuyerId())) {
+                        passAvatar = buyerAvatarMap.get(thread.getBuyerId());
+                    }
+                    if (TextUtils.isEmpty(passAvatar)) {
+                        passAvatar = buyerAvatarMap.get("name:" + buyerDisplay.trim().toLowerCase(Locale.ROOT));
+                    }
+                    if (!TextUtils.isEmpty(passAvatar)) {
+                        intent.putExtra(ChatRoomActivity.EXTRA_BUYER_AVATAR, passAvatar);
+                    }
                     intent.putExtra(ChatRoomActivity.EXTRA_CONTEXT_TYPE, ctxType);
                     intent.putExtra(ChatRoomActivity.EXTRA_CONTEXT_THUMB, thread.getContextThumbnail());
                     if (!TextUtils.isEmpty(orderId)) {

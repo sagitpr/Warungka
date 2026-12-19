@@ -47,6 +47,9 @@
                 android:id="@+id/imgThreadAvatarPhoto"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
+                android:background="@drawable/bg_circle_emerald"
+                android:backgroundTint="@color/emerald_soft"
+                android:clipToOutline="true"
                 android:contentDescription="Foto avatar"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />

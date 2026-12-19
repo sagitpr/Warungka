@@ -72,6 +72,23 @@ public class CheckoutActivity extends AppCompatActivity {
         });
 
         binding.btnOpenQris.setOnClickListener(v -> onSubmitCheckout());
+
+        binding.btnManagePaymentChannels.setOnClickListener(v ->
+                startActivity(new Intent(this, com.warungka.app.ui.main.PaymentMethodsActivity.class)));
+
+        binding.rowPayQris.setOnClickListener(v -> selectPaymentMethod(false));
+        binding.rowPayWallet.setOnClickListener(v -> selectPaymentMethod(true));
+        selectPaymentMethod(false);
+    }
+
+    private void selectPaymentMethod(boolean useWallet) {
+        binding.rbPayQris.setChecked(!useWallet);
+        binding.rbPayWallet.setChecked(useWallet);
+        binding.rowPayQris.setBackgroundTintList(androidx.core.content.ContextCompat.getColorStateList(
+                this, !useWallet ? com.warungka.app.R.color.emerald_soft : com.warungka.app.R.color.surface_white));
+        binding.rowPayWallet.setBackgroundTintList(androidx.core.content.ContextCompat.getColorStateList(
+                this, useWallet ? com.warungka.app.R.color.emerald_soft : com.warungka.app.R.color.surface_white));
+        updateRemainingBalancePreview();
     }
 
     @Override
@@ -90,14 +107,15 @@ public class CheckoutActivity extends AppCompatActivity {
             binding.tvCheckoutAddress.setText("Ketuk Ubah untuk menambahkan alamat");
         }
 
-        binding.rbPayWallet.setText("Saldo WarungKa (" + CurrencyFormatter.formatRupiah(repository.getWalletBalance()) + ")");
+        binding.tvPayWalletBalanceSub.setText("Tersedia: " + CurrencyFormatter.formatRupiah(repository.getWalletBalance()));
         binding.tvCoinSwitchLabel.setText("Tukarkan Koin Kriya (Tersedia: " + repository.getKoinKriya() + ")");
         String jwt = sessionManager.getSupabaseAccessToken();
         String uid = sessionManager.getSupabaseUserId();
         if (jwt != null && !jwt.isEmpty() && uid != null && !uid.isEmpty()) {
             com.warungka.app.data.network.SupabaseDataClient.fetchUserWalletFromSupabase(jwt, uid, repository, (ok, msg) -> {
                 if (!isFinishing() && !isDestroyed() && ok) {
-                    binding.rbPayWallet.setText("Saldo WarungKa (" + CurrencyFormatter.formatRupiah(repository.getWalletBalance()) + ")");
+                    binding.tvPayWalletBalanceSub.setText("Tersedia: " + CurrencyFormatter.formatRupiah(repository.getWalletBalance()));
+                    updateRemainingBalancePreview();
                 }
             });
         }
@@ -187,6 +205,25 @@ public class CheckoutActivity extends AppCompatActivity {
         binding.tvShippingCost.setText(CurrencyFormatter.formatRupiah(breakdown.shippingCost));
         binding.tvDiscount.setText("-" + CurrencyFormatter.formatRupiah(breakdown.totalDiscount));
         binding.tvGrandTotal.setText(CurrencyFormatter.formatRupiah(breakdown.grandTotal));
+        updateRemainingBalancePreview();
+    }
+
+    private void updateRemainingBalancePreview() {
+        if (binding == null || breakdown == null) return;
+        if (binding.rbPayWallet.isChecked()) {
+            binding.layoutRemainingBalance.setVisibility(android.view.View.VISIBLE);
+            double remaining = repository.getWalletBalance() - breakdown.grandTotal;
+            if (remaining >= 0) {
+                binding.tvRemainingBalance.setText(CurrencyFormatter.formatRupiah(remaining));
+                binding.tvRemainingBalance.setTextColor(
+                        androidx.core.content.ContextCompat.getColor(this, com.warungka.app.R.color.emerald_primary));
+            } else {
+                binding.tvRemainingBalance.setText("Saldo kurang " + CurrencyFormatter.formatRupiah(Math.abs(remaining)));
+                binding.tvRemainingBalance.setTextColor(0xFFD32F2F);
+            }
+        } else {
+            binding.layoutRemainingBalance.setVisibility(android.view.View.GONE);
+        }
     }
 
     private void onSubmitCheckout() {

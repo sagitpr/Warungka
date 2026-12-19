@@ -2512,6 +2512,83 @@ public final class SupabaseDataClient {
         });
     }
 
+    public interface BuyerAvatarsCallback {
+        void onLoaded(java.util.Map<String, String> avatarsByKey);
+    }
+
+    public static void fetchBuyerProfileAvatarsForShop(String jwt, String shopId, BuyerAvatarsCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onLoaded(new java.util.HashMap<>()));
+            return;
+        }
+        String shopUuid = normalizeUuidOrNull(shopId);
+        if (shopUuid == null) {
+            if (callback != null) MAIN.post(() -> callback.onLoaded(new java.util.HashMap<>()));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            java.util.Map<String, String> map = new java.util.HashMap<>();
+            try {
+                String tUrl = supabaseBase() + "/rest/v1/chat_threads?shop_id=eq."
+                        + Uri.encode(shopUuid) + "&select=id,buyer_id";
+                java.util.Set<String> buyerIds = new java.util.LinkedHashSet<>();
+                Request tReq = new Request.Builder()
+                        .url(tUrl)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(tReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            String bid = getStr(el.getAsJsonObject(), "buyer_id", "");
+                            if (!TextUtils.isEmpty(bid)) buyerIds.add(bid);
+                        }
+                    }
+                }
+                if (!buyerIds.isEmpty()) {
+                    StringBuilder inList = new StringBuilder("(");
+                    int i = 0;
+                    for (String id : buyerIds) {
+                        if (i++ > 0) inList.append(",");
+                        inList.append(id);
+                    }
+                    inList.append(")");
+                    String pUrl = supabaseBase() + "/rest/v1/profiles?id=in."
+                            + Uri.encode(inList.toString()) + "&select=id,full_name,avatar_url";
+                    Request pReq = new Request.Builder()
+                            .url(pUrl)
+                            .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer " + jwt)
+                            .get()
+                            .build();
+                    try (Response r = HTTP.newCall(pReq).execute()) {
+                        if (r.isSuccessful() && r.body() != null) {
+                            JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                            for (JsonElement el : arr) {
+                                if (!el.isJsonObject()) continue;
+                                JsonObject p = el.getAsJsonObject();
+                                String id = getStr(p, "id", "");
+                                String name = getStr(p, "full_name", "");
+                                String rawAvatar = getStr(p, "avatar_url", "");
+                                if (TextUtils.isEmpty(rawAvatar)) rawAvatar = getStr(p, "avatar_path", "");
+                                String resolved = com.warungka.app.utils.StorageUrlHelper.resolveBucketAsset("avatars", rawAvatar);
+                                if (!TextUtils.isEmpty(resolved)) {
+                                    if (!TextUtils.isEmpty(id)) map.put(id, resolved);
+                                    if (!TextUtils.isEmpty(name)) map.put("name:" + name.trim().toLowerCase(java.util.Locale.ROOT), resolved);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            if (callback != null) MAIN.post(() -> callback.onLoaded(map));
+        });
+    }
+
     // ==================== PRODUCT REVIEWS & QUESTIONS ====================
 
     public static void upsertProductReviewToSupabase(String jwt, String buyerId, String buyerName,
