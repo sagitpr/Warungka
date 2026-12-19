@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { jsonError, readRawBody, requireMethod } from "../../_lib/http.js";
-import { getPaymentProvider, WebhookSignatureError } from "../../_lib/paymentProvider.js";
-import { getSupabaseAdmin } from "../../_lib/supabase.js";
+import { jsonError, readRawBody, requireMethod } from "../_lib/http.js";
+import { getPaymentProvider, WebhookSignatureError } from "../_lib/paymentProvider.js";
+import { getSupabaseAdmin } from "../_lib/supabase.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!requireMethod(req, res, "POST")) return;
