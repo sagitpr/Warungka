@@ -368,25 +368,35 @@ public class StoreProfileActivity extends AppCompatActivity {
             card.addView(thumb);
             card.addView(info);
 
+            card.setClickable(true);
+            card.setFocusable(true);
             card.setOnClickListener(v -> {
-                repository.incrementSellerVideoViews(sv.id);
-                if (sv.taggedProductId != null && !sv.taggedProductId.isEmpty()) {
-                    Intent i = new Intent(this, ProductDetailActivity.class);
-                    i.putExtra(ProductDetailActivity.EXTRA_PRODUCT_ID, sv.taggedProductId);
-                    if (isSellerPreview) {
-                        i.putExtra(ProductDetailActivity.EXTRA_VIEWER_MODE, ProductDetailActivity.MODE_SELLER);
-                    }
-                    startActivity(i);
-                } else {
-                    Toast.makeText(this, "Memutar " + sv.title, Toast.LENGTH_SHORT).show();
-                }
-                setupStoreVideos();
+                v.setEnabled(false);
+                v.postDelayed(() -> v.setEnabled(true), 600L);
+                Intent reelsIntent = new Intent(StoreProfileActivity.this, MainActivity.class);
+                reelsIntent.putExtra(MainActivity.EXTRA_INITIAL_TAB, 1);
+                reelsIntent.putExtra(MainActivity.EXTRA_INITIAL_VIDEO_ID, sv.id);
+                reelsIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(reelsIntent);
             });
             binding.contentStoreVideos.addView(card);
         }
     }
 
     private void setupStoreReviews() {
+        renderStoreReviews();
+        if (store != null && sessionManager != null) {
+            com.warungka.app.data.network.SupabaseDataClient.fetchShopReviewsFromSupabase(
+                    sessionManager.getSupabaseAccessToken(), store.getId(), repository,
+                    (ok, msg) -> {
+                        if (!isFinishing() && !isDestroyed() && ok) {
+                            renderStoreReviews();
+                        }
+                    });
+        }
+    }
+
+    private void renderStoreReviews() {
         binding.contentStoreReviews.removeAllViews();
         List<ProductReview> reviews = repository.getReviewsForStore(store.getId());
         if (reviews.isEmpty()) {

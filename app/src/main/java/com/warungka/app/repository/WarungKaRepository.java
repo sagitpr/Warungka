@@ -1050,18 +1050,108 @@ public class WarungKaRepository {
         dbHelper.getWritableDatabase().delete("cart_items", null, null);
     }
 
+    public void upsertRemoteChatMessage(String msgId, String threadId, boolean fromBuyer,
+                                        String messageType, String content, long timestampMs) {
+        if (TextUtils.isEmpty(msgId) || TextUtils.isEmpty(threadId) || TextUtils.isEmpty(content)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", msgId);
+        cv.put("thread_id", threadId);
+        cv.put("from_buyer", fromBuyer ? 1 : 0);
+        cv.put("message_type", !TextUtils.isEmpty(messageType) ? messageType : ChatMessage.TYPE_TEXT);
+        cv.put("content", content);
+        cv.put("timestamp", timestampMs > 0 ? timestampMs : System.currentTimeMillis());
+        db.insertWithOnConflict("chat_messages", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void upsertBuyerProductReview(String reviewId, String productId, String storeId,
+                                         String productName, String buyerName, float rating,
+                                         String comment, String sellerReply, long createdAtMs) {
+        if (TextUtils.isEmpty(productId)) return;
+        String safeBuyer = !TextUtils.isEmpty(buyerName) ? buyerName : sessionManager.getUserName();
+        String safeId = !TextUtils.isEmpty(reviewId) ? reviewId : newId("rev");
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureReviewRepliesTable(db);
+        db.beginTransaction();
+        try {
+            // Avoid duplicate local review rows for same buyer + product when editing
+            db.delete("reviews", "product_id = ? AND buyer_name = ?", new String[]{productId, safeBuyer});
+            ContentValues rCv = new ContentValues();
+            rCv.put("id", safeId);
+            rCv.put("order_id", "");
+            rCv.put("product_id", productId);
+            rCv.put("product_name", !TextUtils.isEmpty(productName) ? productName : "Produk Kriya");
+            rCv.put("store_id", !TextUtils.isEmpty(storeId) ? storeId : "st-1");
+            rCv.put("rating", Math.max(1f, Math.min(5f, rating)));
+            rCv.put("comment", comment != null ? comment.trim() : "");
+            rCv.put("buyer_name", safeBuyer);
+            rCv.put("created_at", createdAtMs > 0 ? createdAtMs : System.currentTimeMillis());
+            db.insertWithOnConflict("reviews", null, rCv, SQLiteDatabase.CONFLICT_REPLACE);
+
+            if (!TextUtils.isEmpty(sellerReply)) {
+                ContentValues repCv = new ContentValues();
+                repCv.put("review_id", safeId);
+                repCv.put("reply_text", sellerReply);
+                repCv.put("replied_at", System.currentTimeMillis());
+                db.insertWithOnConflict("review_replies", null, repCv, SQLiteDatabase.CONFLICT_REPLACE);
+            }
+
+            db.execSQL("UPDATE products SET rating = ROUND(COALESCE((SELECT AVG(rating) FROM reviews WHERE product_id = ?), 0), 1) WHERE id = ?",
+                    new Object[]{productId, productId});
+            if (!TextUtils.isEmpty(storeId)) {
+                db.execSQL("UPDATE stores SET rating = ROUND(COALESCE((SELECT AVG(rating) FROM reviews WHERE store_id = ?), rating), 1) WHERE id = ?",
+                        new Object[]{storeId, storeId});
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void upsertRemoteProductQuestion(String id, String productId, String shopId,
+                                            String userName, boolean isSeller, String body,
+                                            long createdAtMs) {
+        if (TextUtils.isEmpty(id) || TextUtils.isEmpty(productId) || TextUtils.isEmpty(body)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureProductQuestionsTable(db);
+        ContentValues cv = new ContentValues();
+        cv.put("id", id);
+        cv.put("product_id", productId);
+        cv.put("shop_id", shopId != null ? shopId : "");
+        cv.put("user_name", !TextUtils.isEmpty(userName) ? userName : "Sobat Kriya");
+        cv.put("is_seller", isSeller ? 1 : 0);
+        cv.put("body", body);
+        cv.put("created_at", createdAtMs > 0 ? createdAtMs : System.currentTimeMillis());
+        db.insertWithOnConflict("product_questions", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
     public void clearSelectedCartItems() {
         dbHelper.getWritableDatabase().delete("cart_items", "is_selected = 1", null);
     }
 
     // ==================== ADDRESSES ====================
 
+    private void ensureAddressExtTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS user_address_ext ("
+                + "address_id TEXT PRIMARY KEY,"
+                + "province TEXT DEFAULT '',"
+                + "city TEXT DEFAULT '',"
+                + "district TEXT DEFAULT '',"
+                + "subdistrict TEXT DEFAULT '',"
+                + "postal_code TEXT DEFAULT '',"
+                + "landmark TEXT DEFAULT '')");
+    }
+
     public List<UserAddress> getAddresses() {
         List<UserAddress> list = new ArrayList<>();
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        try (Cursor c = db.rawQuery("SELECT * FROM user_addresses ORDER BY is_primary DESC", null)) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureAddressExtTable(db);
+        String sql = "SELECT a.*, e.province, e.city, e.district, e.subdistrict, e.postal_code, e.landmark "
+                + "FROM user_addresses a LEFT JOIN user_address_ext e ON a.id = e.address_id "
+                + "ORDER BY a.is_primary DESC";
+        try (Cursor c = db.rawQuery(sql, null)) {
             while (c.moveToNext()) {
-                list.add(new UserAddress(
+                UserAddress ua = new UserAddress(
                         c.getString(c.getColumnIndexOrThrow("id")),
                         c.getString(c.getColumnIndexOrThrow("label")),
                         c.getString(c.getColumnIndexOrThrow("recipient_name")),
@@ -1070,7 +1160,20 @@ public class WarungKaRepository {
                         c.getDouble(c.getColumnIndexOrThrow("latitude")),
                         c.getDouble(c.getColumnIndexOrThrow("longitude")),
                         c.getInt(c.getColumnIndexOrThrow("is_primary")) == 1
-                ));
+                );
+                int pIdx = c.getColumnIndex("province");
+                if (pIdx >= 0 && !c.isNull(pIdx)) ua.setProvince(c.getString(pIdx));
+                int cIdx = c.getColumnIndex("city");
+                if (cIdx >= 0 && !c.isNull(cIdx)) ua.setCity(c.getString(cIdx));
+                int dIdx = c.getColumnIndex("district");
+                if (dIdx >= 0 && !c.isNull(dIdx)) ua.setDistrict(c.getString(dIdx));
+                int sIdx = c.getColumnIndex("subdistrict");
+                if (sIdx >= 0 && !c.isNull(sIdx)) ua.setSubdistrict(c.getString(sIdx));
+                int pcIdx = c.getColumnIndex("postal_code");
+                if (pcIdx >= 0 && !c.isNull(pcIdx)) ua.setPostalCode(c.getString(pcIdx));
+                int lIdx = c.getColumnIndex("landmark");
+                if (lIdx >= 0 && !c.isNull(lIdx)) ua.setLandmark(c.getString(lIdx));
+                list.add(ua);
             }
         }
         return list;
@@ -1087,7 +1190,17 @@ public class WarungKaRepository {
 
     public void addAddress(String label, String recipient, String phone, String fullAddress,
                            double latitude, double longitude, boolean primary) {
+        saveCompleteAddress(null, label, recipient, phone, "", "", "", "", "",
+                fullAddress, "", latitude, longitude, primary);
+    }
+
+    public String saveCompleteAddress(String remoteIdOrNull, String label, String recipient, String phone,
+                                      String province, String city, String district, String subdistrict,
+                                      String postalCode, String fullAddress, String landmark,
+                                      double latitude, double longitude, boolean primary) {
+        String id = !TextUtils.isEmpty(remoteIdOrNull) ? remoteIdOrNull : newId("addr");
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ensureAddressExtTable(db);
         db.beginTransaction();
         try {
             if (primary) {
@@ -1096,19 +1209,30 @@ public class WarungKaRepository {
                 db.update("user_addresses", reset, null, null);
             }
             ContentValues cv = new ContentValues();
-            cv.put("id", newId("addr"));
-            cv.put("label", label);
+            cv.put("id", id);
+            cv.put("label", !TextUtils.isEmpty(label) ? label : "Rumah");
             cv.put("recipient_name", recipient);
             cv.put("phone", phone);
             cv.put("full_address", fullAddress);
             cv.put("latitude", latitude);
             cv.put("longitude", longitude);
             cv.put("is_primary", primary ? 1 : 0);
-            db.insert("user_addresses", null, cv);
+            db.insertWithOnConflict("user_addresses", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+
+            ContentValues ext = new ContentValues();
+            ext.put("address_id", id);
+            ext.put("province", province != null ? province : "");
+            ext.put("city", city != null ? city : "");
+            ext.put("district", district != null ? district : "");
+            ext.put("subdistrict", subdistrict != null ? subdistrict : "");
+            ext.put("postal_code", postalCode != null ? postalCode : "");
+            ext.put("landmark", landmark != null ? landmark : "");
+            db.insertWithOnConflict("user_address_ext", null, ext, SQLiteDatabase.CONFLICT_REPLACE);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
         }
+        return id;
     }
 
     // ==================== WALLET & KOIN KRIYA ====================

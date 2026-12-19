@@ -69,7 +69,27 @@ public class VideoFragment extends Fragment {
     private boolean isMuted = false;
     private boolean isNearbyTabActive = false;
     private String activePlayingReelId = "";
+    private String pendingFocusVideoId = null;
     private final Set<String> countedSessionIds = new HashSet<>();
+
+    public void focusVideoById(String videoId) {
+        this.pendingFocusVideoId = videoId;
+        if (binding == null || adapter == null || videoId == null || videoId.isEmpty()) return;
+        for (int i = 0; i < adapter.getItemCount(); i++) {
+            VideoReel r = adapter.getItem(i);
+            if (r != null && videoId.equals(r.getId())) {
+                final int targetIdx = i;
+                pendingFocusVideoId = null;
+                binding.viewPagerVideos.post(() -> {
+                    if (binding != null && adapter != null && targetIdx < adapter.getItemCount()) {
+                        binding.viewPagerVideos.setCurrentItem(targetIdx, false);
+                        loadTikTokEmbedAt(targetIdx);
+                    }
+                });
+                return;
+            }
+        }
+    }
 
     private final ActivityResultLauncher<String[]> locationPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -605,6 +625,20 @@ public class VideoFragment extends Fragment {
             }
             binding.viewPagerVideos.post(() -> {
                 if (binding == null || adapter == null || adapter.getItemCount() == 0) return;
+                if (pendingFocusVideoId != null && !pendingFocusVideoId.isEmpty()) {
+                    for (int i = 0; i < adapter.getItemCount(); i++) {
+                        VideoReel r = adapter.getItem(i);
+                        if (r != null && pendingFocusVideoId.equals(r.getId())) {
+                            pendingFocusVideoId = null;
+                            binding.viewPagerVideos.setCurrentItem(i, false);
+                            try {
+                                loadTikTokEmbedAt(i);
+                            } catch (RuntimeException ignored) {
+                            }
+                            return;
+                        }
+                    }
+                }
                 int target = Math.min(binding.viewPagerVideos.getCurrentItem(), adapter.getItemCount() - 1);
                 if (target < 0) target = 0;
                 try {

@@ -2366,6 +2366,514 @@ public final class SupabaseDataClient {
         return System.currentTimeMillis() + (30L * 24L * 3600L * 1000L);
     }
 
+    // ==================== REALTIME CHAT (BUYER <-> SELLER) ====================
+
+    public static void sendChatMessageToSupabase(String jwt, String userId, String shopId,
+                                                 String senderRole, String messageType,
+                                                 String content, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId) || TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "Sesi login diperlukan"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                // 1. Ensure chat_thread exists for (shop_id, buyer_id) or fetch existing
+                String threadUuid = null;
+                String lookupUrl = "buyer".equalsIgnoreCase(senderRole)
+                        ? supabaseBase() + "/rest/v1/chat_threads?shop_id=eq." + Uri.encode(shopId)
+                                + "&buyer_id=eq." + Uri.encode(userId) + "&select=id&limit=1"
+                        : supabaseBase() + "/rest/v1/chat_threads?shop_id=eq." + Uri.encode(shopId)
+                                + "&select=id&order=updated_at.desc&limit=1";
+                Request getReq = new Request.Builder()
+                        .url(lookupUrl)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(getReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        if (arr.size() > 0) threadUuid = getStr(arr.get(0).getAsJsonObject(), "id", null);
+                    }
+                }
+
+                if (TextUtils.isEmpty(threadUuid) && "buyer".equalsIgnoreCase(senderRole)) {
+                    JsonObject tPayload = new JsonObject();
+                    tPayload.addProperty("shop_id", shopId);
+                    tPayload.addProperty("buyer_id", userId);
+                    Request createT = new Request.Builder()
+                            .url(supabaseBase() + "/rest/v1/chat_threads")
+                            .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer " + jwt)
+                            .addHeader("Content-Type", "application/json")
+                            .addHeader("Prefer", "return=representation")
+                            .post(RequestBody.create(tPayload.toString(), JSON))
+                            .build();
+                    try (Response r = HTTP.newCall(createT).execute()) {
+                        if (r.isSuccessful() && r.body() != null) {
+                            JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                            if (arr.size() > 0) threadUuid = getStr(arr.get(0).getAsJsonObject(), "id", null);
+                        }
+                    }
+                }
+
+                if (TextUtils.isEmpty(threadUuid)) {
+                    if (callback != null) MAIN.post(() -> callback.onComplete(false, "Thread chat belum tersedia di server"));
+                    return;
+                }
+
+                JsonObject msgPayload = new JsonObject();
+                msgPayload.addProperty("thread_id", threadUuid);
+                msgPayload.addProperty("sender_id", userId);
+                msgPayload.addProperty("sender_role", senderRole);
+                msgPayload.addProperty("message_type", !TextUtils.isEmpty(messageType) ? messageType : "TEXT");
+                msgPayload.addProperty("body", content);
+
+                Request postMsg = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/chat_messages")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(msgPayload.toString(), JSON))
+                        .build();
+                try (Response r = HTTP.newCall(postMsg).execute()) {
+                    if (!r.isSuccessful()) {
+                        String raw = r.body() != null ? r.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal mengirim pesan (" + r.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, threadUuid));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchChatMessagesForShop(String jwt, String userId, String shopId,
+                                                boolean isSeller, String localThreadId,
+                                                WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId) || TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "No session"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                String tUrl = isSeller
+                        ? supabaseBase() + "/rest/v1/chat_threads?shop_id=eq." + Uri.encode(shopId) + "&select=id&order=updated_at.desc&limit=1"
+                        : supabaseBase() + "/rest/v1/chat_threads?shop_id=eq." + Uri.encode(shopId) + "&buyer_id=eq." + Uri.encode(userId) + "&select=id&limit=1";
+                String threadUuid = null;
+                Request tReq = new Request.Builder()
+                        .url(tUrl)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(tReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        if (arr.size() > 0) threadUuid = getStr(arr.get(0).getAsJsonObject(), "id", null);
+                    }
+                }
+                if (TextUtils.isEmpty(threadUuid)) {
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "Empty"));
+                    return;
+                }
+                Request mReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/chat_messages?thread_id=eq." + Uri.encode(threadUuid) + "&select=*&order=created_at.asc")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(mReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject m = el.getAsJsonObject();
+                            String role = getStr(m, "sender_role", "buyer");
+                            boolean fromBuyer = "buyer".equalsIgnoreCase(role);
+                            repo.upsertRemoteChatMessage(
+                                    getStr(m, "id", ""),
+                                    localThreadId,
+                                    fromBuyer,
+                                    getStr(m, "message_type", "TEXT"),
+                                    getStr(m, "body", ""),
+                                    parseIsoTimestampMs(getStr(m, "created_at", ""))
+                            );
+                        }
+                    }
+                }
+                if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
+    // ==================== PRODUCT REVIEWS & QUESTIONS ====================
+
+    public static void upsertProductReviewToSupabase(String jwt, String buyerId, String buyerName,
+                                                     String productId, String shopId,
+                                                     float rating, String comment,
+                                                     InsertVideoCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(buyerId)) {
+            if (callback != null) MAIN.post(() -> callback.onError("Silakan masuk akun untuk memberi ulasan."));
+            return;
+        }
+        String prodUuid = normalizeUuidOrNull(productId);
+        String shopUuid = normalizeUuidOrNull(shopId);
+        if (prodUuid == null || shopUuid == null) {
+            if (callback != null) MAIN.post(() -> callback.onSuccess(""));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("product_id", prodUuid);
+                payload.addProperty("shop_id", shopUuid);
+                payload.addProperty("buyer_id", buyerId);
+                payload.addProperty("buyer_name", !TextUtils.isEmpty(buyerName) ? buyerName : "Sobat Kriya");
+                payload.addProperty("rating", Math.max(1.0, Math.min(5.0, rating)));
+                payload.addProperty("comment", comment != null ? comment.trim() : "");
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/product_reviews?on_conflict=product_id,buyer_id")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "resolution=merge-duplicates,return=representation")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onError(extractErrorMessage(raw, "Gagal mengirim ulasan (" + res.code() + ")")));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(TextUtils.isEmpty(raw) ? "[]" : raw).getAsJsonArray();
+                    String id = arr.size() > 0 ? getStr(arr.get(0).getAsJsonObject(), "id", "") : "";
+                    if (callback != null) MAIN.post(() -> callback.onSuccess(id));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchProductReviewsFromSupabase(String jwtOrNull, String productId, String productName,
+                                                       WarungKaRepository repo, SimpleCallback callback) {
+        String prodUuid = normalizeUuidOrNull(productId);
+        if (prodUuid == null || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local"));
+            return;
+        }
+        String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/product_reviews?product_id=eq."
+                        + Uri.encode(prodUuid) + "&select=*&order=created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "HTTP " + res.code())));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject r = el.getAsJsonObject();
+                        repo.upsertBuyerProductReview(
+                                getStr(r, "id", ""),
+                                getStr(r, "product_id", prodUuid),
+                                getStr(r, "shop_id", ""),
+                                productName,
+                                getStr(r, "buyer_name", "Sobat Kriya"),
+                                (float) getDouble(r, "rating", 5.0),
+                                getStr(r, "comment", ""),
+                                getStr(r, "seller_reply", ""),
+                                parseIsoTimestampMs(getStr(r, "created_at", ""))
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchShopReviewsFromSupabase(String jwtOrNull, String shopId,
+                                                    WarungKaRepository repo, SimpleCallback callback) {
+        String shopUuid = normalizeUuidOrNull(shopId);
+        if (shopUuid == null || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local"));
+            return;
+        }
+        String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/product_reviews?shop_id=eq."
+                        + Uri.encode(shopUuid) + "&select=*,products(title)&order=created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "HTTP " + res.code())));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject r = el.getAsJsonObject();
+                        String prodTitle = "Produk Kriya";
+                        if (r.has("products") && r.get("products").isJsonObject()) {
+                            prodTitle = getStr(r.getAsJsonObject("products"), "title", prodTitle);
+                        }
+                        repo.upsertBuyerProductReview(
+                                getStr(r, "id", ""),
+                                getStr(r, "product_id", ""),
+                                shopUuid,
+                                prodTitle,
+                                getStr(r, "buyer_name", "Sobat Kriya"),
+                                (float) getDouble(r, "rating", 5.0),
+                                getStr(r, "comment", ""),
+                                getStr(r, "seller_reply", ""),
+                                parseIsoTimestampMs(getStr(r, "created_at", ""))
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
+    public static void postProductQuestionToSupabase(String jwt, String userId, String userName,
+                                                     String productId, String shopId,
+                                                     boolean isSeller, String body,
+                                                     SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk mengirim diskusi."));
+            return;
+        }
+        String prodUuid = normalizeUuidOrNull(productId);
+        String shopUuid = normalizeUuidOrNull(shopId);
+        if (prodUuid == null || shopUuid == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("product_id", prodUuid);
+                payload.addProperty("shop_id", shopUuid);
+                payload.addProperty("user_id", userId);
+                payload.addProperty("user_name", !TextUtils.isEmpty(userName) ? userName : "Sobat Kriya");
+                payload.addProperty("is_seller", isSeller);
+                payload.addProperty("body", body);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/product_questions")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal mengirim diskusi (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchProductQuestionsFromSupabase(String jwtOrNull, String productId,
+                                                         WarungKaRepository repo, SimpleCallback callback) {
+        String prodUuid = normalizeUuidOrNull(productId);
+        if (prodUuid == null || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local"));
+            return;
+        }
+        String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/product_questions?product_id=eq."
+                        + Uri.encode(prodUuid) + "&select=*&order=created_at.asc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "HTTP " + res.code())));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject q = el.getAsJsonObject();
+                        repo.upsertRemoteProductQuestion(
+                                getStr(q, "id", ""),
+                                getStr(q, "product_id", prodUuid),
+                                getStr(q, "shop_id", ""),
+                                getStr(q, "user_name", "Sobat Kriya"),
+                                getBool(q, "is_seller", false),
+                                getStr(q, "body", ""),
+                                parseIsoTimestampMs(getStr(q, "created_at", ""))
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
+    // ==================== USER ADDRESSES ====================
+
+    public static void saveUserAddressToSupabase(String jwt, String userId, String label,
+                                                 String recipientName, String phone,
+                                                 String province, String city, String district,
+                                                 String subdistrict, String postalCode,
+                                                 String fullAddress, String landmark,
+                                                 double latitude, double longitude,
+                                                 boolean isDefault, InsertVideoCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId)) {
+            if (callback != null) MAIN.post(() -> callback.onError("Silakan masuk akun untuk menyimpan alamat."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                if (isDefault) {
+                    JsonObject resetPatch = new JsonObject();
+                    resetPatch.addProperty("is_default", false);
+                    Request resetReq = new Request.Builder()
+                            .url(supabaseBase() + "/rest/v1/user_addresses?user_id=eq." + Uri.encode(userId))
+                            .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer " + jwt)
+                            .addHeader("Content-Type", "application/json")
+                            .patch(RequestBody.create(resetPatch.toString(), JSON))
+                            .build();
+                    try (Response ignored = HTTP.newCall(resetReq).execute()) {
+                    }
+                }
+
+                JsonObject payload = new JsonObject();
+                payload.addProperty("user_id", userId);
+                payload.addProperty("label", !TextUtils.isEmpty(label) ? label : "Rumah");
+                payload.addProperty("recipient_name", recipientName);
+                payload.addProperty("phone", phone);
+                payload.addProperty("province", province != null ? province : "");
+                payload.addProperty("city", city != null ? city : "");
+                payload.addProperty("district", district != null ? district : "");
+                payload.addProperty("subdistrict", subdistrict != null ? subdistrict : "");
+                payload.addProperty("postal_code", postalCode != null ? postalCode : "");
+                payload.addProperty("full_address", fullAddress);
+                payload.addProperty("landmark", landmark != null ? landmark : "");
+                payload.addProperty("latitude", latitude);
+                payload.addProperty("longitude", longitude);
+                payload.addProperty("is_default", isDefault);
+
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/user_addresses")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "return=representation")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onError(extractErrorMessage(raw, "Gagal menyimpan alamat (" + res.code() + ")")));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(TextUtils.isEmpty(raw) ? "[]" : raw).getAsJsonArray();
+                    String id = arr.size() > 0 ? getStr(arr.get(0).getAsJsonObject(), "id", "") : "";
+                    if (callback != null) MAIN.post(() -> callback.onSuccess(id));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onError("Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchUserAddressesFromSupabase(String jwt, String userId,
+                                                      WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId) || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "No session"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/user_addresses?user_id=eq."
+                        + Uri.encode(userId) + "&select=*&order=is_default.desc,created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "HTTP " + res.code())));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject a = el.getAsJsonObject();
+                        repo.saveCompleteAddress(
+                                getStr(a, "id", ""),
+                                getStr(a, "label", "Rumah"),
+                                getStr(a, "recipient_name", ""),
+                                getStr(a, "phone", ""),
+                                getStr(a, "province", ""),
+                                getStr(a, "city", ""),
+                                getStr(a, "district", ""),
+                                getStr(a, "subdistrict", ""),
+                                getStr(a, "postal_code", ""),
+                                getStr(a, "full_address", ""),
+                                getStr(a, "landmark", ""),
+                                getDouble(a, "latitude", 0),
+                                getDouble(a, "longitude", 0),
+                                getBool(a, "is_default", false)
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
     private static String vercelBaseNormalized() {
         String base = vercelBase();
         if (base != null && base.endsWith("/api")) {

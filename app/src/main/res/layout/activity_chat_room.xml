@@ -37,10 +37,11 @@
                 android:layout_height="36dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
+                android:clipToOutline="true"
                 android:contentDescription="Ikon toko"
                 android:padding="8dp"
-                android:src="@drawable/ic_store"
-                app:tint="@color/emerald_primary" />
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_store" />
 
             <TextView
                 android:id="@+id/tvChatHeaderInitial"

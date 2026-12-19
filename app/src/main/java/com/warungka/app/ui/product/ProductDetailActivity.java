@@ -138,7 +138,23 @@ public class ProductDetailActivity extends AppCompatActivity {
                 repository.recordRecentlyViewed(currentProduct.getId());
             }
             bindProductData(currentProduct);
+            syncProductSocialFromSupabase();
         }
+    }
+
+    private void syncProductSocialFromSupabase() {
+        if (currentProduct == null || sessionManager == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        com.warungka.app.data.network.SupabaseDataClient.fetchProductReviewsFromSupabase(
+                jwt, currentProduct.getId(), currentProduct.getName(), repository,
+                (ok, msg) -> {
+                    if (!isFinishing() && !isDestroyed() && ok) refreshReviewsSection();
+                });
+        com.warungka.app.data.network.SupabaseDataClient.fetchProductQuestionsFromSupabase(
+                jwt, currentProduct.getId(), repository,
+                (ok, msg) -> {
+                    if (!isFinishing() && !isDestroyed() && ok) refreshQuestionsSection();
+                });
     }
 
     private void applyRoleSeparation() {
@@ -181,13 +197,40 @@ public class ProductDetailActivity extends AppCompatActivity {
 
     private void bindProductData(Product product) {
         binding.tvDetailTitle.setText(product.getName());
-        double rating = product.getRating() > 0 ? product.getRating() : 5.0;
+        List<ProductReview> productReviews = repository.getReviewsForProduct(product.getId());
+        double headerRating = product.getRating();
+        if (!productReviews.isEmpty()) {
+            double s = 0;
+            for (ProductReview pr : productReviews) s += pr.getRating();
+            headerRating = s / productReviews.size();
+        }
         String stockText = product.getStock() > 0 ? ("Stok " + product.getStock()) : "Stok Habis";
-        binding.tvDetailCategory.setText(product.getCategory() + " • ★ " + String.format(Locale.US, "%.1f", rating)
+        binding.tvDetailCategory.setText(product.getCategory() + " • ★ " + String.format(Locale.US, "%.1f", headerRating)
                 + " • " + product.getSoldCount() + " terjual • " + stockText);
         binding.tvDetailPrice.setText(CurrencyFormatter.formatRupiah(product.getPrice()));
         binding.tvDetailDescription.setText(product.getDescription());
         binding.tvDetailStoreName.setText(storeName);
+
+        String storeAvatarUrl = currentStore != null
+                ? com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(currentStore.getAvatarUri())
+                : "";
+        binding.imgDetailStoreAvatar.clearColorFilter();
+        androidx.core.widget.ImageViewCompat.setImageTintList(binding.imgDetailStoreAvatar, null);
+        if (!TextUtils.isEmpty(storeAvatarUrl)) {
+            binding.imgDetailStoreAvatar.setPadding(0, 0, 0, 0);
+            Glide.with(this)
+                    .load(storeAvatarUrl)
+                    .circleCrop()
+                    .error(R.drawable.ic_store)
+                    .into(binding.imgDetailStoreAvatar);
+        } else {
+            int p = dp(10);
+            binding.imgDetailStoreAvatar.setPadding(p, p, p, p);
+            binding.imgDetailStoreAvatar.setImageResource(R.drawable.ic_store);
+            androidx.core.widget.ImageViewCompat.setImageTintList(
+                    binding.imgDetailStoreAvatar,
+                    android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.emerald_primary)));
+        }
 
         // Consignment & Store operational badges
         binding.tvBadgeConsignment.setVisibility(product.isConsignment() ? View.VISIBLE : View.GONE);
@@ -299,13 +342,24 @@ public class ProductDetailActivity extends AppCompatActivity {
         for (ProductReview r : all) sum += r.getRating();
         float avg = all.isEmpty() ? 0f : (sum / all.size());
         binding.tvProductReviewSummary.setText(String.format(Locale.US, "★ %.1f • %d ulasan", avg, all.size()));
+        String stockText = currentProduct.getStock() > 0 ? ("Stok " + currentProduct.getStock()) : "Stok Habis";
+        binding.tvDetailCategory.setText(currentProduct.getCategory() + " • ★ " + String.format(Locale.US, "%.1f", avg)
+                + " • " + currentProduct.getSoldCount() + " terjual • " + stockText);
 
-        // Show "Tulis Ulasan & Rating" button automatically when user has an unreviewed COMPLETED order
-        String eligibleOrderId = !isSellerPreview
-                ? repository.findEligibleOrderIdForReview(currentProduct.getId()) : null;
-        if (eligibleOrderId != null) {
+        ProductReview myReview = null;
+        String currentBuyerName = sessionManager.getUserName();
+        for (ProductReview r : all) {
+            if (currentBuyerName != null && currentBuyerName.equalsIgnoreCase(r.getBuyerName())) {
+                myReview = r;
+                break;
+            }
+        }
+
+        if (!isSellerPreview) {
+            final ProductReview existingReview = myReview;
             binding.btnWriteProductReview.setVisibility(View.VISIBLE);
-            binding.btnWriteProductReview.setOnClickListener(v -> showWriteReviewDialog(eligibleOrderId));
+            binding.btnWriteProductReview.setText(existingReview != null ? "Edit Ulasan Saya" : "Tulis Ulasan & Rating");
+            binding.btnWriteProductReview.setOnClickListener(v -> showWriteReviewDialog(existingReview));
         } else {
             binding.btnWriteProductReview.setVisibility(View.GONE);
         }
@@ -389,7 +443,7 @@ public class ProductDetailActivity extends AppCompatActivity {
         }
     }
 
-    private void showWriteReviewDialog(String orderId) {
+    private void showWriteReviewDialog(@androidx.annotation.Nullable ProductReview existingReview) {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
@@ -398,36 +452,73 @@ public class ProductDetailActivity extends AppCompatActivity {
         RatingBar ratingBar = new RatingBar(this);
         ratingBar.setNumStars(5);
         ratingBar.setStepSize(1f);
-        ratingBar.setRating(5f);
+        ratingBar.setRating(existingReview != null ? existingReview.getRating() : 5f);
 
         EditText etComment = new EditText(this);
         etComment.setHint("Tulis pengalaman Anda menggunakan produk ini...");
         etComment.setMinLines(2);
+        if (existingReview != null && !TextUtils.isEmpty(existingReview.getComment())) {
+            etComment.setText(existingReview.getComment());
+        }
 
         layout.addView(ratingBar);
         layout.addView(etComment);
 
         new AlertDialog.Builder(this)
-                .setTitle("Tulis Ulasan & Rating")
-                .setMessage(currentProduct.getName() + "\n(Pesanan selesai #" + orderId + ")")
+                .setTitle(existingReview != null ? "Edit Ulasan & Rating" : "Tulis Ulasan & Rating")
+                .setMessage(currentProduct.getName())
                 .setView(layout)
-                .setPositiveButton("Kirim Ulasan", (d, w) -> {
-                    boolean saved = repository.submitProductReview(
-                            orderId,
+                .setPositiveButton(existingReview != null ? "Simpan Perubahan" : "Kirim Ulasan", (d, w) -> {
+                    float chosenRating = Math.max(1f, ratingBar.getRating());
+                    String commentText = etComment.getText() != null ? etComment.getText().toString().trim() : "";
+                    String jwt = sessionManager.getSupabaseAccessToken();
+                    String uid = sessionManager.getSupabaseUserId();
+                    String buyerName = sessionManager.getUserName();
+
+                    if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(uid)) {
+                        Toast.makeText(this, "Silakan masuk akun terlebih dahulu untuk mengirim ulasan.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    // Optimistic update locally
+                    repository.upsertBuyerProductReview(
+                            existingReview != null ? existingReview.getId() : null,
                             currentProduct.getId(),
                             storeId,
                             currentProduct.getName(),
-                            ratingBar.getRating(),
-                            etComment.getText().toString().trim()
+                            buyerName,
+                            chosenRating,
+                            commentText,
+                            existingReview != null ? existingReview.getSellerReply() : "",
+                            System.currentTimeMillis()
                     );
-                    if (saved) {
-                        Toast.makeText(this, "Ulasan terverifikasi berhasil dikirim!", Toast.LENGTH_SHORT).show();
-                        Product fresh = repository.getProductById(currentProduct.getId());
-                        if (fresh != null) currentProduct = fresh;
-                        refreshReviewsSection();
-                    } else {
-                        Toast.makeText(this, "Pesanan ini sudah pernah diulas", Toast.LENGTH_SHORT).show();
-                    }
+                    refreshReviewsSection();
+
+                    com.warungka.app.data.network.SupabaseDataClient.upsertProductReviewToSupabase(
+                            jwt, uid, buyerName, currentProduct.getId(), storeId, chosenRating, commentText,
+                            new com.warungka.app.data.network.SupabaseDataClient.InsertVideoCallback() {
+                                @Override
+                                public void onSuccess(String id) {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    if (!TextUtils.isEmpty(id)) {
+                                        repository.upsertBuyerProductReview(
+                                                id, currentProduct.getId(), storeId, currentProduct.getName(),
+                                                buyerName, chosenRating, commentText,
+                                                existingReview != null ? existingReview.getSellerReply() : "",
+                                                System.currentTimeMillis());
+                                    }
+                                    Toast.makeText(ProductDetailActivity.this,
+                                            existingReview != null ? "Ulasan berhasil diperbarui!" : "Ulasan berhasil dikirim!",
+                                            Toast.LENGTH_SHORT).show();
+                                    refreshReviewsSection();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    Toast.makeText(ProductDetailActivity.this, message, Toast.LENGTH_LONG).show();
+                                }
+                            });
                 })
                 .setNegativeButton("Batal", null)
                 .show();
@@ -523,13 +614,25 @@ public class ProductDetailActivity extends AppCompatActivity {
                 binding.etProductQuestion.setError("Tulis pertanyaan atau komentar");
                 return;
             }
+            binding.btnSendProductQuestion.setEnabled(false);
             boolean isShopMember = repository.isUserMemberOfStore(storeId, sessionManager.getUserEmail())
                     || (isSellerPreview && storeId.equals(sessionManager.getActiveSellerStoreId()));
             String senderName = isShopMember ? storeName : sessionManager.getUserName();
             repository.addProductQuestion(currentProduct.getId(), storeId, senderName, isShopMember, text);
             binding.etProductQuestion.setText("");
             refreshQuestionsSection();
-            Toast.makeText(this, "Komentar terkirim!", Toast.LENGTH_SHORT).show();
+
+            String jwt = sessionManager.getSupabaseAccessToken();
+            String uid = sessionManager.getSupabaseUserId();
+            com.warungka.app.data.network.SupabaseDataClient.postProductQuestionToSupabase(
+                    jwt, uid, senderName, currentProduct.getId(), storeId, isShopMember, text,
+                    (ok, msg) -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        binding.btnSendProductQuestion.setEnabled(true);
+                        if (ok) {
+                            Toast.makeText(this, "Komentar terkirim!", Toast.LENGTH_SHORT).show();
+                        }
+                    });
         });
 
         // SELLER actions

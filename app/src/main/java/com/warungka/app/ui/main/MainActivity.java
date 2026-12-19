@@ -22,10 +22,12 @@ import com.warungka.app.utils.LiquidGlassAnimator;
 public class MainActivity extends AppCompatActivity {
 
     public static final String EXTRA_INITIAL_TAB = "extra_initial_tab";
+    public static final String EXTRA_INITIAL_VIDEO_ID = "extra_initial_video_id";
 
     private ActivityMainBinding binding;
     private int currentTab = 0;
     private int statusBarHeight = 0;
+    private String pendingInitialVideoId = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
         setupFloatingNavbar();
 
         int initialTab = getIntent() != null ? getIntent().getIntExtra(EXTRA_INITIAL_TAB, 0) : 0;
+        pendingInitialVideoId = getIntent() != null ? getIntent().getStringExtra(EXTRA_INITIAL_VIDEO_ID) : null;
         if (savedInstanceState == null) {
             currentTab = initialTab;
             binding.floatingNavbar.setSelectedTab(initialTab, false);
@@ -52,9 +55,19 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.hasExtra(EXTRA_INITIAL_TAB)) {
-            int tab = intent.getIntExtra(EXTRA_INITIAL_TAB, 0);
-            navigateToTab(tab);
+        if (intent != null) {
+            pendingInitialVideoId = intent.getStringExtra(EXTRA_INITIAL_VIDEO_ID);
+            if (intent.hasExtra(EXTRA_INITIAL_TAB)) {
+                int tab = intent.getIntExtra(EXTRA_INITIAL_TAB, 0);
+                navigateToTab(tab);
+            }
+            if (pendingInitialVideoId != null && !pendingInitialVideoId.isEmpty()) {
+                Fragment f = getSupportFragmentManager().findFragmentByTag("tab_1");
+                if (f instanceof VideoFragment) {
+                    ((VideoFragment) f).focusVideoById(pendingInitialVideoId);
+                    pendingInitialVideoId = null;
+                }
+            }
         }
     }
 
@@ -138,6 +151,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         transaction.commitNow();
+        if (tabIndex == 1 && pendingInitialVideoId != null && !pendingInitialVideoId.isEmpty()) {
+            Fragment f = fm.findFragmentByTag("tab_1");
+            if (f instanceof VideoFragment) {
+                ((VideoFragment) f).focusVideoById(pendingInitialVideoId);
+                pendingInitialVideoId = null;
+            }
+        }
     }
 
     private Fragment createFragmentForTab(int tabIndex) {
