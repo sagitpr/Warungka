@@ -13,42 +13,20 @@ import androidx.core.content.ContextCompat;
 
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivityPaymentMethodsBinding;
+import com.warungka.app.domain.PaymentChannelCatalog;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
 
+import java.util.List;
+
 /**
- * Active payment channels list backed by user_payment_methods & SessionManager preference.
+ * Active payment channels list backed by PaymentChannelCatalog & SessionManager preference.
  * Allows selecting the primary payment method with crisp ic_pay_* vector drawables.
  */
 public class PaymentMethodsActivity extends AppCompatActivity {
 
     private ActivityPaymentMethodsBinding binding;
     private SessionManager sessionManager;
-
-    private static final String[] CODES = {"QRIS", "GOPAY", "OVO", "DANA", "SHOPEEPAY", "BCA_VA", "BRI_VA", "MANDIRI_VA", "BNI_VA"};
-    private static final String[] NAMES = {"QRIS Instant", "GoPay", "OVO", "DANA", "ShopeePay", "BCA Virtual Account", "BRI Virtual Account", "Mandiri Virtual Account", "BNI Virtual Account"};
-    private static final String[] DESCS = {
-            "Bebas biaya admin • Verifikasi otomatis",
-            "E-Wallet • Terhubung lewat verifikasi OTP",
-            "E-Wallet • Pembayaran instan",
-            "E-Wallet • Aman & cepat",
-            "E-Wallet • Praktis untuk pesanan lokal",
-            "Transfer Bank • Virtual Account BCA",
-            "Transfer Bank • Virtual Account BRI",
-            "Transfer Bank • Virtual Account Mandiri",
-            "Transfer Bank • Virtual Account BNI"
-    };
-    private static final int[] ICONS = {
-            R.drawable.ic_pay_qris,
-            R.drawable.ic_pay_gopay,
-            R.drawable.ic_pay_ovo,
-            R.drawable.ic_pay_dana,
-            R.drawable.ic_pay_shopeepay,
-            R.drawable.ic_pay_bank_bca,
-            R.drawable.ic_pay_bank_bri,
-            R.drawable.ic_pay_bank_mandiri,
-            R.drawable.ic_pay_bank_bni
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,10 +45,11 @@ public class PaymentMethodsActivity extends AppCompatActivity {
         binding.layoutPaymentChannels.removeAllViews();
         String primary = sessionManager.getPrimaryPaymentMethod();
         int pad = dp(14);
+        List<PaymentChannelCatalog.Channel> channels = PaymentChannelCatalog.getAllChannels(false);
 
-        for (int i = 0; i < CODES.length; i++) {
-            final String code = CODES[i];
-            final String name = NAMES[i];
+        for (PaymentChannelCatalog.Channel ch : channels) {
+            final String code = ch.code;
+            final String name = ch.name;
             boolean isPrimary = code.equalsIgnoreCase(primary);
 
             LinearLayout card = new LinearLayout(this);
@@ -89,7 +68,7 @@ public class PaymentMethodsActivity extends AppCompatActivity {
             icon.setLayoutParams(new LinearLayout.LayoutParams(dp(64), dp(26)));
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             icon.setAdjustViewBounds(true);
-            icon.setImageResource(ICONS[i]);
+            icon.setImageResource(ch.iconRes);
 
             LinearLayout info = new LinearLayout(this);
             info.setOrientation(LinearLayout.VERTICAL);
@@ -104,7 +83,7 @@ public class PaymentMethodsActivity extends AppCompatActivity {
             tvName.setTypeface(tvName.getTypeface(), android.graphics.Typeface.BOLD);
 
             TextView tvDesc = new TextView(this);
-            tvDesc.setText(DESCS[i]);
+            tvDesc.setText(ch.description);
             tvDesc.setTextColor(ContextCompat.getColor(this, R.color.gray_muted));
             tvDesc.setTextSize(11.5f);
 

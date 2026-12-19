@@ -275,120 +275,12 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <!-- QRIS Option Row -->
                     <LinearLayout
-                        android:id="@+id/rowPayQris"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_pill_input_selector"
-                        android:backgroundTint="@color/emerald_soft"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="10dp">
-
-                        <ImageView
-                            android:id="@+id/imgPayQrisLogo"
-                            android:layout_width="48dp"
-                            android:layout_height="24dp"
-                            android:adjustViewBounds="true"
-                            android:contentDescription="QRIS"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_pay_qris" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvPayQrisTitle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="QRIS Instant"
-                                android:textColor="@color/charcoal_text"
-                                android:textSize="13.5sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Bebas biaya admin • Verifikasi otomatis"
-                                android:textColor="@color/gray_muted"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <RadioButton
-                            android:id="@+id/rbPayQris"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:buttonTint="@color/emerald_primary"
-                            android:checked="true"
-                            android:clickable="false"
-                            android:focusable="false" />
-                    </LinearLayout>
-
-                    <!-- Saldo WarungKa Option Row -->
-                    <LinearLayout
-                        android:id="@+id/rowPayWallet"
+                        android:id="@+id/layoutCheckoutPaymentGroups"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_pill_input_selector"
-                        android:backgroundTint="#F6F7F9"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="10dp">
-
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="24dp"
-                            android:adjustViewBounds="true"
-                            android:contentDescription="Saldo WarungKa"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_wallet"
-                            app:tint="@color/emerald_primary" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-medium"
-                                android:text="Saldo WarungKa"
-                                android:textColor="@color/charcoal_text"
-                                android:textSize="13.5sp" />
-
-                            <TextView
-                                android:id="@+id/tvPayWalletBalanceSub"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Tersedia: Rp 0"
-                                android:textColor="@color/emerald_primary"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <RadioButton
-                            android:id="@+id/rbPayWallet"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:buttonTint="@color/emerald_primary"
-                            android:clickable="false"
-                            android:focusable="false" />
-                    </LinearLayout>
+                        android:orientation="vertical" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

@@ -1777,6 +1777,14 @@ public final class SupabaseDataClient {
     public static void createPaymentOrder(String jwt, String shopId, String fulfillmentType,
                                           JsonArray itemsArray, long shippingIdr, long discountIdr,
                                           String deliveryAddress, String providerName, SimpleCallback callback) {
+        createPaymentOrder(jwt, shopId, fulfillmentType, itemsArray, shippingIdr, discountIdr,
+                deliveryAddress, providerName, null, callback);
+    }
+
+    public static void createPaymentOrder(String jwt, String shopId, String fulfillmentType,
+                                          JsonArray itemsArray, long shippingIdr, long discountIdr,
+                                          String deliveryAddress, String providerName,
+                                          String paymentMethodLabel, SimpleCallback callback) {
         if (TextUtils.isEmpty(jwt)) {
             MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk checkout."));
             return;
@@ -1790,7 +1798,10 @@ public final class SupabaseDataClient {
                 payload.addProperty("shipping_idr", Math.max(0L, shippingIdr));
                 payload.addProperty("discount_idr", Math.max(0L, discountIdr));
                 payload.addProperty("delivery_address", deliveryAddress != null ? deliveryAddress : "");
-                payload.addProperty("provider_name", !TextUtils.isEmpty(providerName) ? providerName : "qris");
+                payload.addProperty("provider_name", !TextUtils.isEmpty(providerName) ? providerName : "qris_hmac");
+                if (!TextUtils.isEmpty(paymentMethodLabel)) {
+                    payload.addProperty("payment_method", paymentMethodLabel);
+                }
 
                 Request req = new Request.Builder()
                         .url(vercelBaseNormalized() + "/api/payments/create")

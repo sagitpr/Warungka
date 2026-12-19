@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.warungka.app.databinding.ActivityCheckoutBinding;
 import com.warungka.app.domain.OrderStateMachine;
+import com.warungka.app.domain.PaymentChannelCatalog;
 import com.warungka.app.domain.PricingCalculator;
 import com.warungka.app.domain.ShippingCalculator;
 import com.warungka.app.model.CartItem;
@@ -42,6 +43,7 @@ public class CheckoutActivity extends AppCompatActivity {
     private double computedCourierFee = 12000;
     private int requestedCoins = 0;
     private PricingCalculator.CheckoutBreakdown breakdown;
+    private PaymentChannelCatalog.Channel selectedChannel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,19 +78,123 @@ public class CheckoutActivity extends AppCompatActivity {
         binding.btnManagePaymentChannels.setOnClickListener(v ->
                 startActivity(new Intent(this, com.warungka.app.ui.main.PaymentMethodsActivity.class)));
 
-        binding.rowPayQris.setOnClickListener(v -> selectPaymentMethod(false));
-        binding.rowPayWallet.setOnClickListener(v -> selectPaymentMethod(true));
-        selectPaymentMethod(false);
+        String primaryCode = sessionManager.getPrimaryPaymentMethod();
+        List<PaymentChannelCatalog.Channel> allChannels = PaymentChannelCatalog.getAllChannels(true);
+        selectedChannel = allChannels.get(1); // Default QRIS
+        for (PaymentChannelCatalog.Channel ch : allChannels) {
+            if (ch.code.equalsIgnoreCase(primaryCode)) {
+                selectedChannel = ch;
+                break;
+            }
+        }
+        renderPaymentMethods();
     }
 
-    private void selectPaymentMethod(boolean useWallet) {
-        binding.rbPayQris.setChecked(!useWallet);
-        binding.rbPayWallet.setChecked(useWallet);
-        binding.rowPayQris.setBackgroundTintList(androidx.core.content.ContextCompat.getColorStateList(
-                this, !useWallet ? com.warungka.app.R.color.emerald_soft : com.warungka.app.R.color.surface_white));
-        binding.rowPayWallet.setBackgroundTintList(androidx.core.content.ContextCompat.getColorStateList(
-                this, useWallet ? com.warungka.app.R.color.emerald_soft : com.warungka.app.R.color.surface_white));
-        updateRemainingBalancePreview();
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
+    private void renderPaymentMethods() {
+        if (binding == null) return;
+        binding.layoutCheckoutPaymentGroups.removeAllViews();
+
+        List<PaymentChannelCatalog.Channel> channels = PaymentChannelCatalog.getAllChannels(true);
+        double walletBal = repository.getWalletBalance();
+        double grandTotal = breakdown != null ? breakdown.grandTotal : 0.0;
+        String currentGroup = "";
+
+        for (PaymentChannelCatalog.Channel ch : channels) {
+            if (!ch.group.equals(currentGroup)) {
+                currentGroup = ch.group;
+                android.widget.TextView tvGroup = new android.widget.TextView(this);
+                tvGroup.setText(currentGroup);
+                tvGroup.setTextSize(11.5f);
+                tvGroup.setTypeface(tvGroup.getTypeface(), android.graphics.Typeface.BOLD);
+                tvGroup.setTextColor(androidx.core.content.ContextCompat.getColor(this, com.warungka.app.R.color.gray_muted));
+                android.widget.LinearLayout.LayoutParams glp = new android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                glp.topMargin = dp(10);
+                glp.bottomMargin = dp(6);
+                tvGroup.setLayoutParams(glp);
+                binding.layoutCheckoutPaymentGroups.addView(tvGroup);
+            }
+
+            boolean isSelected = selectedChannel != null && ch.code.equals(selectedChannel.code);
+            boolean isWallet = "WALLET".equals(ch.code);
+            boolean insufficient = isWallet && walletBal < grandTotal;
+
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setBackgroundResource(com.warungka.app.R.drawable.bg_pill_input_selector);
+            row.setBackgroundTintList(androidx.core.content.ContextCompat.getColorStateList(
+                    this, isSelected ? com.warungka.app.R.color.emerald_soft : com.warungka.app.R.color.surface_white));
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+            android.widget.LinearLayout.LayoutParams rlp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(6);
+            row.setLayoutParams(rlp);
+
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(48), dp(24)));
+            icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            icon.setAdjustViewBounds(true);
+            icon.setImageResource(ch.iconRes);
+            if (isWallet) {
+                androidx.core.widget.ImageViewCompat.setImageTintList(icon,
+                        androidx.core.content.ContextCompat.getColorStateList(this, com.warungka.app.R.color.emerald_primary));
+            } else {
+                icon.clearColorFilter();
+                androidx.core.widget.ImageViewCompat.setImageTintList(icon, null);
+            }
+
+            android.widget.LinearLayout info = new android.widget.LinearLayout(this);
+            info.setOrientation(android.widget.LinearLayout.VERTICAL);
+            android.widget.LinearLayout.LayoutParams ilp = new android.widget.LinearLayout.LayoutParams(
+                    0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            ilp.setMarginStart(dp(12));
+            info.setLayoutParams(ilp);
+
+            android.widget.TextView tvTitle = new android.widget.TextView(this);
+            tvTitle.setText(ch.name);
+            tvTitle.setTextSize(13.5f);
+            tvTitle.setTypeface(tvTitle.getTypeface(), android.graphics.Typeface.BOLD);
+            tvTitle.setTextColor(androidx.core.content.ContextCompat.getColor(this, com.warungka.app.R.color.charcoal_text));
+
+            android.widget.TextView tvSub = new android.widget.TextView(this);
+            if (isWallet) {
+                tvSub.setText(insufficient
+                        ? "Saldo tidak mencukupi (" + CurrencyFormatter.formatRupiah(walletBal) + ")"
+                        : "Tersedia: " + CurrencyFormatter.formatRupiah(walletBal));
+                tvSub.setTextColor(insufficient ? 0xFFD32F2F
+                        : androidx.core.content.ContextCompat.getColor(this, com.warungka.app.R.color.emerald_primary));
+            } else {
+                tvSub.setText(ch.description);
+                tvSub.setTextColor(androidx.core.content.ContextCompat.getColor(this, com.warungka.app.R.color.gray_muted));
+            }
+            tvSub.setTextSize(11f);
+
+            info.addView(tvTitle);
+            info.addView(tvSub);
+
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setButtonTintList(androidx.core.content.ContextCompat.getColorStateList(this, com.warungka.app.R.color.emerald_primary));
+            rb.setChecked(isSelected);
+            rb.setClickable(false);
+            rb.setFocusable(false);
+
+            row.addView(icon);
+            row.addView(info);
+            row.addView(rb);
+
+            row.setOnClickListener(v -> {
+                selectedChannel = ch;
+                renderPaymentMethods();
+                updateRemainingBalancePreview();
+            });
+
+            binding.layoutCheckoutPaymentGroups.addView(row);
+        }
     }
 
     @Override
@@ -107,14 +213,13 @@ public class CheckoutActivity extends AppCompatActivity {
             binding.tvCheckoutAddress.setText("Ketuk Ubah untuk menambahkan alamat");
         }
 
-        binding.tvPayWalletBalanceSub.setText("Tersedia: " + CurrencyFormatter.formatRupiah(repository.getWalletBalance()));
         binding.tvCoinSwitchLabel.setText("Tukarkan Koin Kriya (Tersedia: " + repository.getKoinKriya() + ")");
         String jwt = sessionManager.getSupabaseAccessToken();
         String uid = sessionManager.getSupabaseUserId();
         if (jwt != null && !jwt.isEmpty() && uid != null && !uid.isEmpty()) {
             com.warungka.app.data.network.SupabaseDataClient.fetchUserWalletFromSupabase(jwt, uid, repository, (ok, msg) -> {
                 if (!isFinishing() && !isDestroyed() && ok) {
-                    binding.tvPayWalletBalanceSub.setText("Tersedia: " + CurrencyFormatter.formatRupiah(repository.getWalletBalance()));
+                    renderPaymentMethods();
                     updateRemainingBalancePreview();
                 }
             });
@@ -205,12 +310,13 @@ public class CheckoutActivity extends AppCompatActivity {
         binding.tvShippingCost.setText(CurrencyFormatter.formatRupiah(breakdown.shippingCost));
         binding.tvDiscount.setText("-" + CurrencyFormatter.formatRupiah(breakdown.totalDiscount));
         binding.tvGrandTotal.setText(CurrencyFormatter.formatRupiah(breakdown.grandTotal));
+        renderPaymentMethods();
         updateRemainingBalancePreview();
     }
 
     private void updateRemainingBalancePreview() {
         if (binding == null || breakdown == null) return;
-        if (binding.rbPayWallet.isChecked()) {
+        if (selectedChannel != null && "WALLET".equals(selectedChannel.code)) {
             binding.layoutRemainingBalance.setVisibility(android.view.View.VISIBLE);
             double remaining = repository.getWalletBalance() - breakdown.grandTotal;
             if (remaining >= 0) {
@@ -236,17 +342,21 @@ public class CheckoutActivity extends AppCompatActivity {
             return;
         }
 
-        if (binding.rbPayWallet.isChecked()) {
+        String code = selectedChannel != null ? selectedChannel.code : "QRIS";
+        String methodName = selectedChannel != null ? selectedChannel.name : "QRIS Instant";
+
+        if ("WALLET".equals(code)) {
             if (repository.getWalletBalance() < breakdown.grandTotal) {
-                Toast.makeText(this, "Saldo WarungKa tidak mencukupi", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Saldo WarungKa tidak mencukupi untuk total "
+                        + CurrencyFormatter.formatRupiah(breakdown.grandTotal), Toast.LENGTH_LONG).show();
                 return;
             }
             if (sessionManager.hasSaldoPin()) {
                 promptPinBeforeWalletOrder();
             } else {
-                completeOrder("Saldo WarungKa", OrderStateMachine.STATUS_PACKED);
+                completeOrder("Saldo WarungKa", "wallet", OrderStateMachine.STATUS_PACKED);
             }
-        } else {
+        } else if ("QRIS".equals(code)) {
             new AlertDialog.Builder(this)
                     .setTitle("Pembayaran QRIS")
                     .setMessage("Total: " + CurrencyFormatter.formatRupiah(breakdown.grandTotal)
@@ -254,11 +364,23 @@ public class CheckoutActivity extends AppCompatActivity {
                     .setPositiveButton("Bayar QRIS Sekarang", (d, w) -> {
                         QrisBottomSheet bottomSheet = QrisBottomSheet.newInstance(breakdown.grandTotal);
                         bottomSheet.setOnPaymentConfirmedListener(() ->
-                                completeOrder("QRIS", OrderStateMachine.STATUS_PACKED));
+                                completeOrder("QRIS Instant", "qris_hmac", OrderStateMachine.STATUS_PACKED));
                         bottomSheet.show(getSupportFragmentManager(), "QrisBottomSheet");
                     })
                     .setNegativeButton("Bayar Nanti", (d, w) ->
-                            completeOrder("QRIS", OrderStateMachine.STATUS_UNPAID))
+                            completeOrder("QRIS Instant", "qris_hmac", OrderStateMachine.STATUS_UNPAID))
+                    .show();
+        } else {
+            String payCode = "8808" + String.valueOf(System.currentTimeMillis()).substring(5);
+            new AlertDialog.Builder(this)
+                    .setTitle("Pembayaran " + methodName)
+                    .setMessage("Kode / Virtual Account:\n" + payCode
+                            + "\n\nTotal Tagihan: " + CurrencyFormatter.formatRupiah(breakdown.grandTotal)
+                            + "\n\nLanjutkan konfirmasi pembayaran atau simpan ke Belum Bayar?")
+                    .setPositiveButton("Konfirmasi Sudah Bayar", (d, w) ->
+                            completeOrder(methodName, "qris_hmac", OrderStateMachine.STATUS_PACKED))
+                    .setNegativeButton("Bayar Nanti", (d, w) ->
+                            completeOrder(methodName, "qris_hmac", OrderStateMachine.STATUS_UNPAID))
                     .show();
         }
     }
@@ -281,13 +403,13 @@ public class CheckoutActivity extends AppCompatActivity {
                         Toast.makeText(this, "PIN Saldo salah!", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    completeOrder("Saldo WarungKa", OrderStateMachine.STATUS_PACKED);
+                    completeOrder("Saldo WarungKa", "wallet", OrderStateMachine.STATUS_PACKED);
                 })
                 .setNegativeButton("Batal", null)
                 .show();
     }
 
-    private void completeOrder(String paymentMethod, String initialStatus) {
+    private void completeOrder(String paymentMethod, String providerName, String initialStatus) {
         String delivery = binding.rbSelfPickup.isChecked() ? "Ambil di Toko" : "Kurir Instan";
         String fulfillmentType = binding.rbSelfPickup.isChecked() ? "PICKUP" : "DELIVERY";
         String addressText = binding.tvCheckoutAddress.getText().toString();
@@ -316,7 +438,6 @@ public class CheckoutActivity extends AppCompatActivity {
         final java.util.concurrent.atomic.AtomicInteger completedCount = new java.util.concurrent.atomic.AtomicInteger(0);
         final java.util.concurrent.atomic.AtomicBoolean hasError = new java.util.concurrent.atomic.AtomicBoolean(false);
         final java.util.List<Order> createdOrders = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-        final String providerName = "QRIS".equalsIgnoreCase(paymentMethod) ? "qris" : "wallet";
         final boolean isPaidNow = OrderStateMachine.STATUS_PACKED.equals(initialStatus);
         final double balanceBeforeCheckout = repository.getWalletBalance();
 
@@ -360,13 +481,18 @@ public class CheckoutActivity extends AppCompatActivity {
                     (long) storeDiscount,
                     addressText,
                     providerName,
+                    paymentMethod,
                     (ok, rawOrMsg) -> {
                         if (isFinishing() || isDestroyed()) return;
                         if (!ok) {
                             if (hasError.compareAndSet(false, true)) {
                                 binding.btnOpenQris.setEnabled(true);
                                 binding.btnOpenQris.setText("Buat Pesanan");
-                                Toast.makeText(this, rawOrMsg, Toast.LENGTH_LONG).show();
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Pembayaran Gagal")
+                                        .setMessage(rawOrMsg)
+                                        .setPositiveButton("OK", null)
+                                        .show();
                             }
                             return;
                         }
