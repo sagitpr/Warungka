@@ -276,8 +276,12 @@ public class UploadVideoActivity extends AppCompatActivity {
                     public void onSuccess(String videoId) {
                         if (isFinishing() || binding == null) return;
                         binding.progressUploadVideo.setProgress(100);
-                        repository.saveSellerVideoFull(shopId, title, caption, videoUrl, thumbUrl,
-                                status, null, allowComments);
+                        if (videoId != null && !videoId.trim().isEmpty()) {
+                            repository.upsertRemoteVideo(videoId, shopId, title, caption, videoUrl, thumbUrl, status, 0L);
+                        } else {
+                            repository.saveSellerVideoFull(shopId, title, caption, videoUrl, thumbUrl,
+                                    status, null, allowComments);
+                        }
                         binding.tvUploadProgressLabel.setText("Selesai! Tersimpan di Supabase seller_videos ✓");
                         Toast.makeText(UploadVideoActivity.this,
                                 "PUBLISHED".equals(status)

@@ -512,11 +512,47 @@ public final class SupabaseDataClient {
         });
     }
 
+    private static volatile long lastCatalogSyncAtMs = 0L;
+
     public static void syncPublicCatalog(WarungKaRepository repo, String jwtOrNull, SimpleCallback callback) {
+        long now = System.currentTimeMillis();
+        if (now - lastCatalogSyncAtMs < 15_000L) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Cached"));
+            return;
+        }
+        lastCatalogSyncAtMs = now;
+
         EXECUTOR.execute(() -> {
+            try {
+                // Prefer Vercel Edge CDN cached endpoint (/api/catalog/public) to offload Supabase
+                Request cdnReq = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/catalog/public")
+                        .get()
+                        .build();
+
+                try (Response cdnRes = HTTP.newCall(cdnReq).execute()) {
+                    if (cdnRes.isSuccessful() && cdnRes.body() != null) {
+                        JsonObject root = JsonParser.parseString(cdnRes.body().string()).getAsJsonObject();
+                        JsonArray shopsArr = root.has("shops") && root.get("shops").isJsonArray()
+                                ? root.getAsJsonArray("shops") : new JsonArray();
+                        JsonArray prodsArr = root.has("products") && root.get("products").isJsonArray()
+                                ? root.getAsJsonArray("products") : new JsonArray();
+                        JsonArray vidsArr = root.has("videos") && root.get("videos").isJsonArray()
+                                ? root.getAsJsonArray("videos") : new JsonArray();
+                        applyCatalogArrays(repo, shopsArr, prodsArr, vidsArr);
+                        if (callback != null) MAIN.post(() -> callback.onComplete(true, "CDN Synced"));
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Fall back to direct Supabase PostgREST if CDN route is not yet deployed
+            }
+
             String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
             try {
-                Map<String, String> shopNames = new HashMap<>();
+                JsonArray shopsArr = new JsonArray();
+                JsonArray prodsArr = new JsonArray();
+                JsonArray vidsArr = new JsonArray();
 
                 Request shopsReq = new Request.Builder()
                         .url(supabaseBase() + "/rest/v1/shops?is_open=eq.true&select=*")
@@ -526,19 +562,7 @@ public final class SupabaseDataClient {
                         .build();
                 try (Response r = HTTP.newCall(shopsReq).execute()) {
                     if (r.isSuccessful() && r.body() != null) {
-                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
-                        for (JsonElement el : arr) {
-                            if (!el.isJsonObject()) continue;
-                            Store s = mapShopJson(el.getAsJsonObject());
-                            shopNames.put(s.getId(), s.getName());
-                            repo.upsertRemoteStore(
-                                    s.getId(), s.getName(), s.getCategory(), s.getDescription(),
-                                    s.getAddress(), s.getLatitude(), s.getLongitude(),
-                                    s.getDeliveryRadiusKm(), s.getOpenHours(), s.isOpen(),
-                                    s.getRating(), s.getFollowers(),
-                                    s.getAvatarUri(), s.getBannerUri()
-                            );
-                        }
+                        shopsArr = JsonParser.parseString(r.body().string()).getAsJsonArray();
                     }
                 }
 
@@ -550,27 +574,7 @@ public final class SupabaseDataClient {
                         .build();
                 try (Response r = HTTP.newCall(prodReq).execute()) {
                     if (r.isSuccessful() && r.body() != null) {
-                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
-                        for (JsonElement el : arr) {
-                            if (!el.isJsonObject()) continue;
-                            JsonObject p = el.getAsJsonObject();
-                            String shopId = getStr(p, "shop_id", "");
-                            repo.upsertRemoteProduct(
-                                    getStr(p, "id", ""),
-                                    shopId,
-                                    shopNames.getOrDefault(shopId, "Mitra WarungKa"),
-                                    getStr(p, "title", ""),
-                                    getStr(p, "sku", ""),
-                                    getStr(p, "description", ""),
-                                    getDouble(p, "price_idr", 0),
-                                    getInt(p, "stock", 0),
-                                    getInt(p, "low_stock_threshold", 5),
-                                    getBool(p, "is_consignment", false),
-                                    getDouble(p, "consignment_fee_pct", 0),
-                                    getStr(p, "image_path", ""),
-                                    "ACTIVE".equalsIgnoreCase(getStr(p, "status", "ACTIVE"))
-                            );
-                        }
+                        prodsArr = JsonParser.parseString(r.body().string()).getAsJsonArray();
                     }
                 }
 
@@ -582,29 +586,67 @@ public final class SupabaseDataClient {
                         .build();
                 try (Response r = HTTP.newCall(vidReq).execute()) {
                     if (r.isSuccessful() && r.body() != null) {
-                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
-                        for (JsonElement el : arr) {
-                            if (!el.isJsonObject()) continue;
-                            JsonObject v = el.getAsJsonObject();
-                            repo.upsertRemoteVideo(
-                                    getStr(v, "id", ""),
-                                    getStr(v, "shop_id", ""),
-                                    getStr(v, "title", "Video Karya"),
-                                    getStr(v, "caption", ""),
-                                    getStr(v, "video_path", ""),
-                                    getStr(v, "thumbnail_path", ""),
-                                    getStr(v, "status", "PUBLISHED"),
-                                    getLong(v, "views_count", 0)
-                            );
-                        }
+                        vidsArr = JsonParser.parseString(r.body().string()).getAsJsonArray();
                     }
                 }
 
+                applyCatalogArrays(repo, shopsArr, prodsArr, vidsArr);
                 if (callback != null) MAIN.post(() -> callback.onComplete(true, "Synced"));
             } catch (Exception e) {
                 if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
             }
         });
+    }
+
+    private static void applyCatalogArrays(WarungKaRepository repo, JsonArray shopsArr,
+                                           JsonArray prodsArr, JsonArray vidsArr) {
+        Map<String, String> shopNames = new HashMap<>();
+        for (JsonElement el : shopsArr) {
+            if (!el.isJsonObject()) continue;
+            Store s = mapShopJson(el.getAsJsonObject());
+            shopNames.put(s.getId(), s.getName());
+            repo.upsertRemoteStore(
+                    s.getId(), s.getName(), s.getCategory(), s.getDescription(),
+                    s.getAddress(), s.getLatitude(), s.getLongitude(),
+                    s.getDeliveryRadiusKm(), s.getOpenHours(), s.isOpen(),
+                    s.getRating(), s.getFollowers(),
+                    s.getAvatarUri(), s.getBannerUri()
+            );
+        }
+        for (JsonElement el : prodsArr) {
+            if (!el.isJsonObject()) continue;
+            JsonObject p = el.getAsJsonObject();
+            String shopId = getStr(p, "shop_id", "");
+            repo.upsertRemoteProduct(
+                    getStr(p, "id", ""),
+                    shopId,
+                    shopNames.getOrDefault(shopId, "Mitra WarungKa"),
+                    getStr(p, "title", ""),
+                    getStr(p, "sku", ""),
+                    getStr(p, "description", ""),
+                    getDouble(p, "price_idr", 0),
+                    getInt(p, "stock", 0),
+                    getInt(p, "low_stock_threshold", 5),
+                    getBool(p, "is_consignment", false),
+                    getDouble(p, "consignment_fee_pct", 0),
+                    getStr(p, "image_path", ""),
+                    "ACTIVE".equalsIgnoreCase(getStr(p, "status", "ACTIVE"))
+            );
+        }
+        for (JsonElement el : vidsArr) {
+            if (!el.isJsonObject()) continue;
+            JsonObject v = el.getAsJsonObject();
+            repo.upsertRemoteVideo(
+                    getStr(v, "id", ""),
+                    getStr(v, "shop_id", ""),
+                    getStr(v, "title", "Video Karya"),
+                    getStr(v, "caption", ""),
+                    getStr(v, "video_path", ""),
+                    getStr(v, "thumbnail_path", ""),
+                    getStr(v, "status", "PUBLISHED"),
+                    getLong(v, "views_count", 0)
+            );
+        }
     }
 
     public static void uploadFileViaVercelSignedUrl(Context context, String shopId, String bucket,

@@ -127,7 +127,15 @@ public class SellerVideoFragment extends Fragment {
 
     public void refreshVideos() {
         if (binding == null || !isAdded() || shopId == null) return;
-        List<SellerVideo> videos = repository.getSellerVideosByShop(shopId, false);
+        List<SellerVideo> raw = repository.getSellerVideosByShop(shopId, false);
+        java.util.Map<String, SellerVideo> uniqueMap = new java.util.LinkedHashMap<>();
+        for (SellerVideo sv : raw) {
+            if (sv == null || TextUtils.isEmpty(sv.id)) continue;
+            if (!uniqueMap.containsKey(sv.id)) {
+                uniqueMap.put(sv.id, sv);
+            }
+        }
+        List<SellerVideo> videos = new ArrayList<>(uniqueMap.values());
         long totalViews = 0;
         for (SellerVideo sv : videos) {
             totalViews += sv.viewsCount;
@@ -148,7 +156,14 @@ public class SellerVideoFragment extends Fragment {
 
     private void refreshOptionalTikTokReels() {
         binding.layoutTikTokImportedList.removeAllViews();
-        List<VideoReel> reels = repository.getPublishedReels();
+        List<VideoReel> rawReels = repository.getPublishedReels();
+        java.util.Map<String, VideoReel> uniqueReels = new java.util.LinkedHashMap<>();
+        for (VideoReel r : rawReels) {
+            if (r != null && !TextUtils.isEmpty(r.getId()) && !uniqueReels.containsKey(r.getId())) {
+                uniqueReels.put(r.getId(), r);
+            }
+        }
+        List<VideoReel> reels = new ArrayList<>(uniqueReels.values());
         if (reels.isEmpty()) {
             binding.layoutTikTokImportedSection.setVisibility(View.GONE);
             return;
@@ -426,7 +441,14 @@ public class SellerVideoFragment extends Fragment {
 
         void setItems(List<SellerVideo> list) {
             items.clear();
-            if (list != null) items.addAll(list);
+            if (list != null) {
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (SellerVideo sv : list) {
+                    if (sv != null && !TextUtils.isEmpty(sv.id) && seen.add(sv.id)) {
+                        items.add(sv);
+                    }
+                }
+            }
             notifyDataSetChanged();
         }
 

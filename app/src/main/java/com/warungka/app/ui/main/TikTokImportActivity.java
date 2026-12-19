@@ -46,6 +46,7 @@ public class TikTokImportActivity extends AppCompatActivity {
     private final Set<String> selectedIds = new LinkedHashSet<>();
     private VideoAdapter adapter;
     private Product linkedProduct;
+    private boolean isSubmitting = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,7 +92,14 @@ public class TikTokImportActivity extends AppCompatActivity {
             public void onLoaded(List<TikTokApiService.TikTokVideo> loaded) {
                 binding.progressImport.setVisibility(View.GONE);
                 videos.clear();
-                if (loaded != null) videos.addAll(loaded);
+                if (loaded != null) {
+                    Set<String> seen = new LinkedHashSet<>();
+                    for (TikTokApiService.TikTokVideo v : loaded) {
+                        if (v != null && !TextUtils.isEmpty(v.id) && seen.add(v.id)) {
+                            videos.add(v);
+                        }
+                    }
+                }
                 adapter.notifyDataSetChanged();
                 if (videos.isEmpty()) {
                     binding.tvImportEmpty.setVisibility(View.VISIBLE);
@@ -131,18 +139,23 @@ public class TikTokImportActivity extends AppCompatActivity {
     }
 
     private void saveSelectedReels() {
+        if (isSubmitting) return;
         if (selectedIds.isEmpty()) {
             Toast.makeText(this, "Centang minimal satu video", Toast.LENGTH_SHORT).show();
             return;
         }
+        isSubmitting = true;
+        binding.btnSaveReels.setEnabled(false);
 
         String creator = sessionManager.getTikTokDisplayName();
         String creatorAvatar = sessionManager.getTikTokAvatarUrl();
         String productId = linkedProduct != null ? linkedProduct.getId() : null;
         int saved = 0;
+        Set<String> savedNow = new LinkedHashSet<>();
 
         for (TikTokApiService.TikTokVideo video : videos) {
-            if (!selectedIds.contains(video.id)) continue;
+            if (video == null || TextUtils.isEmpty(video.id)) continue;
+            if (!selectedIds.contains(video.id) || !savedNow.add(video.id)) continue;
             repository.savePublishedReel(
                     video.id,
                     video.title,
