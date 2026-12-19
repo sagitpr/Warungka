@@ -829,6 +829,11 @@ public final class SupabaseDataClient {
     }
 
     public static void likeVideo(String userId, String videoId, String jwt, SimpleCallback callback) {
+        String uuid = normalizeUuidOrNull(videoId);
+        if (uuid == null) {
+            MAIN.post(() -> callback.onComplete(false, "Video lokal belum tersinkron ke server."));
+            return;
+        }
         EXECUTOR.execute(() -> {
             if (TextUtils.isEmpty(userId) || TextUtils.isEmpty(jwt)) {
                 MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun untuk menyukai video"));
@@ -836,7 +841,7 @@ public final class SupabaseDataClient {
             }
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("video_id", videoId);
+                payload.addProperty("video_id", uuid);
                 payload.addProperty("user_id", userId);
 
                 Request req = new Request.Builder()
@@ -953,6 +958,33 @@ public final class SupabaseDataClient {
         }
         EXECUTOR.execute(() -> {
             try {
+                // Pre-check FK target (public.seller_videos.id) before inserting into video_comments
+                Request checkReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/seller_videos?id=eq." + Uri.encode(uuid) + "&select=id&limit=1")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response checkRes = HTTP.newCall(checkReq).execute()) {
+                    String checkRaw = checkRes.body() != null ? checkRes.body().string() : "[]";
+                    if (checkRes.isSuccessful()) {
+                        JsonArray checkArr = JsonParser.parseString(checkRaw).getAsJsonArray();
+                        if (checkArr.size() == 0) {
+                            if (BuildConfig.DEBUG) {
+                                com.warungka.app.utils.AppLogger.w("VideoComments",
+                                        "FK pre-check failed: video_id=" + uuid + " not found in seller_videos (video_comments_video_id_fkey)");
+                            }
+                            String msg = "Video belum terdaftar di server sehingga komentar tidak dapat disimpan ke Supabase.";
+                            if (BuildConfig.DEBUG) {
+                                msg += "\n[DEBUG] video_id=" + uuid + " • FK: video_comments_video_id_fkey";
+                            }
+                            final String finalMsg = msg;
+                            MAIN.post(() -> callback.onComplete(false, finalMsg));
+                            return;
+                        }
+                    }
+                }
+
                 JsonObject payload = new JsonObject();
                 payload.addProperty("video_id", uuid);
                 payload.addProperty("user_id", userId);
@@ -969,7 +1001,22 @@ public final class SupabaseDataClient {
                 try (Response res = HTTP.newCall(req).execute()) {
                     if (!res.isSuccessful()) {
                         String raw = res.body() != null ? res.body().string() : "";
-                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal mengirim komentar (" + res.code() + ")")));
+                        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+                        if (BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.e("VideoComments",
+                                    "POST video_comments failed (" + res.code() + ") video_id=" + uuid + " body=" + raw, null);
+                        }
+                        String msg;
+                        if (lower.contains("foreign key") || lower.contains("23503") || lower.contains("video_comments_video_id_fkey")) {
+                            msg = "Video belum terdaftar di tabel seller_videos, komentar tidak dapat disimpan.";
+                            if (BuildConfig.DEBUG) {
+                                msg += "\n[DEBUG] video_id=" + uuid + " • FK: video_comments_video_id_fkey";
+                            }
+                        } else {
+                            msg = extractErrorMessage(raw, "Gagal mengirim komentar (" + res.code() + ")");
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onComplete(false, finalMsg));
                         return;
                     }
                     MAIN.post(() -> callback.onComplete(true, "Komentar terkirim"));
