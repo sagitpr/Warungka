@@ -534,7 +534,17 @@ public class CheckoutActivity extends AppCompatActivity {
                             if (hasError.compareAndSet(false, true)) {
                                 binding.btnOpenQris.setEnabled(true);
                                 binding.btnOpenQris.setText("Buat Pesanan");
-                                Toast.makeText(this, "Debit Saldo WarungKa tidak terkonfirmasi server. Pesanan dibatalkan.", Toast.LENGTH_LONG).show();
+                                String snippet = rawOrMsg != null && rawOrMsg.length() > 180
+                                        ? rawOrMsg.substring(0, 180) + "..." : rawOrMsg;
+                                String detail = "Debit Saldo WarungKa tidak terkonfirmasi oleh server. Pesanan dibatalkan agar saldo dan stok tetap aman."
+                                        + (com.warungka.app.BuildConfig.DEBUG
+                                        ? "\n\n[DEBUG] rpc=checkout_order_with_wallet_atomic\nresponseBody=" + snippet
+                                        : "");
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Debit Saldo Belum Terkonfirmasi")
+                                        .setMessage(detail)
+                                        .setPositiveButton("OK", null)
+                                        .show();
                             }
                             return;
                         }

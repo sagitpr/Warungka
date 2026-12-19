@@ -2875,6 +2875,42 @@ public class WarungKaRepository {
                 new Object[]{voucherId});
     }
 
+    public void pruneCatalogToRemoteIds(java.util.Set<String> validStoreIds, java.util.Set<String> validProductIds) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (validProductIds != null) {
+                if (validProductIds.isEmpty()) {
+                    db.delete("products", null, null);
+                } else {
+                    StringBuilder placeholders = new StringBuilder();
+                    String[] args = new String[validProductIds.size()];
+                    int i = 0;
+                    for (String id : validProductIds) {
+                        if (i > 0) placeholders.append(",");
+                        placeholders.append("?");
+                        args[i++] = id;
+                    }
+                    db.delete("products", "id NOT IN (" + placeholders + ")", args);
+                }
+            }
+            if (validStoreIds != null && !validStoreIds.isEmpty()) {
+                StringBuilder placeholders = new StringBuilder();
+                String[] args = new String[validStoreIds.size()];
+                int i = 0;
+                for (String id : validStoreIds) {
+                    if (i > 0) placeholders.append(",");
+                    placeholders.append("?");
+                    args[i++] = id;
+                }
+                db.delete("stores", "id NOT IN (" + placeholders + ")", args);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public void syncRemoteShopWallet(String shopId, double availableIdr, double pendingIdr) {
         if (TextUtils.isEmpty(shopId)) return;
         SQLiteDatabase db = dbHelper.getWritableDatabase();

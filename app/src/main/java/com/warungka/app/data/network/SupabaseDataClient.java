@@ -688,9 +688,12 @@ public final class SupabaseDataClient {
                                            JsonArray vouchersArr) {
         Map<String, String> shopNames = new HashMap<>();
         Map<String, String> shopAvatars = new HashMap<>();
+        java.util.Set<String> validStoreIds = new java.util.HashSet<>();
+        java.util.Set<String> validProductIds = new java.util.HashSet<>();
         for (JsonElement el : shopsArr) {
             if (!el.isJsonObject()) continue;
             Store s = mapShopJson(el.getAsJsonObject());
+            if (!TextUtils.isEmpty(s.getId())) validStoreIds.add(s.getId());
             shopNames.put(s.getId(), s.getName());
             shopAvatars.put(s.getId(), s.getAvatarUri());
             repo.upsertRemoteStore(
@@ -704,9 +707,11 @@ public final class SupabaseDataClient {
         for (JsonElement el : prodsArr) {
             if (!el.isJsonObject()) continue;
             JsonObject p = el.getAsJsonObject();
+            String pid = getStr(p, "id", "");
+            if (!TextUtils.isEmpty(pid)) validProductIds.add(pid);
             String shopId = getStr(p, "shop_id", "");
             repo.upsertRemoteProduct(
-                    getStr(p, "id", ""),
+                    pid,
                     shopId,
                     shopNames.getOrDefault(shopId, "Mitra WarungKa"),
                     getStr(p, "title", ""),
@@ -721,6 +726,7 @@ public final class SupabaseDataClient {
                     "ACTIVE".equalsIgnoreCase(getStr(p, "status", "ACTIVE"))
             );
         }
+        repo.pruneCatalogToRemoteIds(validStoreIds, validProductIds);
         for (JsonElement el : vidsArr) {
             if (!el.isJsonObject()) continue;
             JsonObject v = el.getAsJsonObject();
@@ -1813,8 +1819,18 @@ public final class SupabaseDataClient {
 
                 try (Response res = HTTP.newCall(req).execute()) {
                     String raw = res.body() != null ? res.body().string() : "";
+                    if (BuildConfig.DEBUG) {
+                        com.warungka.app.utils.AppLogger.d("CheckoutAPI",
+                                "POST /api/payments/create provider=" + providerName
+                                        + " httpCode=" + res.code() + " body=" + raw);
+                    }
                     if (!res.isSuccessful()) {
-                        MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal membuat pembayaran (" + res.code() + ")")));
+                        String msg = extractErrorMessage(raw, "Gagal membuat pembayaran (" + res.code() + ")");
+                        if (BuildConfig.DEBUG) {
+                            msg = msg + "\n[DEBUG] httpCode=" + res.code() + " rpc=checkout_order_with_wallet_atomic";
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onComplete(false, finalMsg));
                         return;
                     }
                     MAIN.post(() -> callback.onComplete(true, raw));
