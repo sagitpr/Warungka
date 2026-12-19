@@ -111,6 +111,19 @@ public class ProfileFragment extends Fragment {
         updateBadge(binding.badgeReturn, cReturn);
 
         syncProfileClaimedVouchers();
+        syncProfileWalletBalance();
+    }
+
+    private void syncProfileWalletBalance() {
+        if (sessionManager == null || repository == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        String userId = sessionManager.getSupabaseUserId();
+        if (android.text.TextUtils.isEmpty(jwt) || android.text.TextUtils.isEmpty(userId)) return;
+        com.warungka.app.data.network.SupabaseDataClient.fetchUserWalletFromSupabase(
+                jwt, userId, repository, (ok, msg) -> {
+                    if (!isAdded() || binding == null || !ok) return;
+                    binding.tvAssetBalance.setText(CurrencyFormatter.formatRupiah(repository.getWalletBalance()));
+                });
     }
 
     private void syncProfileClaimedVouchers() {

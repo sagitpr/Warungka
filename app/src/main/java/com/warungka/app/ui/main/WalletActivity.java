@@ -30,6 +30,8 @@ public class WalletActivity extends AppCompatActivity {
 
     private ActivityWalletBinding binding;
     private WarungKaRepository repository;
+    private com.warungka.app.utils.SessionManager sessionManager;
+    private com.warungka.app.data.network.SupabaseRealtimeClient realtimeClient;
     private TxAdapter adapter;
 
     @Override
@@ -39,6 +41,8 @@ public class WalletActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         repository = WarungKaRepository.getInstance(this);
+        sessionManager = new com.warungka.app.utils.SessionManager(this);
+        realtimeClient = new com.warungka.app.data.network.SupabaseRealtimeClient();
         adapter = new TxAdapter();
         binding.rvWalletTransactions.setLayoutManager(new LinearLayoutManager(this));
         binding.rvWalletTransactions.setAdapter(adapter);
@@ -57,9 +61,58 @@ public class WalletActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (realtimeClient != null && sessionManager != null) {
+            realtimeClient.setListener(new com.warungka.app.data.network.SupabaseRealtimeClient.RealtimeListener() {
+                @Override
+                public void onTableChange(String table, String rawJsonPayload) {
+                    if (("wallets".equals(table) || "wallet_transactions".equals(table))
+                            && !isFinishing() && binding != null) {
+                        syncWalletFromSupabase();
+                    }
+                }
+
+                @Override
+                public void onConnectionStateChanged(boolean connected) {
+                    if (connected) {
+                        realtimeClient.subscribeTable("wallets");
+                        realtimeClient.subscribeTable("wallet_transactions");
+                    }
+                }
+            });
+            realtimeClient.connect(
+                    com.warungka.app.BuildConfig.SUPABASE_URL,
+                    com.warungka.app.BuildConfig.SUPABASE_ANON_KEY,
+                    sessionManager.getSupabaseAccessToken()
+            );
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (realtimeClient != null) realtimeClient.disconnect();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         refreshWallet();
+        syncWalletFromSupabase();
+    }
+
+    private void syncWalletFromSupabase() {
+        if (sessionManager == null || repository == null) return;
+        com.warungka.app.data.network.SupabaseDataClient.fetchUserWalletFromSupabase(
+                sessionManager.getSupabaseAccessToken(),
+                sessionManager.getSupabaseUserId(),
+                repository,
+                (ok, msg) -> {
+                    if (!isFinishing() && !isDestroyed() && binding != null && ok) {
+                        refreshWallet();
+                    }
+                });
     }
 
     private void refreshWallet() {

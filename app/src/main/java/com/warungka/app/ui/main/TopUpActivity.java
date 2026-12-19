@@ -32,6 +32,8 @@ public class TopUpActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private String selectedChannel = "QRIS";
     private double pendingAmount = 0;
+    private String pendingTopUpCode = "";
+    private boolean isConfirmingTopUp = false;
 
     private static final double[] QUICK_AMOUNTS = {20000, 50000, 100000, 250000};
     private static final String[] CODES = {"QRIS", "GOPAY", "OVO", "DANA", "SHOPEEPAY", "BCA_VA", "BRI_VA", "MANDIRI_VA", "BNI_VA"};
@@ -82,6 +84,7 @@ public class TopUpActivity extends AppCompatActivity {
                                 : ("QRIS".equals(selectedChannel)
                                         ? "QRIS-WRK-" + (System.currentTimeMillis() % 100000000L)
                                         : selectedChannel + "-8801" + (System.currentTimeMillis() % 1000000L));
+                        pendingTopUpCode = code;
 
                         binding.cardTopUpInstruction.setVisibility(View.VISIBLE);
                         binding.tvTopUpStatus.setText("Menunggu Pembayaran • " + selectedChannel);
@@ -94,10 +97,41 @@ public class TopUpActivity extends AppCompatActivity {
         });
 
         binding.btnConfirmTopUpPaid.setOnClickListener(v -> {
-            if (pendingAmount < 10000) return;
-            repository.topUpWallet(pendingAmount, "Isi Saldo via " + selectedChannel);
-            Toast.makeText(this, "Saldo " + CurrencyFormatter.formatRupiah(pendingAmount) + " berhasil masuk!", Toast.LENGTH_SHORT).show();
-            finish();
+            if (pendingAmount < 10000 || isConfirmingTopUp) return;
+            String jwt = sessionManager.getSupabaseAccessToken();
+            if (android.text.TextUtils.isEmpty(jwt)) {
+                Toast.makeText(this, "Silakan masuk akun untuk isi saldo.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            isConfirmingTopUp = true;
+            binding.btnConfirmTopUpPaid.setEnabled(false);
+            binding.btnConfirmTopUpPaid.setText("Memproses...");
+
+            com.warungka.app.data.network.SupabaseDataClient.applyWalletEntryViaVercel(
+                    jwt,
+                    "CREDIT",
+                    Math.round(pendingAmount),
+                    "Isi Saldo via " + selectedChannel,
+                    pendingTopUpCode,
+                    "topup-credit-" + pendingTopUpCode,
+                    (ok, balanceOrMsg) -> {
+                        isConfirmingTopUp = false;
+                        if (isFinishing() || isDestroyed()) return;
+                        if (!ok) {
+                            binding.btnConfirmTopUpPaid.setEnabled(true);
+                            binding.btnConfirmTopUpPaid.setText("Saya Sudah Bayar");
+                            Toast.makeText(this, balanceOrMsg, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        try {
+                            double newBal = Double.parseDouble(balanceOrMsg);
+                            repository.setWalletBalanceLocal(newBal);
+                        } catch (NumberFormatException ignored) {
+                            repository.topUpWallet(pendingAmount, "Isi Saldo via " + selectedChannel);
+                        }
+                        Toast.makeText(this, "Saldo " + CurrencyFormatter.formatRupiah(pendingAmount) + " berhasil masuk!", Toast.LENGTH_SHORT).show();
+                        finish();
+                    });
         });
     }
 

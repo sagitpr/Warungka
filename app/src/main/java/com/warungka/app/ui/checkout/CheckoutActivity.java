@@ -92,6 +92,15 @@ public class CheckoutActivity extends AppCompatActivity {
 
         binding.rbPayWallet.setText("Saldo WarungKa (" + CurrencyFormatter.formatRupiah(repository.getWalletBalance()) + ")");
         binding.tvCoinSwitchLabel.setText("Tukarkan Koin Kriya (Tersedia: " + repository.getKoinKriya() + ")");
+        String jwt = sessionManager.getSupabaseAccessToken();
+        String uid = sessionManager.getSupabaseUserId();
+        if (jwt != null && !jwt.isEmpty() && uid != null && !uid.isEmpty()) {
+            com.warungka.app.data.network.SupabaseDataClient.fetchUserWalletFromSupabase(jwt, uid, repository, (ok, msg) -> {
+                if (!isFinishing() && !isDestroyed() && ok) {
+                    binding.rbPayWallet.setText("Saldo WarungKa (" + CurrencyFormatter.formatRupiah(repository.getWalletBalance()) + ")");
+                }
+            });
+        }
 
         cartItems = repository.getSelectedCartItems();
         subtotal = 0;
@@ -330,6 +339,9 @@ public class CheckoutActivity extends AppCompatActivity {
                         String serverStatus = "UNPAID";
                         try {
                             com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(rawOrMsg).getAsJsonObject();
+                            if (root.has("balance_idr") && !root.get("balance_idr").isJsonNull()) {
+                                repository.setWalletBalanceLocal(root.get("balance_idr").getAsDouble());
+                            }
                             if (root.has("order") && root.get("order").isJsonObject()) {
                                 com.google.gson.JsonObject ord = root.getAsJsonObject("order");
                                 serverOrderId = ord.has("id") ? ord.get("id").getAsString() : "";

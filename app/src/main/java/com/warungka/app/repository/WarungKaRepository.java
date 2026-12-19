@@ -1125,6 +1125,32 @@ public class WarungKaRepository {
         db.insertWithOnConflict("product_questions", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
+    public void setWalletBalanceLocal(double balanceIdr) {
+        sessionManager.setWalletBalance(Math.max(0.0, balanceIdr));
+    }
+
+    public void syncRemoteWallet(double balanceIdr, List<WalletTransaction> remoteTxs) {
+        sessionManager.setWalletBalance(Math.max(0.0, balanceIdr));
+        if (remoteTxs == null) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("wallet_transactions", null, null);
+            for (WalletTransaction tx : remoteTxs) {
+                ContentValues cv = new ContentValues();
+                cv.put("id", tx.getId());
+                cv.put("title", tx.getTitle());
+                cv.put("type", tx.getType());
+                cv.put("amount", tx.getAmount());
+                cv.put("timestamp", tx.getTimestamp());
+                db.insertWithOnConflict("wallet_transactions", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public void clearSelectedCartItems() {
         dbHelper.getWritableDatabase().delete("cart_items", "is_selected = 1", null);
     }

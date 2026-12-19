@@ -2875,6 +2875,112 @@ public final class SupabaseDataClient {
         });
     }
 
+    // ==================== BUYER WALLET (ATOMIC LEDGER & REALTIME SYNC) ====================
+
+    public static void applyWalletEntryViaVercel(String jwt, String txType, long amountIdr,
+                                                 String title, String referenceId,
+                                                 String idempotencyKey, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun terlebih dahulu."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("tx_type", txType);
+                payload.addProperty("amount_idr", amountIdr);
+                payload.addProperty("title", title != null ? title : "");
+                payload.addProperty("reference_id", referenceId != null ? referenceId : "");
+                payload.addProperty("idempotency_key", !TextUtils.isEmpty(idempotencyKey)
+                        ? idempotencyKey : ("wtx-" + java.util.UUID.randomUUID().toString()));
+
+                Request req = new Request.Builder()
+                        .url(vercelBaseNormalized() + "/api/wallet/entry")
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(payload.toString(), JSON))
+                        .build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Transaksi saldo gagal (" + res.code() + ")")));
+                        return;
+                    }
+                    long bal = 0L;
+                    try {
+                        JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
+                        bal = getLong(obj, "balance_idr", 0L);
+                    } catch (Exception ignored) {
+                    }
+                    final String balStr = String.valueOf(bal);
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, balStr));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchUserWalletFromSupabase(String jwt, String userId,
+                                                   WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId) || repo == null) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "No session"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                double balance = repo.getWalletBalance();
+                Request wReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/wallets?user_id=eq." + Uri.encode(userId) + "&select=balance_idr&limit=1")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(wReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        if (arr.size() > 0) {
+                            balance = getDouble(arr.get(0).getAsJsonObject(), "balance_idr", 0.0);
+                        }
+                    }
+                }
+
+                List<com.warungka.app.model.WalletTransaction> txs = new ArrayList<>();
+                Request txReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/wallet_transactions?user_id=eq." + Uri.encode(userId) + "&select=*&order=created_at.desc&limit=50")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(txReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        JsonArray arr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject t = el.getAsJsonObject();
+                            String type = getStr(t, "tx_type", "CREDIT");
+                            double amt = getDouble(t, "amount_idr", 0.0);
+                            double signedAmt = "DEBIT".equalsIgnoreCase(type) ? -Math.abs(amt) : Math.abs(amt);
+                            txs.add(new com.warungka.app.model.WalletTransaction(
+                                    getStr(t, "id", ""),
+                                    getStr(t, "title", "Transaksi Saldo"),
+                                    type,
+                                    signedAmt,
+                                    parseIsoTimestampMs(getStr(t, "created_at", ""))
+                            ));
+                        }
+                    }
+                }
+
+                repo.syncRemoteWallet(balance, txs);
+                if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
     private static String vercelBaseNormalized() {
         String base = vercelBase();
         if (base != null && base.endsWith("/api")) {

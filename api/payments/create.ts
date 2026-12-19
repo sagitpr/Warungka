@@ -87,6 +87,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       idempotencyKey,
     });
 
+    let updatedBalanceIdr: number | undefined;
+    if ((body.provider_name ?? "").toLowerCase() === "wallet") {
+      const { data: walletRes, error: debitErr } = await supabase.rpc("apply_wallet_entry_atomic", {
+        p_user_id: user.id,
+        p_tx_type: "DEBIT",
+        p_amount_idr: Math.round(Number(order.total_idr)),
+        p_title: `Bayar Pesanan ${String(order.order_number)}`,
+        p_reference_id: String(order.id),
+        p_idempotency_key: `pay-debit-${idempotencyKey}`,
+      });
+      if (debitErr) {
+        // Cancel order if wallet debit fails so unpaid order is not stuck as paid
+        await supabase
+          .from("orders")
+          .update({ status: "CANCELLED", cancel_reason: debitErr.message, updated_at: new Date().toISOString() })
+          .eq("id", order.id);
+        jsonError(res, 400, debitErr.message);
+        return;
+      }
+      updatedBalanceIdr = Number((walletRes as Record<string, unknown>)?.balance_idr ?? 0);
+      await supabase
+        .from("orders")
+        .update({ status: "PAID", payment_method: "Saldo WarungKa", updated_at: new Date().toISOString() })
+        .eq("id", order.id);
+      order.status = "PAID";
+    }
+
     const { data: attempt, error: insertError } = await supabase
       .from("payment_attempts")
       .insert({
@@ -94,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         provider_name: charge.providerName,
         external_ref: charge.externalRef,
         amount_idr: Number(order.total_idr),
-        status: charge.status,
+        status: (body.provider_name ?? "").toLowerCase() === "wallet" ? "PAID" : charge.status,
         idempotency_key: idempotencyKey,
         checkout_url: charge.checkoutUrl,
         qr_string: charge.qrString,
@@ -108,7 +135,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
-    res.status(201).json({ order, payment: attempt });
+    res.status(201).json({
+      order,
+      payment: attempt,
+      ...(updatedBalanceIdr !== undefined ? { balance_idr: updatedBalanceIdr } : {}),
+    });
   } catch (err) {
     if (err instanceof HttpAuthError) {
       jsonError(res, err.statusCode, err.message);
