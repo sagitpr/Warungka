@@ -19,6 +19,15 @@ CREATE TABLE IF NOT EXISTS public.store_vouchers (
     CONSTRAINT uq_store_vouchers_shop_code UNIQUE (shop_id, code)
 );
 
+-- Ensure columns exist even if store_vouchers was created by an earlier migration
+ALTER TABLE public.store_vouchers
+    ADD COLUMN IF NOT EXISTS min_spend_idr bigint NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS quota integer NOT NULL DEFAULT 50,
+    ADD COLUMN IF NOT EXISTS used_count integer NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'Voucher Toko',
+    ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS expires_at timestamptz NULL DEFAULT (now() + interval '30 days');
+
 CREATE INDEX IF NOT EXISTS idx_store_vouchers_shop ON public.store_vouchers(shop_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_store_vouchers_active ON public.store_vouchers(is_active, created_at DESC);
 

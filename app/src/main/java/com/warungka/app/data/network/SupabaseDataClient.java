@@ -441,7 +441,13 @@ public final class SupabaseDataClient {
                     String raw = res.body() != null ? res.body().string() : "";
                     if (!res.isSuccessful()) {
                         String msg = extractErrorMessage(raw, "Gagal menyimpan produk (" + res.code() + ")");
-                        MAIN.post(() -> callback.onError(msg));
+                        if (BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.w("ProductUpload",
+                                    "[DEBUG] step=insert_product HTTP " + res.code() + " body=" + raw);
+                            msg = msg + "\n[DEBUG] step=insert_product • HTTP " + res.code();
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onError(finalMsg));
                         return;
                     }
                     JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
@@ -781,7 +787,13 @@ public final class SupabaseDataClient {
                     String raw = signRes.body() != null ? signRes.body().string() : "";
                     if (!signRes.isSuccessful()) {
                         String msg = extractErrorMessage(raw, "Gagal meminta URL upload (" + signRes.code() + ")");
-                        MAIN.post(() -> callback.onError(msg));
+                        if (BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.w("StorageUpload",
+                                    "[DEBUG] step=upload_storage(signed_url) HTTP " + signRes.code() + " body=" + raw);
+                            msg = msg + "\n[DEBUG] step=upload_storage • HTTP " + signRes.code();
+                        }
+                        final String finalMsg = msg;
+                        MAIN.post(() -> callback.onError(finalMsg));
                         return;
                     }
                     JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
@@ -798,7 +810,13 @@ public final class SupabaseDataClient {
                         ? readCompressedImageOrRaw(context, uri)
                         : readBytesFromUri(context, uri);
                 if (bytes == null || bytes.length == 0) {
-                    MAIN.post(() -> callback.onError("File kosong atau tidak dapat dibaca"));
+                    String err = "File kosong atau tidak dapat dibaca";
+                    if (BuildConfig.DEBUG) {
+                        com.warungka.app.utils.AppLogger.w("StorageUpload", "[DEBUG] step=compress empty bytes for uri=" + uri);
+                        err += "\n[DEBUG] step=compress • empty/unreadable Uri";
+                    }
+                    final String finalErr = err;
+                    MAIN.post(() -> callback.onError(finalErr));
                     return;
                 }
 
@@ -810,7 +828,15 @@ public final class SupabaseDataClient {
 
                 try (Response putRes = HTTP.newCall(putReq).execute()) {
                     if (!putRes.isSuccessful()) {
-                        MAIN.post(() -> callback.onError("Gagal mengunggah file ke Storage (" + putRes.code() + ")"));
+                        String putRaw = putRes.body() != null ? putRes.body().string() : "";
+                        String err = "Gagal mengunggah file ke Storage (" + putRes.code() + ")";
+                        if (BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.w("StorageUpload",
+                                    "[DEBUG] step=upload_storage(put) HTTP " + putRes.code() + " body=" + putRaw);
+                            err += "\n[DEBUG] step=upload_storage • HTTP " + putRes.code();
+                        }
+                        final String finalErr = err;
+                        MAIN.post(() -> callback.onError(finalErr));
                         return;
                     }
                 }
@@ -818,7 +844,13 @@ public final class SupabaseDataClient {
                 UploadResult result = new UploadResult(publicUrl, path);
                 MAIN.post(() -> callback.onSuccess(result));
             } catch (Throwable e) {
-                MAIN.post(() -> callback.onError("Upload gagal: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())));
+                String err = "Upload gagal: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                if (BuildConfig.DEBUG) {
+                    com.warungka.app.utils.AppLogger.e("StorageUpload", "[DEBUG] step=compress/upload_storage exception", e);
+                    err += "\n[DEBUG] step=upload_storage • " + e.getClass().getSimpleName();
+                }
+                final String finalErr = err;
+                MAIN.post(() -> callback.onError(finalErr));
             }
         });
     }
