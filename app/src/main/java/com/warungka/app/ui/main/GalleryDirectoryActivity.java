@@ -217,17 +217,19 @@ public class GalleryDirectoryActivity extends AppCompatActivity {
                         ? ContextCompat.getColor(GalleryDirectoryActivity.this, R.color.emerald_primary)
                         : 0xFF6B7280);
 
-                String banner = !TextUtils.isEmpty(store.getBannerUri())
-                        ? store.getBannerUri()
+                String resolvedBanner = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(store.getBannerUri());
+                String banner = !TextUtils.isEmpty(resolvedBanner)
+                        ? resolvedBanner
                         : "file:///android_asset/images/banner_home_kriya.jfif";
                 Glide.with(GalleryDirectoryActivity.this)
-                        .load(ImagePathUtils.resolve(banner))
+                        .load(banner)
                         .centerCrop()
                         .error(R.drawable.ic_logo_warungka)
                         .into(b.imgStoreCardBanner);
 
+                String resolvedLogo = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(store.getAvatarUri());
                 Glide.with(GalleryDirectoryActivity.this)
-                        .load(ImagePathUtils.resolve(store.getAvatarUri()))
+                        .load(!TextUtils.isEmpty(resolvedLogo) ? resolvedLogo : R.drawable.ic_store)
                         .circleCrop()
                         .error(R.drawable.ic_store)
                         .into(b.imgStoreCardLogo);

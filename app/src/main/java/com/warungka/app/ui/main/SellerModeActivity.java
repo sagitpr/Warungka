@@ -621,9 +621,11 @@ public class SellerModeActivity extends AppCompatActivity {
 
     private void renderStoreLogoAndBannerPreview(String logoUri, String bannerUri, boolean bustCache) {
         if (binding == null) return;
-        String finalLogo = (logoUri != null && !logoUri.trim().isEmpty()) ? ImagePathUtils.resolve(logoUri) : "";
-        String finalBanner = (bannerUri != null && !bannerUri.trim().isEmpty())
-                ? ImagePathUtils.resolve(bannerUri)
+        String resolvedLogo = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(logoUri);
+        String resolvedBanner = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(bannerUri);
+        String finalLogo = !resolvedLogo.isEmpty() ? resolvedLogo : "";
+        String finalBanner = !resolvedBanner.isEmpty()
+                ? resolvedBanner
                 : "file:///android_asset/images/banner_home_kriya.jfif";
 
         if (bustCache) {

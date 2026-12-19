@@ -68,6 +68,7 @@ public class StoreProfileActivity extends AppCompatActivity {
 
     private ActivityStoreProfileBinding binding;
     private WarungKaRepository repository;
+    private com.warungka.app.utils.SessionManager sessionManager;
     private Store store;
     private boolean isSellerPreview = false;
 
@@ -98,6 +99,7 @@ public class StoreProfileActivity extends AppCompatActivity {
         });
 
         repository = WarungKaRepository.getInstance(this);
+        sessionManager = new com.warungka.app.utils.SessionManager(this);
 
         String storeId = getIntent().getStringExtra(EXTRA_STORE_ID);
         if (storeId == null) storeId = "st-1";
@@ -168,11 +170,13 @@ public class StoreProfileActivity extends AppCompatActivity {
 
     private void bindStoreInfo() {
         int corner = dp(16);
-        String banner = (store.getBannerUri() != null && !store.getBannerUri().trim().isEmpty())
-                ? ImagePathUtils.resolve(store.getBannerUri())
+        String resolvedBanner = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(store.getBannerUri());
+        String resolvedAvatar = com.warungka.app.utils.StorageUrlHelper.resolveShopAsset(store.getAvatarUri());
+        String banner = !resolvedBanner.isEmpty()
+                ? resolvedBanner
                 : "file:///android_asset/images/banner_home_kriya.jfif";
-        String avatar = (store.getAvatarUri() != null && !store.getAvatarUri().trim().isEmpty())
-                ? ImagePathUtils.resolve(store.getAvatarUri())
+        String avatar = !resolvedAvatar.isEmpty()
+                ? resolvedAvatar
                 : "file:///android_asset/images/Kustomi_produk.png";
         Glide.with(this).load(banner).centerCrop().into(binding.imgStoreBanner);
         Glide.with(this).load(banner)
@@ -425,6 +429,29 @@ public class StoreProfileActivity extends AppCompatActivity {
     }
 
     private void setupVouchers() {
+        syncStoreVouchersFromRemote();
+        renderStoreVouchers();
+    }
+
+    private void syncStoreVouchersFromRemote() {
+        if (store == null || sessionManager == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        String userId = sessionManager.getSupabaseUserId();
+        com.warungka.app.data.network.SupabaseDataClient.fetchShopVouchersFromSupabase(
+                jwt, store.getId(), true, repository, (ok, msg) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (!android.text.TextUtils.isEmpty(jwt) && !android.text.TextUtils.isEmpty(userId)) {
+                        com.warungka.app.data.network.SupabaseDataClient.syncUserClaimedVouchers(
+                                jwt, userId, repository, (ok2, msg2) -> {
+                                    if (!isFinishing() && !isDestroyed()) renderStoreVouchers();
+                                });
+                    } else if (ok) {
+                        renderStoreVouchers();
+                    }
+                });
+    }
+
+    private void renderStoreVouchers() {
         binding.layoutVoucherList.removeAllViews();
         List<StoreVoucher> storeVouchers = repository.getStoreVouchersByStore(store.getId(), true);
         if (storeVouchers.isEmpty()) {
@@ -453,13 +480,25 @@ public class StoreProfileActivity extends AppCompatActivity {
             row.btnClaimVoucherRow.setEnabled(false);
         } else {
             row.btnClaimVoucherRow.setOnClickListener(v -> {
-                if (repository.claimStoreVoucher(sv)) {
-                    row.btnClaimVoucherRow.setText("Diklaim ✓");
-                    row.btnClaimVoucherRow.setEnabled(false);
-                    Toast.makeText(this, "Voucher " + sv.getCode() + " berhasil diklaim!", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this, "Kuota voucher sudah habis", Toast.LENGTH_SHORT).show();
+                String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+                if (android.text.TextUtils.isEmpty(jwt)) {
+                    Toast.makeText(this, "Silakan masuk akun terlebih dahulu untuk mengklaim voucher", Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                row.btnClaimVoucherRow.setEnabled(false);
+                com.warungka.app.data.network.SupabaseDataClient.claimStoreVoucherInSupabase(jwt, sv.getId(), (ok, msg) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (ok) {
+                        repository.claimStoreVoucher(sv);
+                        repository.incrementStoreVoucherUsedLocal(sv.getId());
+                        row.btnClaimVoucherRow.setText("Diklaim ✓");
+                        row.btnClaimVoucherRow.setEnabled(false);
+                        Toast.makeText(this, "Voucher " + sv.getCode() + " berhasil diklaim!", Toast.LENGTH_SHORT).show();
+                    } else {
+                        row.btnClaimVoucherRow.setEnabled(true);
+                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
             });
         }
         binding.layoutVoucherList.addView(row.getRoot());

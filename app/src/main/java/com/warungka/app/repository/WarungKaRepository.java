@@ -2570,6 +2570,13 @@ public class WarungKaRepository {
     public void upsertRemoteVideo(String id, String shopId, String title, String caption,
                                   String videoPath, String thumbnailPath, String status,
                                   long viewsCount) {
+        upsertRemoteVideo(id, shopId, title, caption, videoPath, thumbnailPath, status, viewsCount,
+                "Mitra WarungKa", "");
+    }
+
+    public void upsertRemoteVideo(String id, String shopId, String title, String caption,
+                                  String videoPath, String thumbnailPath, String status,
+                                  long viewsCount, String creatorName, String creatorAvatar) {
         if (TextUtils.isEmpty(id) || TextUtils.isEmpty(videoPath)) return;
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues cv = new ContentValues();
@@ -2593,8 +2600,8 @@ public class WarungKaRepository {
             reel.put("cover_image_url", thumbnailPath != null ? thumbnailPath : "");
             reel.put("embed_link", videoPath);
             reel.put("share_url", videoPath);
-            reel.put("creator_name", "Mitra WarungKa");
-            reel.put("creator_avatar", "");
+            reel.put("creator_name", !TextUtils.isEmpty(creatorName) ? creatorName : "Mitra WarungKa");
+            reel.put("creator_avatar", creatorAvatar != null ? creatorAvatar : "");
             reel.put("tagged_product_id", "");
             reel.put("published_at", System.currentTimeMillis());
             db.insertWithOnConflict("published_reels", null, reel, SQLiteDatabase.CONFLICT_REPLACE);
@@ -2606,5 +2613,58 @@ public class WarungKaRepository {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         db.execSQL("UPDATE seller_videos SET views_count = COALESCE(views_count, 0) + 1 WHERE id = ?",
                 new Object[]{videoId});
+    }
+
+    public void upsertRemoteStoreVoucher(String id, String storeId, String code, String title,
+                                         double discountAmount, double minSpend, int quota,
+                                         int usedCount, long expiryAt, String category, boolean isActive) {
+        if (TextUtils.isEmpty(id) || TextUtils.isEmpty(storeId) || TextUtils.isEmpty(code)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", id);
+        cv.put("store_id", storeId);
+        cv.put("code", code.trim().toUpperCase(Locale.US));
+        cv.put("title", title != null ? title.trim() : "Voucher Toko");
+        cv.put("discount_amount", Math.max(0.0, discountAmount));
+        cv.put("min_spend", Math.max(0.0, minSpend));
+        cv.put("quota", Math.max(1, quota));
+        cv.put("used_count", Math.max(0, usedCount));
+        cv.put("expiry_at", expiryAt);
+        cv.put("category", !TextUtils.isEmpty(category) ? category : "Voucher Toko");
+        cv.put("is_active", isActive ? 1 : 0);
+        cv.put("created_at", System.currentTimeMillis());
+        db.insertWithOnConflict("store_vouchers", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+
+        if (isActive && !TextUtils.isEmpty(title)) {
+            ContentValues stCv = new ContentValues();
+            stCv.put("active_voucher", title.trim());
+            db.update("stores", stCv, "id = ?", new String[]{storeId});
+        }
+    }
+
+    public void upsertRemoteClaimedVoucher(String voucherId, String title, double discountAmount,
+                                           double minSpend, String category, String storeId,
+                                           String code, boolean isUsed, long expiresAt) {
+        if (TextUtils.isEmpty(voucherId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", voucherId);
+        cv.put("title", title != null ? title : "Voucher Toko");
+        cv.put("discount_amount", Math.max(0.0, discountAmount));
+        cv.put("min_spend", Math.max(0.0, minSpend));
+        cv.put("category", !TextUtils.isEmpty(category) ? category : "Voucher Toko");
+        cv.put("store_id", storeId != null ? storeId : "");
+        cv.put("code", code != null ? code : "");
+        cv.put("is_used", isUsed ? 1 : 0);
+        cv.put("expires_at", expiresAt);
+        cv.put("claimed_at", System.currentTimeMillis());
+        db.insertWithOnConflict("claimed_vouchers", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void incrementStoreVoucherUsedLocal(String voucherId) {
+        if (TextUtils.isEmpty(voucherId)) return;
+        dbHelper.getWritableDatabase().execSQL(
+                "UPDATE store_vouchers SET used_count = MIN(quota, COALESCE(used_count, 0) + 1) WHERE id = ?",
+                new Object[]{voucherId});
     }
 }

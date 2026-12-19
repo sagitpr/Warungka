@@ -13,6 +13,7 @@ import com.google.gson.JsonParser;
 import com.warungka.app.BuildConfig;
 import com.warungka.app.model.Store;
 import com.warungka.app.repository.WarungKaRepository;
+import com.warungka.app.utils.StorageUrlHelper;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -550,6 +551,23 @@ public final class SupabaseDataClient {
                         MAIN.post(() -> callback.onComplete(false, finalMsg));
                         return;
                     }
+                    JsonArray updatedRows = JsonParser.parseString(
+                            TextUtils.isEmpty(raw) ? "[]" : raw).getAsJsonArray();
+                    if (updatedRows.size() == 0) {
+                        String rlsMsg = "Perubahan profil toko ditolak (0 baris diperbarui di public.shops). "
+                                + "Pastikan akun terdaftar di shop_members dan policy UPDATE public.shops aktif.";
+                        if (BuildConfig.DEBUG) {
+                            rlsMsg = rlsMsg + "\n[DEBUG] PATCH " + url + " -> HTTP " + res.code() + " body=[]";
+                        }
+                        com.warungka.app.utils.AppLogger.w("SupabaseDataClient", rlsMsg);
+                        final String finalRlsMsg = rlsMsg;
+                        MAIN.post(() -> callback.onComplete(false, finalRlsMsg));
+                        return;
+                    }
+                    JsonObject updatedShop = updatedRows.get(0).getAsJsonObject();
+                    com.warungka.app.utils.AppLogger.d("SupabaseDataClient",
+                            "PATCH shops OK -> avatar_path=" + getStr(updatedShop, "avatar_path", "")
+                                    + ", banner_path=" + getStr(updatedShop, "banner_path", ""));
                     MAIN.post(() -> callback.onComplete(true, "Profil toko diperbarui di Supabase"));
                 }
             } catch (Exception e) {
@@ -585,7 +603,9 @@ public final class SupabaseDataClient {
                                 ? root.getAsJsonArray("products") : new JsonArray();
                         JsonArray vidsArr = root.has("videos") && root.get("videos").isJsonArray()
                                 ? root.getAsJsonArray("videos") : new JsonArray();
-                        applyCatalogArrays(repo, shopsArr, prodsArr, vidsArr);
+                        JsonArray vouchersArr = root.has("vouchers") && root.get("vouchers").isJsonArray()
+                                ? root.getAsJsonArray("vouchers") : new JsonArray();
+                        applyCatalogArrays(repo, shopsArr, prodsArr, vidsArr, vouchersArr);
                         if (callback != null) MAIN.post(() -> callback.onComplete(true, "CDN Synced"));
                         return;
                     }
@@ -599,6 +619,7 @@ public final class SupabaseDataClient {
                 JsonArray shopsArr = new JsonArray();
                 JsonArray prodsArr = new JsonArray();
                 JsonArray vidsArr = new JsonArray();
+                JsonArray vouchersArr = new JsonArray();
 
                 Request shopsReq = new Request.Builder()
                         .url(supabaseBase() + "/rest/v1/shops?is_open=eq.true&select=*")
@@ -636,7 +657,19 @@ public final class SupabaseDataClient {
                     }
                 }
 
-                applyCatalogArrays(repo, shopsArr, prodsArr, vidsArr);
+                Request voucherReq = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/store_vouchers?is_active=eq.true&select=*&order=created_at.desc")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response r = HTTP.newCall(voucherReq).execute()) {
+                    if (r.isSuccessful() && r.body() != null) {
+                        vouchersArr = JsonParser.parseString(r.body().string()).getAsJsonArray();
+                    }
+                }
+
+                applyCatalogArrays(repo, shopsArr, prodsArr, vidsArr, vouchersArr);
                 if (callback != null) MAIN.post(() -> callback.onComplete(true, "Synced"));
             } catch (Exception e) {
                 if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
@@ -645,12 +678,15 @@ public final class SupabaseDataClient {
     }
 
     private static void applyCatalogArrays(WarungKaRepository repo, JsonArray shopsArr,
-                                           JsonArray prodsArr, JsonArray vidsArr) {
+                                           JsonArray prodsArr, JsonArray vidsArr,
+                                           JsonArray vouchersArr) {
         Map<String, String> shopNames = new HashMap<>();
+        Map<String, String> shopAvatars = new HashMap<>();
         for (JsonElement el : shopsArr) {
             if (!el.isJsonObject()) continue;
             Store s = mapShopJson(el.getAsJsonObject());
             shopNames.put(s.getId(), s.getName());
+            shopAvatars.put(s.getId(), s.getAvatarUri());
             repo.upsertRemoteStore(
                     s.getId(), s.getName(), s.getCategory(), s.getDescription(),
                     s.getAddress(), s.getLatitude(), s.getLongitude(),
@@ -682,15 +718,40 @@ public final class SupabaseDataClient {
         for (JsonElement el : vidsArr) {
             if (!el.isJsonObject()) continue;
             JsonObject v = el.getAsJsonObject();
+            String vidShopId = getStr(v, "shop_id", "");
             repo.upsertRemoteVideo(
                     getStr(v, "id", ""),
-                    getStr(v, "shop_id", ""),
+                    vidShopId,
                     getStr(v, "title", "Video Karya"),
                     getStr(v, "caption", ""),
                     getStr(v, "video_path", ""),
                     getStr(v, "thumbnail_path", ""),
                     getStr(v, "status", "PUBLISHED"),
-                    getLong(v, "views_count", 0)
+                    getLong(v, "views_count", 0),
+                    shopNames.getOrDefault(vidShopId, "Mitra WarungKa"),
+                    shopAvatars.getOrDefault(vidShopId, "")
+            );
+        }
+        applyVoucherArray(repo, vouchersArr);
+    }
+
+    private static void applyVoucherArray(WarungKaRepository repo, JsonArray vouchersArr) {
+        if (repo == null || vouchersArr == null) return;
+        for (JsonElement el : vouchersArr) {
+            if (!el.isJsonObject()) continue;
+            JsonObject vo = el.getAsJsonObject();
+            repo.upsertRemoteStoreVoucher(
+                    getStr(vo, "id", ""),
+                    getStr(vo, "shop_id", ""),
+                    getStr(vo, "code", ""),
+                    getStr(vo, "title", "Voucher Toko"),
+                    getDouble(vo, "discount_idr", 0),
+                    getDouble(vo, "min_spend_idr", 0),
+                    getInt(vo, "quota", 50),
+                    getInt(vo, "used_count", 0),
+                    parseIsoTimestampMs(getStr(vo, "expires_at", "")),
+                    getStr(vo, "category", "Voucher Toko"),
+                    getBool(vo, "is_active", true)
             );
         }
     }
@@ -1219,8 +1280,8 @@ public final class SupabaseDataClient {
         s.setDeliveryRadiusKm(getDouble(shop, "delivery_radius_km", 5.0));
         s.setOpenHours(getStr(shop, "open_hours", "08:00 - 20:00"));
         s.setOpen(getBool(shop, "is_open", true));
-        s.setAvatarUri(getStr(shop, "avatar_path", ""));
-        s.setBannerUri(getStr(shop, "banner_path", ""));
+        s.setAvatarUri(StorageUrlHelper.resolveShopAsset(getStr(shop, "avatar_path", "")));
+        s.setBannerUri(StorageUrlHelper.resolveShopAsset(getStr(shop, "banner_path", "")));
         return s;
     }
 
@@ -1673,6 +1734,290 @@ public final class SupabaseDataClient {
                 if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
             }
         });
+    }
+
+    // ==================== STORE VOUCHERS (SELLER CRUD & BUYER CLAIM) ====================
+
+    public static void upsertStoreVoucherToSupabase(String jwt, String shopId, String existingIdOrNull,
+                                                    String code, String title, long discountIdr,
+                                                    long minSpendIdr, int quota, String category,
+                                                    long expiresAtMs, boolean isActive,
+                                                    InsertVideoCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onError("Sesi login mitra tidak ditemukan. Silakan masuk ulang."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                boolean isUuidUpdate = !TextUtils.isEmpty(existingIdOrNull) && !existingIdOrNull.startsWith("sv-");
+                String url = isUuidUpdate
+                        ? supabaseBase() + "/rest/v1/store_vouchers?id=eq." + Uri.encode(existingIdOrNull)
+                        : supabaseBase() + "/rest/v1/store_vouchers";
+
+                JsonObject payload = new JsonObject();
+                payload.addProperty("shop_id", shopId);
+                payload.addProperty("code", code.trim().toUpperCase(java.util.Locale.US));
+                payload.addProperty("title", title.trim());
+                payload.addProperty("discount_idr", Math.max(1L, discountIdr));
+                payload.addProperty("min_spend_idr", Math.max(0L, minSpendIdr));
+                payload.addProperty("quota", Math.max(1, quota));
+                payload.addProperty("category", !TextUtils.isEmpty(category) ? category.trim() : "Voucher Toko");
+                payload.addProperty("is_active", isActive);
+                if (!isUuidUpdate && expiresAtMs > 0) {
+                    java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+                    iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                    payload.addProperty("expires_at", iso.format(new java.util.Date(expiresAtMs)));
+                }
+
+                Request.Builder rb = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .addHeader("Prefer", "return=representation");
+
+                RequestBody body = RequestBody.create(payload.toString(), JSON);
+                Request req = isUuidUpdate ? rb.patch(body).build() : rb.post(body).build();
+
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal menyimpan voucher (" + res.code() + ")");
+                        MAIN.post(() -> callback.onError(msg));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(TextUtils.isEmpty(raw) ? "[]" : raw).getAsJsonArray();
+                    if (arr.size() == 0) {
+                        MAIN.post(() -> callback.onError("Voucher gagal disimpan (0 baris). Pastikan akun adalah anggota toko."));
+                        return;
+                    }
+                    String id = getStr(arr.get(0).getAsJsonObject(), "id", existingIdOrNull);
+                    MAIN.post(() -> callback.onSuccess(id != null ? id : ""));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onError("Gagal simpan voucher: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void setStoreVoucherActiveInSupabase(String jwt, String voucherId, boolean active, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(voucherId) || voucherId.startsWith("sv-")) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("is_active", active);
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/store_vouchers?id=eq." + Uri.encode(voucherId))
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .patch(RequestBody.create(payload.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal ubah status voucher (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void deleteStoreVoucherInSupabase(String jwt, String voucherId, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(voucherId) || voucherId.startsWith("sv-")) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/store_vouchers?id=eq." + Uri.encode(voucherId))
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .delete()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful()) {
+                        String raw = res.body() != null ? res.body().string() : "";
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal menghapus voucher (" + res.code() + ")")));
+                        return;
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchShopVouchersFromSupabase(String jwtOrNull, String shopId, boolean onlyActive,
+                                                   WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "shop_id kosong"));
+            return;
+        }
+        String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/store_vouchers?shop_id=eq." + Uri.encode(shopId)
+                        + (onlyActive ? "&is_active=eq.true" : "")
+                        + "&select=*&order=created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal memuat voucher (" + res.code() + ")")));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    applyVoucherArray(repo, arr);
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void fetchAllActiveVouchersFromSupabase(String jwtOrNull, WarungKaRepository repo, SimpleCallback callback) {
+        String auth = !TextUtils.isEmpty(jwtOrNull) ? jwtOrNull : BuildConfig.SUPABASE_ANON_KEY;
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/store_vouchers?is_active=eq.true&select=*&order=created_at.desc";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + auth)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal memuat voucher (" + res.code() + ")")));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    applyVoucherArray(repo, arr);
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void claimStoreVoucherInSupabase(String jwt, String voucherId, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt)) {
+            MAIN.post(() -> callback.onComplete(false, "Silakan masuk akun terlebih dahulu untuk mengklaim voucher."));
+            return;
+        }
+        if (TextUtils.isEmpty(voucherId) || voucherId.startsWith("sv-")) {
+            MAIN.post(() -> callback.onComplete(false, "Voucher ini belum tersinkron ke server."));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty("p_voucher_id", voucherId);
+                Request req = new Request.Builder()
+                        .url(supabaseBase() + "/rest/v1/rpc/claim_store_voucher_atomic")
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .addHeader("Content-Type", "application/json")
+                        .post(RequestBody.create(body.toString(), JSON))
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "";
+                    if (!res.isSuccessful()) {
+                        String msg = extractErrorMessage(raw, "Gagal mengklaim voucher (" + res.code() + ")");
+                        MAIN.post(() -> callback.onComplete(false, msg));
+                        return;
+                    }
+                    MAIN.post(() -> callback.onComplete(true, "Voucher berhasil diklaim!"));
+                }
+            } catch (Exception e) {
+                MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
+    public static void syncUserClaimedVouchers(String jwt, String userId, WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(userId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(true, "No session"));
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            try {
+                String url = supabaseBase() + "/rest/v1/user_vouchers?user_id=eq." + Uri.encode(userId) + "&select=*";
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    if (!res.isSuccessful() || res.body() == null) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, "Gagal sinkron voucher diklaim"));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(res.body().string()).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject uv = el.getAsJsonObject();
+                        repo.upsertRemoteClaimedVoucher(
+                                getStr(uv, "voucher_id", getStr(uv, "id", "")),
+                                getStr(uv, "title", "Voucher Toko"),
+                                getDouble(uv, "discount_idr", 0),
+                                getDouble(uv, "min_spend_idr", 0),
+                                getStr(uv, "category", "Voucher Toko"),
+                                getStr(uv, "shop_id", ""),
+                                getStr(uv, "code", ""),
+                                getBool(uv, "is_used", false),
+                                parseIsoTimestampMs(getStr(uv, "expires_at", ""))
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
+            }
+        });
+    }
+
+    private static long parseIsoTimestampMs(String iso) {
+        if (TextUtils.isEmpty(iso)) return System.currentTimeMillis() + (30L * 24L * 3600L * 1000L);
+        try {
+            String normalized = iso.trim();
+            if (normalized.contains(".")) {
+                int dot = normalized.indexOf('.');
+                int tzIdx = Math.max(normalized.indexOf('Z', dot), Math.max(normalized.indexOf('+', dot), normalized.indexOf('-', dot)));
+                if (tzIdx > dot) {
+                    normalized = normalized.substring(0, dot) + normalized.substring(tzIdx);
+                }
+            }
+            if (normalized.endsWith("Z")) {
+                normalized = normalized.substring(0, normalized.length() - 1) + "+0000";
+            } else if (normalized.length() > 6 && normalized.charAt(normalized.length() - 3) == ':') {
+                normalized = normalized.substring(0, normalized.length() - 3) + normalized.substring(normalized.length() - 2);
+            }
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US);
+            java.util.Date parsed = sdf.parse(normalized);
+            if (parsed != null) return parsed.getTime();
+        } catch (Exception ignored) {
+        }
+        return System.currentTimeMillis() + (30L * 24L * 3600L * 1000L);
     }
 
     private static String vercelBaseNormalized() {

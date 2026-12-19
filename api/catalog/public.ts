@@ -14,13 +14,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   try {
     const supabase = getSupabaseAdmin();
 
-    const [shopsRes, productsRes, videosRes] = await Promise.all([
+    const [shopsRes, productsRes, videosRes, vouchersRes] = await Promise.all([
       supabase.from("shops").select("*").eq("is_open", true),
       supabase.from("products").select("*").eq("status", "ACTIVE"),
       supabase
         .from("seller_videos")
         .select("*")
         .eq("status", "PUBLISHED")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("store_vouchers")
+        .select("*")
+        .eq("is_active", true)
         .order("created_at", { ascending: false }),
     ]);
 
@@ -46,6 +51,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       shops: shopsRes.data ?? [],
       products: productsRes.data ?? [],
       videos: videosRes.data ?? [],
+      vouchers: vouchersRes.error ? [] : (vouchersRes.data ?? []),
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to load public catalog";

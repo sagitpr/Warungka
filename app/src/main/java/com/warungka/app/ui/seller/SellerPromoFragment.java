@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.warungka.app.R;
+import com.warungka.app.data.network.SupabaseDataClient;
 import com.warungka.app.databinding.FragmentSellerPromoBinding;
 import com.warungka.app.domain.InputValidator;
 import com.warungka.app.model.StoreVoucher;
@@ -25,6 +26,7 @@ import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.utils.CurrencyFormatter;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.NotificationHelper;
+import com.warungka.app.utils.SessionManager;
 
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +40,7 @@ public class SellerPromoFragment extends Fragment {
 
     private FragmentSellerPromoBinding binding;
     private WarungKaRepository repository;
+    private SessionManager sessionManager;
     private String shopId;
 
     public static SellerPromoFragment newInstance(String shopId) {
@@ -52,6 +55,7 @@ public class SellerPromoFragment extends Fragment {
         this.shopId = shopId;
         if (binding != null && isAdded()) {
             refreshVouchers();
+            syncShopVouchersFromRemote();
         }
     }
 
@@ -67,6 +71,7 @@ public class SellerPromoFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = WarungKaRepository.getInstance(requireContext());
+        sessionManager = new SessionManager(requireContext());
         if (getArguments() != null && shopId == null) {
             shopId = getArguments().getString(ARG_SHOP_ID);
         }
@@ -74,12 +79,28 @@ public class SellerPromoFragment extends Fragment {
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnCreateStorePromo);
         binding.btnCreateStorePromo.setOnClickListener(v -> showVoucherDialog(null));
         refreshVouchers();
+        syncShopVouchersFromRemote();
     }
 
     @Override
     public void onResume() {
         super.onResume();
         refreshVouchers();
+        syncShopVouchersFromRemote();
+    }
+
+    private void syncShopVouchersFromRemote() {
+        if (shopId == null || sessionManager == null) return;
+        SupabaseDataClient.fetchShopVouchersFromSupabase(
+                sessionManager.getSupabaseAccessToken(),
+                shopId,
+                false,
+                repository,
+                (ok, msg) -> {
+                    if (isAdded() && binding != null && ok) {
+                        refreshVouchers();
+                    }
+                });
     }
 
     @Override
@@ -176,8 +197,19 @@ public class SellerPromoFragment extends Fragment {
             btnToggle.setTextSize(12f);
             btnToggle.setPadding(0, dp(2), dp(20), dp(2));
             btnToggle.setOnClickListener(v -> {
-                repository.setStoreVoucherActive(sv.getId(), !sv.isActive());
-                refreshVouchers();
+                boolean nextActive = !sv.isActive();
+                btnToggle.setEnabled(false);
+                String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+                SupabaseDataClient.setStoreVoucherActiveInSupabase(jwt, sv.getId(), nextActive, (ok, msg) -> {
+                    if (!isAdded()) return;
+                    btnToggle.setEnabled(true);
+                    if (ok) {
+                        repository.setStoreVoucherActive(sv.getId(), nextActive);
+                        refreshVouchers();
+                    } else {
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
             });
 
             TextView btnDel = new TextView(requireContext());
@@ -189,9 +221,17 @@ public class SellerPromoFragment extends Fragment {
                     .setTitle("Hapus Voucher?")
                     .setMessage("Voucher \"" + sv.getCode() + "\" akan dihapus dari toko.")
                     .setPositiveButton("Hapus", (d, w) -> {
-                        repository.deleteStoreVoucher(sv.getId());
-                        refreshVouchers();
-                        Toast.makeText(requireContext(), "Voucher dihapus", Toast.LENGTH_SHORT).show();
+                        String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+                        SupabaseDataClient.deleteStoreVoucherInSupabase(jwt, sv.getId(), (ok, msg) -> {
+                            if (!isAdded()) return;
+                            if (ok) {
+                                repository.deleteStoreVoucher(sv.getId());
+                                refreshVouchers();
+                                Toast.makeText(requireContext(), "Voucher dihapus", Toast.LENGTH_SHORT).show();
+                            } else {
+                                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                            }
+                        });
                     })
                     .setNegativeButton("Batal", null)
                     .show());
@@ -270,17 +310,56 @@ public class SellerPromoFragment extends Fragment {
             }
             if (quota <= 0) quota = 1;
 
-            if (isEdit) {
-                repository.updateStoreVoucher(existing.getId(), code, title, amount, minSpend, quota, category);
-                Toast.makeText(requireContext(), "Voucher diperbarui!", Toast.LENGTH_SHORT).show();
-            } else {
-                long expiry = System.currentTimeMillis() + (30L * 24L * 3600L * 1000L);
-                repository.createStoreVoucher(shopId, code, title, amount, minSpend, quota, category, expiry);
-                NotificationHelper.notifyPromo(requireContext(), "Voucher Baru: " + code, title + " tersedia di toko!");
-                Toast.makeText(requireContext(), "Voucher toko aktif & tampil ke pembeli!", Toast.LENGTH_SHORT).show();
-            }
-            refreshVouchers();
-            dialog.dismiss();
+            final String finalCategory = category;
+            final int finalQuota = quota;
+            final long expiry = isEdit ? existing.getExpiryAt() : (System.currentTimeMillis() + (30L * 24L * 3600L * 1000L));
+            final boolean isActive = !isEdit || existing.isActive();
+            final android.widget.Button posBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            posBtn.setEnabled(false);
+            posBtn.setText("Menyimpan...");
+
+            String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+            SupabaseDataClient.upsertStoreVoucherToSupabase(
+                    jwt,
+                    shopId,
+                    isEdit ? existing.getId() : null,
+                    code,
+                    title,
+                    Math.round(amount),
+                    Math.round(minSpend),
+                    finalQuota,
+                    finalCategory,
+                    expiry,
+                    isActive,
+                    new SupabaseDataClient.InsertVideoCallback() {
+                        @Override
+                        public void onSuccess(String remoteId) {
+                            if (!isAdded()) return;
+                            String resolvedId = (remoteId != null && !remoteId.isEmpty())
+                                    ? remoteId
+                                    : (isEdit ? existing.getId() : repository.createStoreVoucher(
+                                            shopId, code, title, amount, minSpend, finalQuota, finalCategory, expiry));
+                            repository.upsertRemoteStoreVoucher(
+                                    resolvedId, shopId, code, title, amount, minSpend,
+                                    finalQuota, isEdit ? existing.getUsedCount() : 0, expiry, finalCategory, isActive);
+                            if (isEdit) {
+                                Toast.makeText(requireContext(), "Voucher diperbarui di Supabase!", Toast.LENGTH_SHORT).show();
+                            } else {
+                                NotificationHelper.notifyPromo(requireContext(), "Voucher Baru: " + code, title + " tersedia di toko!");
+                                Toast.makeText(requireContext(), "Voucher toko aktif & tampil ke pembeli!", Toast.LENGTH_SHORT).show();
+                            }
+                            refreshVouchers();
+                            dialog.dismiss();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (!isAdded()) return;
+                            posBtn.setEnabled(true);
+                            posBtn.setText(isEdit ? "Simpan" : "Terbitkan");
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                        }
+                    });
         }));
         dialog.show();
     }

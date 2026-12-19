@@ -21,11 +21,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.snackbar.Snackbar;
 import com.warungka.app.R;
 import com.warungka.app.adapter.VoucherAdapter;
+import com.warungka.app.data.network.SupabaseDataClient;
 import com.warungka.app.databinding.FragmentVoucherBinding;
 import com.warungka.app.model.StoreVoucher;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.utils.CurrencyFormatter;
 import com.warungka.app.utils.LiquidGlassAnimator;
+import com.warungka.app.utils.SessionManager;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -39,6 +41,7 @@ public class VoucherFragment extends Fragment {
 
     private FragmentVoucherBinding binding;
     private WarungKaRepository repository;
+    private SessionManager sessionManager;
     private VoucherAdapter adapter;
     private final List<VoucherAdapter.VoucherItem> allVouchers = new ArrayList<>();
     private final Map<String, StoreVoucher> voucherById = new HashMap<>();
@@ -58,22 +61,46 @@ public class VoucherFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         repository = WarungKaRepository.getInstance(requireContext());
+        sessionManager = new SessionManager(requireContext());
         setupChips();
         setupRecyclerView();
         setupInteractions();
         populateVouchers();
+        syncVouchersFromSupabase();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        if (binding != null) populateVouchers();
+        if (binding != null) {
+            populateVouchers();
+            syncVouchersFromSupabase();
+        }
     }
 
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
-        if (!hidden && binding != null) populateVouchers();
+        if (!hidden && binding != null) {
+            populateVouchers();
+            syncVouchersFromSupabase();
+        }
+    }
+
+    private void syncVouchersFromSupabase() {
+        if (sessionManager == null || repository == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        String userId = sessionManager.getSupabaseUserId();
+        SupabaseDataClient.fetchAllActiveVouchersFromSupabase(jwt, repository, (ok, msg) -> {
+            if (!isAdded() || binding == null) return;
+            if (!TextUtils.isEmpty(jwt) && !TextUtils.isEmpty(userId)) {
+                SupabaseDataClient.syncUserClaimedVouchers(jwt, userId, repository, (ok2, msg2) -> {
+                    if (isAdded() && binding != null) populateVouchers();
+                });
+            } else if (ok) {
+                populateVouchers();
+            }
+        });
     }
 
     private void populateVouchers() {
@@ -166,14 +193,24 @@ public class VoucherFragment extends Fragment {
         adapter = new VoucherAdapter(item -> {
             StoreVoucher sv = voucherById.get(item.id);
             if (!repository.isVoucherClaimed(item.id)) {
-                boolean claimed = sv != null && repository.claimStoreVoucher(sv);
-                if (claimed) {
-                    item.claimed = true;
-                    adapter.notifyDataSetChanged();
-                    Snackbar.make(binding.getRoot(), "Voucher berhasil diklaim!", Snackbar.LENGTH_SHORT).show();
-                } else {
-                    Snackbar.make(binding.getRoot(), "Kuota voucher sudah habis", Snackbar.LENGTH_SHORT).show();
+                if (sv == null) return;
+                String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+                if (TextUtils.isEmpty(jwt)) {
+                    Snackbar.make(binding.getRoot(), "Silakan masuk akun terlebih dahulu untuk mengklaim voucher", Snackbar.LENGTH_SHORT).show();
+                    return;
                 }
+                SupabaseDataClient.claimStoreVoucherInSupabase(jwt, sv.getId(), (ok, msg) -> {
+                    if (!isAdded() || binding == null) return;
+                    if (ok) {
+                        repository.claimStoreVoucher(sv);
+                        repository.incrementStoreVoucherUsedLocal(sv.getId());
+                        item.claimed = true;
+                        adapter.notifyDataSetChanged();
+                        Snackbar.make(binding.getRoot(), "Voucher berhasil diklaim!", Snackbar.LENGTH_SHORT).show();
+                    } else {
+                        Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
+                    }
+                });
             } else {
                 startActivity(new Intent(requireContext(), SearchActivity.class));
             }
@@ -213,13 +250,23 @@ public class VoucherFragment extends Fragment {
                 Snackbar.make(binding.getRoot(), "Kode \"" + code + "\" tidak ditemukan atau tidak aktif", Snackbar.LENGTH_SHORT).show();
                 return;
             }
-            if (repository.claimStoreVoucher(found)) {
-                binding.etVoucherCode.setText("");
-                populateVouchers();
-                Snackbar.make(binding.getRoot(), "Voucher \"" + found.getTitle() + "\" diklaim!", Snackbar.LENGTH_SHORT).show();
-            } else {
-                Snackbar.make(binding.getRoot(), "Kuota voucher sudah habis", Snackbar.LENGTH_SHORT).show();
+            String jwt = sessionManager != null ? sessionManager.getSupabaseAccessToken() : "";
+            if (TextUtils.isEmpty(jwt)) {
+                Snackbar.make(binding.getRoot(), "Silakan masuk akun terlebih dahulu untuk mengklaim voucher", Snackbar.LENGTH_SHORT).show();
+                return;
             }
+            SupabaseDataClient.claimStoreVoucherInSupabase(jwt, found.getId(), (ok, msg) -> {
+                if (!isAdded() || binding == null) return;
+                if (ok) {
+                    repository.claimStoreVoucher(found);
+                    repository.incrementStoreVoucherUsedLocal(found.getId());
+                    binding.etVoucherCode.setText("");
+                    populateVouchers();
+                    Snackbar.make(binding.getRoot(), "Voucher \"" + found.getTitle() + "\" diklaim!", Snackbar.LENGTH_SHORT).show();
+                } else {
+                    Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
+                }
+            });
         });
 
         binding.cardCoinExchange.setOnClickListener(v ->
