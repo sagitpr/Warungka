@@ -1219,29 +1219,35 @@ public class SellerModeActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(String remoteId) {
                         if (isFinishing() || isDestroyed()) return;
-                        sb.progressPhotoUpload.setProgress(100);
-                        sb.tvPhotoUploadStatus.setText("Tersimpan di Supabase public.products ✓");
-
-                        String storeName = activeStore != null ? activeStore.getName() : "Mitra WarungKa";
-                        String finalId = (remoteId != null && !remoteId.isEmpty()) ? remoteId : existingProdId;
-                        if (finalId != null && !finalId.isEmpty()) {
-                            repository.upsertRemoteProduct(finalId, activeStoreId, storeName, name, "",
-                                    safeDesc, price, stock, fLow, isConsign, consignFee, primaryImage, fActive);
-                            repository.saveProductImages(finalId, snapshotPhotos);
-                        } else if (isEdit) {
-                            repository.updateSellerProduct(existingProdId, name, safeCat, price, origPrice,
-                                    stock, fWeight, safeDesc, primaryImage, fCustom, fActive);
-                            repository.updateConsignmentMetadata(existingProdId, fLow, isConsign, consignFee);
-                            repository.saveProductImages(existingProdId, snapshotPhotos);
-                        }
-
-                        Toast.makeText(SellerModeActivity.this,
-                                isEdit ? "Produk diperbarui di Supabase!" : name + " terbit di katalog Buyer!",
-                                Toast.LENGTH_SHORT).show();
-                        refreshDashboard();
                         try {
+                            sb.progressPhotoUpload.setProgress(100);
+                            sb.tvPhotoUploadStatus.setText("Tersimpan di Supabase public.products ✓");
+
+                            String storeName = activeStore != null ? activeStore.getName() : "Mitra WarungKa";
+                            String finalId = (remoteId != null && !remoteId.isEmpty()) ? remoteId : existingProdId;
+                            if (finalId != null && !finalId.isEmpty()) {
+                                repository.upsertRemoteProduct(finalId, activeStoreId, storeName, name, "",
+                                        safeDesc, price, stock, fLow, isConsign, consignFee, primaryImage, fActive);
+                                repository.saveProductImages(finalId, snapshotPhotos);
+                            } else if (isEdit) {
+                                repository.updateSellerProduct(existingProdId, name, safeCat, price, origPrice,
+                                        stock, fWeight, safeDesc, primaryImage, fCustom, fActive);
+                                repository.updateConsignmentMetadata(existingProdId, fLow, isConsign, consignFee);
+                                repository.saveProductImages(existingProdId, snapshotPhotos);
+                            }
+
+                            Toast.makeText(SellerModeActivity.this,
+                                    isEdit ? "Produk diperbarui di Supabase!" : name + " terbit di katalog Buyer!",
+                                    Toast.LENGTH_SHORT).show();
+                            refreshDashboard();
                             if (sheetDialog.isShowing()) sheetDialog.dismiss();
-                        } catch (IllegalArgumentException ignored) {
+                        } catch (Throwable t) {
+                            com.warungka.app.utils.AppLogger.e("ProductUpload", "Post-save UI error", t);
+                            sb.btnSheetSaveProduct.setEnabled(true);
+                            sb.progressPhotoUpload.setVisibility(View.GONE);
+                            Toast.makeText(SellerModeActivity.this,
+                                    "Produk tersimpan, namun gagal memperbarui tampilan: " + t.getMessage(),
+                                    Toast.LENGTH_LONG).show();
                         }
                     }
 

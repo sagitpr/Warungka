@@ -2549,7 +2549,6 @@ public class WarungKaRepository {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put("id", id);
-        cv.put("shop_id", shopId);
         cv.put("store_id", shopId);
         cv.put("store_name", storeName != null ? storeName : "Mitra WarungKa");
         cv.put("name", title);
