@@ -89,6 +89,8 @@ public final class NotificationHelper {
         try {
             NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.ic_logo_warungka)
+                    .setColor(ContextCompat.getColor(context, R.color.emerald_primary))
+                    .setColorized(false)
                     .setContentTitle(title)
                     .setContentText(message)
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(message))

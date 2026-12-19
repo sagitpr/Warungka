@@ -318,6 +318,7 @@ public class CheckoutActivity extends AppCompatActivity {
         final java.util.List<Order> createdOrders = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
         final String providerName = "QRIS".equalsIgnoreCase(paymentMethod) ? "qris" : "wallet";
         final boolean isPaidNow = OrderStateMachine.STATUS_PACKED.equals(initialStatus);
+        final double balanceBeforeCheckout = repository.getWalletBalance();
 
         int storeIdx = 0;
         for (java.util.Map.Entry<String, java.util.List<CartItem>> entry : byStore.entrySet()) {
@@ -374,10 +375,14 @@ public class CheckoutActivity extends AppCompatActivity {
                         String serverOrderNum = "";
                         double serverTotal = Math.max(0, finalStoreSubtotal + storeShipping - storeDiscount);
                         String serverStatus = "UNPAID";
+                        double serverBalanceAfter = -1.0;
+                        String rpcStatus = "NO_BALANCE_FIELD";
                         try {
                             com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(rawOrMsg).getAsJsonObject();
                             if (root.has("balance_idr") && !root.get("balance_idr").isJsonNull()) {
-                                repository.setWalletBalanceLocal(root.get("balance_idr").getAsDouble());
+                                serverBalanceAfter = root.get("balance_idr").getAsDouble();
+                                repository.setWalletBalanceLocal(serverBalanceAfter);
+                                rpcStatus = "DEBIT_OK";
                             }
                             if (root.has("order") && root.get("order").isJsonObject()) {
                                 com.google.gson.JsonObject ord = root.getAsJsonObject("order");
@@ -387,6 +392,25 @@ public class CheckoutActivity extends AppCompatActivity {
                                 if (ord.has("status")) serverStatus = ord.get("status").getAsString();
                             }
                         } catch (Exception ignored) {
+                        }
+
+                        if (com.warungka.app.BuildConfig.DEBUG) {
+                            com.warungka.app.utils.AppLogger.d("CheckoutWallet",
+                                    "payment_method=" + paymentMethod
+                                            + ", provider=" + providerName
+                                            + ", total_bayar=" + (long) serverTotal
+                                            + ", balance_before=" + (long) balanceBeforeCheckout
+                                            + ", balance_after=" + (long) serverBalanceAfter
+                                            + ", rpc_status=" + rpcStatus);
+                        }
+
+                        if ("wallet".equals(providerName) && serverBalanceAfter < 0) {
+                            if (hasError.compareAndSet(false, true)) {
+                                binding.btnOpenQris.setEnabled(true);
+                                binding.btnOpenQris.setText("Buat Pesanan");
+                                Toast.makeText(this, "Debit Saldo WarungKa tidak terkonfirmasi server. Pesanan dibatalkan.", Toast.LENGTH_LONG).show();
+                            }
+                            return;
                         }
 
                         final String finalOrderId = serverOrderId;
@@ -424,6 +448,14 @@ public class CheckoutActivity extends AppCompatActivity {
                                 intent.putExtra(ReceiptSuccessActivity.EXTRA_ORDER_NUMBER,
                                         createdOrders.size() > 1 ? (first.getOrderNumber() + " (+" + (createdOrders.size() - 1) + ")") : first.getOrderNumber());
                                 intent.putExtra(ReceiptSuccessActivity.EXTRA_TOTAL_AMOUNT, combinedTotal);
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_PAYMENT_METHOD, paymentMethod);
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_STORE_ID, first.getStoreId());
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_STORE_NAME, first.getStoreName());
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_ITEMS_SUMMARY, first.getItemsSummary());
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_IS_UNPAID, OrderStateMachine.STATUS_UNPAID.equals(initialStatus));
+                                if ("wallet".equals(providerName)) {
+                                    intent.putExtra(ReceiptSuccessActivity.EXTRA_REMAINING_BALANCE, repository.getWalletBalance());
+                                }
                                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                                 startActivity(intent);
                                 finish();
