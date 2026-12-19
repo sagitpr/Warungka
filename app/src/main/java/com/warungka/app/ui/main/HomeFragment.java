@@ -139,29 +139,14 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
                 new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         binding.rvDecorToys.setAdapter(decorAdapter);
 
-        List<Store> stores = repository.getAllStores();
-        List<GalleryAdapter.GalleryItem> galleryItems = new ArrayList<>();
-        for (Store s : stores) {
-            galleryItems.add(new GalleryAdapter.GalleryItem(
-                    s.getName(), s.getCategory(), s.getDistanceKm() + " km • ★ " + s.getRating()));
-        }
-        galleryAdapter = new GalleryAdapter(galleryItems, item -> {
-            String targetStoreId = "st-1";
-            for (Store s : stores) {
-                if (s.getName().equals(item.name)) {
-                    targetStoreId = s.getId();
-                    break;
-                }
-            }
+        galleryAdapter = new GalleryAdapter(new ArrayList<>(), item -> {
             Intent intent = new Intent(requireContext(), StoreProfileActivity.class);
-            intent.putExtra(StoreProfileActivity.EXTRA_STORE_ID, targetStoreId);
+            intent.putExtra(StoreProfileActivity.EXTRA_STORE_ID, item.storeId);
             startActivity(intent);
         });
         binding.rvGalleries.setLayoutManager(
                 new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         binding.rvGalleries.setAdapter(galleryAdapter);
-        binding.rvGalleries.setVisibility(galleryItems.isEmpty() ? View.GONE : View.VISIBLE);
-        binding.tvEmptyGalleries.setVisibility(galleryItems.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void setupInteractions() {
@@ -209,25 +194,60 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
     }
 
     private void refreshBuyerCatalog() {
-        List<Product> products = repository.getAllProducts();
-        if (products != null && !products.isEmpty()) {
-            binding.rvProducts.setVisibility(View.VISIBLE);
-            binding.rvDecorToys.setVisibility(View.VISIBLE);
-            binding.tvEmptyProducts.setVisibility(View.GONE);
-            favoriteAdapter.setProducts(products);
-            decorAdapter.setProducts(products);
-        } else {
-            favoriteAdapter.setProducts(new ArrayList<>());
-            decorAdapter.setProducts(new ArrayList<>());
-            binding.rvProducts.setVisibility(View.GONE);
-            binding.rvDecorToys.setVisibility(View.GONE);
-            binding.tvEmptyProducts.setVisibility(View.VISIBLE);
+        List<Product> rawProducts = repository.getAllProducts();
+        List<Product> favoriteProducts = new ArrayList<>();
+        List<Product> decorProducts = new ArrayList<>();
+        java.util.Set<String> seenProductIds = new java.util.HashSet<>();
+
+        if (rawProducts != null) {
+            for (Product p : rawProducts) {
+                if (p == null || p.getId() == null || !seenProductIds.add(p.getId())) continue;
+                favoriteProducts.add(p);
+
+                String cat = (p.getCategory() != null ? p.getCategory() : "").toLowerCase(java.util.Locale.ROOT);
+                String title = (p.getName() != null ? p.getName() : "").toLowerCase(java.util.Locale.ROOT);
+                if (cat.contains("mainan") || cat.contains("dekorasi") || cat.contains("hiasan")
+                        || title.contains("mainan") || title.contains("dekorasi") || title.contains("hiasan")) {
+                    decorProducts.add(p);
+                }
+            }
         }
 
-        List<Store> stores = repository.getAllStores();
-        boolean hasStores = stores != null && !stores.isEmpty();
-        binding.rvGalleries.setVisibility(hasStores ? View.VISIBLE : View.GONE);
-        binding.tvEmptyGalleries.setVisibility(hasStores ? View.GONE : View.VISIBLE);
+        favoriteAdapter.setProducts(favoriteProducts);
+        binding.rvProducts.setVisibility(favoriteProducts.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.tvEmptyProducts.setVisibility(favoriteProducts.isEmpty() ? View.VISIBLE : View.GONE);
+
+        decorAdapter.setProducts(decorProducts);
+        binding.rvDecorToys.setVisibility(decorProducts.isEmpty() ? View.GONE : View.VISIBLE);
+
+        List<Store> rawStores = repository.getAllStores();
+        List<GalleryAdapter.GalleryItem> galleryItems = new ArrayList<>();
+        java.util.Set<String> seenStoreIds = new java.util.HashSet<>();
+        if (rawStores != null) {
+            for (Store s : rawStores) {
+                if (s == null || s.getId() == null || !seenStoreIds.add(s.getId())) continue;
+                galleryItems.add(new GalleryAdapter.GalleryItem(
+                        s.getId(),
+                        s.getName(),
+                        s.getCategory(),
+                        String.format(java.util.Locale.US, "%.1f km • ★ %.1f", s.getDistanceKm(), s.getRating()),
+                        s.getAvatarUri()
+                ));
+            }
+        }
+        if (galleryAdapter != null) {
+            galleryAdapter.setItems(galleryItems);
+        }
+        binding.rvGalleries.setVisibility(galleryItems.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.tvEmptyGalleries.setVisibility(galleryItems.isEmpty() ? View.VISIBLE : View.GONE);
+
+        if (com.warungka.app.BuildConfig.DEBUG) {
+            com.warungka.app.utils.AppLogger.d("HomeCatalog",
+                    "favorite_count=" + favoriteProducts.size()
+                            + ", category_count=" + decorProducts.size()
+                            + ", shops_count=" + galleryItems.size()
+                            + ", is_fallback=false");
+        }
     }
 
     private void startSkeletonLoading() {
