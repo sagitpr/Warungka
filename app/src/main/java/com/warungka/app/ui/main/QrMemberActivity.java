@@ -16,11 +16,10 @@ import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.warungka.app.databinding.ActivityQrMemberBinding;
+import com.warungka.app.domain.SecurityCrypto;
 import com.warungka.app.utils.AvatarUtils;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
-
-import java.util.Locale;
 
 public class QrMemberActivity extends AppCompatActivity {
 
@@ -54,29 +53,27 @@ public class QrMemberActivity extends AppCompatActivity {
 
         binding.btnBackQr.setOnClickListener(v -> finish());
         binding.btnCopyMemberCode.setOnClickListener(v -> copyMemberCode());
-        binding.btnFindGallery.setOnClickListener(v -> {
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.putExtra(MainActivity.EXTRA_INITIAL_TAB, 1);
-            startActivity(intent);
-        });
+        binding.btnFindGallery.setOnClickListener(v ->
+                startActivity(new Intent(this, GalleryDirectoryActivity.class)));
     }
 
     private String buildMemberCode(String email) {
-        String seed = email == null || email.isEmpty() ? "tamu@warungka.app" : email;
-        int value = Math.abs(seed.toLowerCase(Locale.ROOT).hashCode()) % 100000000;
-        return String.format(Locale.US, "WRK-%08d", value);
+        return SecurityCrypto.buildMemberCode(email);
     }
 
     private void renderQrCode(String payload) {
         int size = (int) (240 * getResources().getDisplayMetrics().density);
         try {
             BitMatrix matrix = new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size);
-            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-            for (int x = 0; x < size; x++) {
-                for (int y = 0; y < size; y++) {
-                    bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+            int[] pixels = new int[size * size];
+            for (int y = 0; y < size; y++) {
+                int offset = y * size;
+                for (int x = 0; x < size; x++) {
+                    pixels[offset + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
                 }
             }
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            bitmap.setPixels(pixels, 0, size, 0, 0, size, size);
             binding.imgQrCode.setImageBitmap(bitmap);
         } catch (WriterException e) {
             Toast.makeText(this, "Gagal membuat QR Code", Toast.LENGTH_SHORT).show();

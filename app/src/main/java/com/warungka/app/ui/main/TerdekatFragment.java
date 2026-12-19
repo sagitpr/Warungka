@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -42,6 +44,17 @@ public class TerdekatFragment extends Fragment {
     private WarungKaRepository repository;
     private NearbyStoreAdapter adapter;
     private List<Store> allStores = new ArrayList<>();
+
+    private final ActivityResultLauncher<String[]> locationPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean granted = Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_FINE_LOCATION))
+                        || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION));
+                if (granted) {
+                    checkLocationStatus();
+                } else if (getContext() != null) {
+                    Toast.makeText(getContext(), "Izin lokasi diperlukan untuk mendeteksi toko terdekat", Toast.LENGTH_SHORT).show();
+                }
+            });
 
     @Nullable
     @Override
@@ -85,6 +98,25 @@ public class TerdekatFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshStores();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden) refreshStores();
+    }
+
+    private void refreshStores() {
+        if (binding == null || repository == null) return;
+        allStores = repository.getAllStores();
+        String q = binding.etSearchNearby.getText() != null ? binding.etSearchNearby.getText().toString() : "";
+        filterStores(q);
+    }
+
     private void filterStores(String query) {
         String q = query.trim().toLowerCase(Locale.ROOT);
         if (q.isEmpty()) {
@@ -114,10 +146,10 @@ public class TerdekatFragment extends Fragment {
                 Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
 
         if (!hasPerm) {
-            requestPermissions(new String[]{
+            locationPermLauncher.launch(new String[]{
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
-            }, 401);
+            });
             return;
         }
 
@@ -225,8 +257,9 @@ public class TerdekatFragment extends Fragment {
             }
 
             void bind(Store store) {
+                String status = store.isOpen() ? "Buka" : "Tutup";
                 title.setText(store.getName() + " • " + store.getDistanceKm() + " km");
-                sub.setText("★ " + store.getRating() + " • " + store.getCategory() + " • " + store.getActiveVoucher());
+                sub.setText(status + " • ★ " + store.getRating() + " • " + store.getCategory() + " • " + store.getActiveVoucher());
                 String img = "st-1".equals(store.getId()) ? "img_tas_mendong.png" : "img_payung_geulis.png";
                 Glide.with(TerdekatFragment.this)
                         .load("file:///android_asset/images/" + img)

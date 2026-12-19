@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F6F7F9"
+    android:orientation="vertical"
+    tools:context=".ui.seller.ScanMemberQrActivity">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/emerald_primary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageButton
+            android:id="@+id/btnBackScanMember"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kembali"
+            android:src="@drawable/ic_back"
+            app:tint="@color/surface_white" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:text="Scan QR Member / Kasir"
+                android:textColor="@color/surface_white"
+                android:textSize="15.5sp" />
+
+            <TextView
+                android:id="@+id/tvScanMemberShopSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mitra Toko WarungKa"
+                android:textColor="#D1FAE5"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnToggleFlashQr"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:background="#26FFFFFF"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="Flash: OFF"
+            android:textColor="@color/surface_white"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Camera Preview (ZXing DecoratedBarcodeView at bottom layer + transparent cutout overlay) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:background="#111827">
+
+                <com.journeyapps.barcodescanner.DecoratedBarcodeView
+                    android:id="@+id/memberBarcodeScanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <com.warungka.app.ui.components.QrFinderOverlayView
+                    android:id="@+id/qrFinderOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
+            <!-- Hint label positioned cleanly OUTSIDE the camera scan area -->
+            <TextView
+                android:id="@+id/tvScannerHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Arahkan kamera ke QR Member pembeli"
+                android:textColor="@color/gray_muted"
+                android:textSize="12sp" />
+
+            <!-- Manual Member Code Input (WRK-...) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:backgroundTint="@color/surface_white"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Input Manual ID Member"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etManualMemberCode"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:backgroundTint="#F3F4F6"
+                        android:hint="Contoh: WRK-A1B2C3"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapCharacters"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="13sp" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnSubmitManualCode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_button_emerald"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="14dp"
+                        android:stateListAnimator="@null"
+                        android:text="Cek ID"
+                        android:textAllCaps="false"
+                        android:textColor="@color/surface_white"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Member Confirmation Card -->
+            <LinearLayout
+                android:id="@+id/cardScannedMember"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:backgroundTint="@color/emerald_soft"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvScannedMemberStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Member Terverifikasi"
+                    android:textColor="@color/emerald_primary"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/tvScannedMemberName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-black"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="15sp"
+                    tools:text="Sobat Kriya" />
+
+                <TextView
+                    android:id="@+id/tvScannedMemberCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/gray_muted"
+                    android:textSize="12.5sp"
+                    tools:text="ID: WRK-A1B2C3" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnActionVisitCoins"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_button_emerald"
+                    android:fontFamily="sans-serif-medium"
+                    android:stateListAnimator="@null"
+                    android:text="Catat Kunjungan &amp; Koin Kriya (+25)"
+                    android:textAllCaps="false"
+                    android:textColor="@color/surface_white"
+                    android:textSize="12.5sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnActionConfirmPickup"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_pill_input_selector"
+                    android:backgroundTint="@color/surface_white"
+                    android:fontFamily="sans-serif-medium"
+                    android:stateListAnimator="@null"
+                    android:text="Konfirmasi Pickup Pesanan"
+                    android:textAllCaps="false"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="12.5sp" />
+
+                <TextView
+                    android:id="@+id/btnRescanMember"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:padding="4dp"
+                    android:text="Scan Ulang Member Lain"
+                    android:textColor="@color/emerald_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Recent Scans History -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:fontFamily="sans-serif-black"
+                android:text="Riwayat Scan Terbaru"
+                android:textColor="@color/charcoal_text"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/layoutRecentQrScans"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

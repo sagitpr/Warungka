@@ -33,11 +33,16 @@ import com.warungka.app.databinding.ActivityStoreProfileBinding;
 import com.warungka.app.databinding.ItemStoreCategoryBinding;
 import com.warungka.app.databinding.ItemStoreProductBinding;
 import com.warungka.app.databinding.ItemStoreVoucherBinding;
+import com.warungka.app.domain.PricingCalculator;
 import com.warungka.app.model.Product;
+import com.warungka.app.model.ProductReview;
+import com.warungka.app.model.SellerVideo;
 import com.warungka.app.model.Store;
+import com.warungka.app.model.StoreVoucher;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.product.ProductDetailActivity;
 import com.warungka.app.utils.CurrencyFormatter;
+import com.warungka.app.utils.ImagePathUtils;
 import com.warungka.app.utils.LiquidGlassAnimator;
 
 import java.util.ArrayList;
@@ -50,16 +55,21 @@ import java.util.Map;
 public class StoreProfileActivity extends AppCompatActivity {
 
     public static final String EXTRA_STORE_ID = "extra_store_id";
+    public static final String EXTRA_VIEWER_MODE = "viewer_mode";
+    public static final String MODE_BUYER = "BUYER";
+    public static final String MODE_SELLER_PREVIEW = "SELLER_PREVIEW";
 
     private static final int TAB_TOKO = 0;
     private static final int TAB_PRODUK = 1;
-    private static final int TAB_KATEGORI = 2;
+    private static final int TAB_VIDEO = 2;
+    private static final int TAB_ULASAN = 3;
 
     private enum SortMode { POPULER, TERBARU, TERLARIS, HARGA }
 
     private ActivityStoreProfileBinding binding;
     private WarungKaRepository repository;
     private Store store;
+    private boolean isSellerPreview = false;
 
     private final List<Product> storeProducts = new ArrayList<>();
     private final List<Product> visibleProducts = new ArrayList<>();
@@ -92,6 +102,8 @@ public class StoreProfileActivity extends AppCompatActivity {
         String storeId = getIntent().getStringExtra(EXTRA_STORE_ID);
         if (storeId == null) storeId = "st-1";
 
+        isSellerPreview = MODE_SELLER_PREVIEW.equalsIgnoreCase(getIntent().getStringExtra(EXTRA_VIEWER_MODE));
+
         store = repository.getStoreById(storeId);
         if (store == null) {
             store = new Store("st-1", "Galeri Kriya Bu Siti", "Anyaman & Mainan Lokal",
@@ -100,7 +112,11 @@ public class StoreProfileActivity extends AppCompatActivity {
 
         storeProducts.clear();
         storeProducts.addAll(repository.getProductsByStore(store.getId()));
+        if (!isSellerPreview) {
+            repository.incrementStoreVisitors(store.getId());
+        }
 
+        applyViewerModeHeader();
         bindStoreInfo();
         setupTabs();
         setupProductGrid();
@@ -109,32 +125,81 @@ public class StoreProfileActivity extends AppCompatActivity {
         setupVouchers();
         setupInteractions();
         setSortMode(SortMode.POPULER);
+        if (isSellerPreview) {
+            // Avoid large empty center space in seller preview — open Produk Aktif immediately
+            selectTab(TAB_PRODUK);
+        }
+    }
+
+    private void applyViewerModeHeader() {
+        if (isSellerPreview) {
+            binding.bannerStoreSellerPreview.setVisibility(View.VISIBLE);
+            binding.layoutStoreBuyerActions.setVisibility(View.GONE);
+            binding.btnEditStoreFromPreview.setOnClickListener(v -> {
+                Intent edit = new Intent(this, SellerModeActivity.class);
+                edit.putExtra(SellerModeActivity.EXTRA_OPEN_TAB, 5);
+                startActivity(edit);
+                finish();
+            });
+        } else {
+            binding.bannerStoreSellerPreview.setVisibility(View.GONE);
+            binding.layoutStoreBuyerActions.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (store == null) return;
+        Store refreshed = repository.getStoreById(store.getId());
+        if (refreshed != null) store = refreshed;
+        storeProducts.clear();
+        storeProducts.addAll(repository.getProductsByStore(store.getId()));
+        bindStoreInfo();
+        setupRecommendations();
+        setupCategories();
+        setupVouchers();
+        setupStoreVideos();
+        setupStoreReviews();
+        applyFilterAndSort();
     }
 
     // ==================== HEADER ====================
 
     private void bindStoreInfo() {
         int corner = dp(16);
-        String banner = "file:///android_asset/images/banner_home_kriya.jfif";
+        String banner = (store.getBannerUri() != null && !store.getBannerUri().trim().isEmpty())
+                ? ImagePathUtils.resolve(store.getBannerUri())
+                : "file:///android_asset/images/banner_home_kriya.jfif";
+        String avatar = (store.getAvatarUri() != null && !store.getAvatarUri().trim().isEmpty())
+                ? ImagePathUtils.resolve(store.getAvatarUri())
+                : "file:///android_asset/images/Kustomi_produk.png";
         Glide.with(this).load(banner).centerCrop().into(binding.imgStoreBanner);
         Glide.with(this).load(banner)
                 .transform(new RoundedCorners(corner))
                 .centerCrop()
                 .into(binding.imgGalleryBanner);
         Glide.with(this)
-                .load("file:///android_asset/images/Kustomi_produk.png")
+                .load(avatar)
                 .circleCrop()
                 .error(R.drawable.ic_store)
                 .into(binding.imgStoreAvatar);
 
         binding.tvStoreName.setText(store.getName());
-        binding.tvStoreStats.setText("★ " + store.getRating() + " | " + formatFollowers(store.getFollowers()) + " Pengikut");
-        binding.tvStoreVisitors.setText("Dikunjungi 10RB+ ›");
+        binding.tvStoreChoiceBadge.setText(store.isOpen() ? "BUKA" : "TUTUP");
+        binding.tvStoreChoiceBadge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                getColor(store.isOpen() ? R.color.emerald_primary : R.color.error_red)));
+        binding.tvStoreStats.setText("★ " + store.getRating() + " | " + formatFollowers(store.getFollowers()) + " Pengikut"
+                + (store.isOpen() ? " • Buka" : " • Tutup"));
+        binding.tvStoreVisitors.setText("Dikunjungi " + formatFollowers(Math.max(store.getTotalVisitors(), 1)) + " ›");
         binding.tvArtisanName.setText(store.getName().replace("Galeri Kriya ", "") + " — Pengrajin " + store.getCategory());
-        binding.tvArtisanDesc.setText("Galeri kriya keluarga yang memproduksi "
-                + store.getCategory().toLowerCase(Locale.ROOT)
-                + " secara handmade. Setiap karya dibuat langsung oleh perajin lokal Tasikmalaya dengan bahan alami pilihan.");
-        binding.tvGalleryLocation.setText("Jl. Cihideung, Tasikmalaya • " + store.getDistanceKm() + " km dari lokasi Anda");
+        String desc = store.getDescription() != null && !store.getDescription().trim().isEmpty()
+                ? store.getDescription()
+                : "Galeri kriya lokal yang memproduksi " + store.getCategory().toLowerCase(Locale.ROOT) + " secara handmade.";
+        binding.tvArtisanDesc.setText(desc);
+        String addr = store.getAddress() != null && !store.getAddress().trim().isEmpty()
+                ? store.getAddress() : "Tasikmalaya";
+        binding.tvGalleryLocation.setText(addr + " • " + store.getDistanceKm() + " km • Buka " + store.getOpenHours());
         updateFollowButton();
     }
 
@@ -152,7 +217,7 @@ public class StoreProfileActivity extends AppCompatActivity {
     // ==================== TABS ====================
 
     private void setupTabs() {
-        String[] titles = {"Toko", "Produk", "Kategori"};
+        String[] titles = {"Toko", "Produk Aktif", "Video Produk", "Ulasan Pembeli"};
         for (String title : titles) {
             binding.tabStoreSections.addTab(binding.tabStoreSections.newTab().setText(title));
         }
@@ -176,7 +241,144 @@ public class StoreProfileActivity extends AppCompatActivity {
     private void showTab(int position) {
         binding.contentStoreHome.setVisibility(position == TAB_TOKO ? View.VISIBLE : View.GONE);
         binding.contentStoreProducts.setVisibility(position == TAB_PRODUK ? View.VISIBLE : View.GONE);
-        binding.rvStoreCategories.setVisibility(position == TAB_KATEGORI ? View.VISIBLE : View.GONE);
+        binding.scrollStoreVideos.setVisibility(position == TAB_VIDEO ? View.VISIBLE : View.GONE);
+        binding.scrollStoreReviews.setVisibility(position == TAB_ULASAN ? View.VISIBLE : View.GONE);
+        binding.rvStoreCategories.setVisibility(View.GONE);
+        if (position == TAB_VIDEO) setupStoreVideos();
+        if (position == TAB_ULASAN) setupStoreReviews();
+    }
+
+    private void setupStoreVideos() {
+        binding.contentStoreVideos.removeAllViews();
+        List<SellerVideo> videos = repository.getSellerVideosByShop(store.getId(), true);
+        if (videos.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("Belum ada video karya yang ditayangkan oleh toko ini.");
+            empty.setTextColor(getColor(R.color.gray_muted));
+            empty.setTextSize(13f);
+            binding.contentStoreVideos.addView(empty);
+            return;
+        }
+        int pad = dp(10);
+        for (SellerVideo sv : videos) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            card.setBackgroundResource(R.drawable.bg_pill_input_selector);
+            card.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFF6F7F9));
+            card.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(10);
+            card.setLayoutParams(lp);
+
+            android.widget.ImageView thumb = new android.widget.ImageView(this);
+            LinearLayout.LayoutParams thumbLp = new LinearLayout.LayoutParams(dp(58), dp(92));
+            thumbLp.setMarginEnd(dp(12));
+            thumb.setLayoutParams(thumbLp);
+            thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            thumb.setBackgroundColor(0xFF111827);
+            String cover = (sv.thumbnailPath != null && !sv.thumbnailPath.isEmpty())
+                    ? sv.thumbnailPath : sv.videoPath;
+            Glide.with(this)
+                    .load(ImagePathUtils.resolve(cover))
+                    .transform(new RoundedCorners(dp(8)))
+                    .error(R.drawable.ic_logo_warungka)
+                    .into(thumb);
+
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(LinearLayout.VERTICAL);
+            info.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView title = new TextView(this);
+            title.setText(sv.title);
+            title.setTextColor(getColor(R.color.charcoal_text));
+            title.setTextSize(13.5f);
+            title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+
+            TextView caption = new TextView(this);
+            caption.setText(sv.caption != null && !sv.caption.isEmpty() ? sv.caption : "Video karya asli toko");
+            caption.setTextColor(getColor(R.color.gray_muted));
+            caption.setTextSize(12f);
+            caption.setMaxLines(2);
+            caption.setPadding(0, dp(3), 0, dp(4));
+
+            int tagCount = sv.taggedProductIds != null ? sv.taggedProductIds.size() : 0;
+            TextView meta = new TextView(this);
+            meta.setText("▷ " + com.warungka.app.ui.seller.SellerVideoFragment.formatViews(sv.viewsCount)
+                    + " tayangan" + (tagCount > 0 ? " • " + tagCount + " produk tertaut" : ""));
+            meta.setTextColor(getColor(R.color.emerald_primary));
+            meta.setTextSize(11.5f);
+
+            info.addView(title);
+            info.addView(caption);
+            info.addView(meta);
+            card.addView(thumb);
+            card.addView(info);
+
+            card.setOnClickListener(v -> {
+                repository.incrementSellerVideoViews(sv.id);
+                if (sv.taggedProductId != null && !sv.taggedProductId.isEmpty()) {
+                    Intent i = new Intent(this, ProductDetailActivity.class);
+                    i.putExtra(ProductDetailActivity.EXTRA_PRODUCT_ID, sv.taggedProductId);
+                    if (isSellerPreview) {
+                        i.putExtra(ProductDetailActivity.EXTRA_VIEWER_MODE, ProductDetailActivity.MODE_SELLER);
+                    }
+                    startActivity(i);
+                } else {
+                    Toast.makeText(this, "Memutar " + sv.title, Toast.LENGTH_SHORT).show();
+                }
+                setupStoreVideos();
+            });
+            binding.contentStoreVideos.addView(card);
+        }
+    }
+
+    private void setupStoreReviews() {
+        binding.contentStoreReviews.removeAllViews();
+        List<ProductReview> reviews = repository.getReviewsForStore(store.getId());
+        if (reviews.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("Belum ada ulasan pembeli untuk toko ini.");
+            empty.setTextColor(getColor(R.color.gray_muted));
+            empty.setTextSize(13f);
+            binding.contentStoreReviews.addView(empty);
+            return;
+        }
+        int pad = dp(12);
+        for (ProductReview r : reviews) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackgroundResource(R.drawable.bg_pill_input_selector);
+            card.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFF6F7F9));
+            card.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(8);
+            card.setLayoutParams(lp);
+
+            TextView head = new TextView(this);
+            head.setText(r.getBuyerName() + " • ★ " + r.getRating());
+            head.setTextColor(getColor(R.color.charcoal_text));
+            head.setTextSize(13f);
+            head.setTypeface(head.getTypeface(), android.graphics.Typeface.BOLD);
+
+            TextView prod = new TextView(this);
+            prod.setText(r.getProductName());
+            prod.setTextColor(getColor(R.color.emerald_primary));
+            prod.setTextSize(11.5f);
+
+            TextView body = new TextView(this);
+            body.setText(r.getComment().isEmpty() ? "(Tanpa komentar tertulis)" : r.getComment());
+            body.setTextColor(getColor(R.color.gray_muted));
+            body.setTextSize(12f);
+            body.setPadding(0, dp(3), 0, 0);
+
+            card.addView(head);
+            card.addView(prod);
+            card.addView(body);
+            binding.contentStoreReviews.addView(card);
+        }
     }
 
     private void selectTab(int position) {
@@ -224,22 +426,42 @@ public class StoreProfileActivity extends AppCompatActivity {
 
     private void setupVouchers() {
         binding.layoutVoucherList.removeAllViews();
-        addVoucherRow("Rp15.000", "Min. Rp50rb", "Voucher Toko", "Berlaku untuk semua karya galeri", store.getActiveVoucher());
-        addVoucherRow("Gratis", "Min. Rp100rb", "Gratis Ongkir", "Pengiriman lokal Tasikmalaya", "v-ongkir-" + store.getId());
+        List<StoreVoucher> storeVouchers = repository.getStoreVouchersByStore(store.getId(), true);
+        if (storeVouchers.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("Belum ada voucher toko aktif saat ini.");
+            empty.setTextColor(getColor(R.color.gray_muted));
+            empty.setTextSize(12f);
+            binding.layoutVoucherList.addView(empty);
+            return;
+        }
+        for (StoreVoucher sv : storeVouchers) {
+            addVoucherRow(sv);
+        }
     }
 
-    private void addVoucherRow(String amount, String min, String title, String sub, String voucherId) {
+    private void addVoucherRow(StoreVoucher sv) {
         ItemStoreVoucherBinding row = ItemStoreVoucherBinding.inflate(getLayoutInflater(), binding.layoutVoucherList, false);
-        row.tvVoucherAmount.setText(amount);
-        row.tvVoucherMin.setText(min);
-        row.tvVoucherTitle.setText(title);
-        row.tvVoucherSub.setText(sub);
-        row.btnClaimVoucherRow.setOnClickListener(v -> {
-            repository.claimVoucher(voucherId, title + " " + amount, 15000, 50000, title);
+        row.tvVoucherAmount.setText(CurrencyFormatter.formatRupiah(sv.getDiscountAmount()));
+        row.tvVoucherMin.setText("Min. " + CurrencyFormatter.formatRupiah(sv.getMinSpend()));
+        row.tvVoucherTitle.setText(sv.getTitle());
+        row.tvVoucherSub.setText("Kode: " + sv.getCode() + " • Tersisa " + sv.getRemainingQuota() + " kuota");
+
+        boolean alreadyClaimed = repository.isVoucherClaimed(sv.getId());
+        if (alreadyClaimed) {
             row.btnClaimVoucherRow.setText("Diklaim ✓");
             row.btnClaimVoucherRow.setEnabled(false);
-            Toast.makeText(this, "Voucher berhasil diklaim!", Toast.LENGTH_SHORT).show();
-        });
+        } else {
+            row.btnClaimVoucherRow.setOnClickListener(v -> {
+                if (repository.claimStoreVoucher(sv)) {
+                    row.btnClaimVoucherRow.setText("Diklaim ✓");
+                    row.btnClaimVoucherRow.setEnabled(false);
+                    Toast.makeText(this, "Voucher " + sv.getCode() + " berhasil diklaim!", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Kuota voucher sudah habis", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
         binding.layoutVoucherList.addView(row.getRoot());
     }
 
@@ -301,6 +523,7 @@ public class StoreProfileActivity extends AppCompatActivity {
 
         binding.btnChatStore.setOnClickListener(v -> {
             Intent intent = new Intent(this, ChatRoomActivity.class);
+            intent.putExtra(ChatRoomActivity.EXTRA_THREAD_ROLE, ChatRoomActivity.ROLE_BUYER);
             intent.putExtra(ChatRoomActivity.EXTRA_STORE_ID, store.getId());
             intent.putExtra(ChatRoomActivity.EXTRA_STORE_NAME, store.getName());
             startActivity(intent);
@@ -308,7 +531,7 @@ public class StoreProfileActivity extends AppCompatActivity {
 
         binding.btnStoreVideo.setOnClickListener(v -> {
             Intent intent = new Intent(this, MainActivity.class);
-            intent.putExtra(MainActivity.EXTRA_INITIAL_TAB, 2);
+            intent.putExtra(MainActivity.EXTRA_INITIAL_TAB, 1);
             startActivity(intent);
         });
 
@@ -325,7 +548,7 @@ public class StoreProfileActivity extends AppCompatActivity {
                     share.putExtra(Intent.EXTRA_TEXT, "Lihat " + store.getName() + " di WarungKa!");
                     startActivity(Intent.createChooser(share, "Bagikan toko"));
                 } else if (title.equals("Kunjungi Galeri")) {
-                    Toast.makeText(this, "Alamat galeri: Jl. Cihideung, Tasikmalaya", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Alamat galeri: " + store.getAddress(), Toast.LENGTH_LONG).show();
                 } else {
                     Toast.makeText(this, "Laporan diterima, terima kasih.", Toast.LENGTH_SHORT).show();
                 }
@@ -360,7 +583,7 @@ public class StoreProfileActivity extends AppCompatActivity {
         });
 
         binding.tvStoreVisitors.setOnClickListener(v ->
-                Toast.makeText(this, "Toko ini dikunjungi lebih dari 10 ribu pembeli", Toast.LENGTH_SHORT).show());
+                Toast.makeText(this, "Total kunjungan: " + store.getTotalVisitors() + " pembeli", Toast.LENGTH_SHORT).show());
     }
 
     private void setSortMode(SortMode mode) {
@@ -492,19 +715,32 @@ public class StoreProfileActivity extends AppCompatActivity {
                 b.tvStoreProductName.setText(product.getName());
                 b.tvStoreProductPrice.setText(CurrencyFormatter.formatRupiah(product.getPrice()));
 
-                long original = Math.round((product.getPrice() * 1.15) / 1000.0) * 1000;
-                b.tvStoreProductOriginal.setText(CurrencyFormatter.formatRupiah(original));
-                b.tvStoreProductOriginal.setPaintFlags(
-                        b.tvStoreProductOriginal.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                double orig = product.getOriginalPrice();
+                int discount = PricingCalculator.calculateDiscountPercent(product.getPrice(), orig);
+                if (discount > 0) {
+                    b.tvStoreProductOriginal.setVisibility(View.VISIBLE);
+                    b.tvStoreProductOriginal.setText(CurrencyFormatter.formatRupiah(orig));
+                    b.tvStoreProductOriginal.setPaintFlags(
+                            b.tvStoreProductOriginal.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                } else {
+                    b.tvStoreProductOriginal.setVisibility(View.GONE);
+                }
 
-                int discount = (int) Math.round((1 - product.getPrice() / (double) original) * 100);
-                b.tvStoreProductBadge.setText(product.getSoldCount() >= 200 ? "TERLARIS" : "-" + discount + "%");
+                if (product.getStock() <= 0) {
+                    b.tvStoreProductBadge.setText("HABIS");
+                } else if (product.getSoldCount() >= 200) {
+                    b.tvStoreProductBadge.setText("TERLARIS");
+                } else if (discount > 0) {
+                    b.tvStoreProductBadge.setText("-" + discount + "%");
+                } else {
+                    b.tvStoreProductBadge.setText("BARU");
+                }
 
-                double rating = product.getRating() > 0 ? product.getRating() : 4.8;
+                double rating = product.getRating() > 0 ? product.getRating() : 5.0;
                 b.tvStoreProductMeta.setText("★ " + rating + " • " + product.getSoldCount() + " terjual");
 
                 Glide.with(StoreProfileActivity.this)
-                        .load("file:///android_asset/images/" + product.getImageUrl())
+                        .load(ImagePathUtils.resolve(product.getImageUrl()))
                         .centerCrop()
                         .error(R.drawable.ic_logo_warungka)
                         .into(b.imgStoreProduct);
@@ -512,6 +748,8 @@ public class StoreProfileActivity extends AppCompatActivity {
                 b.getRoot().setOnClickListener(v -> {
                     Intent intent = new Intent(StoreProfileActivity.this, ProductDetailActivity.class);
                     intent.putExtra(ProductDetailActivity.EXTRA_PRODUCT_ID, product.getId());
+                    intent.putExtra(ProductDetailActivity.EXTRA_VIEWER_MODE,
+                            isSellerPreview ? ProductDetailActivity.MODE_SELLER : ProductDetailActivity.MODE_BUYER);
                     startActivity(intent);
                 });
             }

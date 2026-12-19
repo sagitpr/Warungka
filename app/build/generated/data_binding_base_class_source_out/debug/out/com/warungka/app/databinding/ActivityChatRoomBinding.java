@@ -5,7 +5,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -45,6 +47,9 @@ public final class ActivityChatRoomBinding implements ViewBinding {
   public final ImageButton btnToggleQuickActions;
 
   @NonNull
+  public final TextView btnViewOrderFromChat;
+
+  @NonNull
   public final TextView btnVisitStoreFromChat;
 
   @NonNull
@@ -54,13 +59,31 @@ public final class ActivityChatRoomBinding implements ViewBinding {
   public final EditText etChatMessage;
 
   @NonNull
-  public final LinearLayout layoutQuickActions;
+  public final ImageView imgChatContextThumb;
+
+  @NonNull
+  public final ImageView imgChatHeaderIcon;
+
+  @NonNull
+  public final LinearLayout layoutChatContextBar;
+
+  @NonNull
+  public final HorizontalScrollView layoutQuickActions;
 
   @NonNull
   public final RecyclerView rvChatMessages;
 
   @NonNull
+  public final TextView tvChatContextSub;
+
+  @NonNull
+  public final TextView tvChatHeaderInitial;
+
+  @NonNull
   public final TextView tvChatOnlineStatus;
+
+  @NonNull
+  public final TextView tvChatOrderContextBadge;
 
   @NonNull
   public final TextView tvChatStoreName;
@@ -75,11 +98,15 @@ public final class ActivityChatRoomBinding implements ViewBinding {
       @NonNull ImageButton btnBackChatRoom, @NonNull TextView btnQuickOffer,
       @NonNull TextView btnQuickPhoto, @NonNull TextView btnQuickPickup,
       @NonNull AppCompatButton btnSendChat, @NonNull AppCompatButton btnSendContextCard,
-      @NonNull ImageButton btnToggleQuickActions, @NonNull TextView btnVisitStoreFromChat,
-      @NonNull LinearLayout cardStickyContext, @NonNull EditText etChatMessage,
-      @NonNull LinearLayout layoutQuickActions, @NonNull RecyclerView rvChatMessages,
-      @NonNull TextView tvChatOnlineStatus, @NonNull TextView tvChatStoreName,
-      @NonNull TextView tvContextPrice, @NonNull TextView tvContextTitle) {
+      @NonNull ImageButton btnToggleQuickActions, @NonNull TextView btnViewOrderFromChat,
+      @NonNull TextView btnVisitStoreFromChat, @NonNull LinearLayout cardStickyContext,
+      @NonNull EditText etChatMessage, @NonNull ImageView imgChatContextThumb,
+      @NonNull ImageView imgChatHeaderIcon, @NonNull LinearLayout layoutChatContextBar,
+      @NonNull HorizontalScrollView layoutQuickActions, @NonNull RecyclerView rvChatMessages,
+      @NonNull TextView tvChatContextSub, @NonNull TextView tvChatHeaderInitial,
+      @NonNull TextView tvChatOnlineStatus, @NonNull TextView tvChatOrderContextBadge,
+      @NonNull TextView tvChatStoreName, @NonNull TextView tvContextPrice,
+      @NonNull TextView tvContextTitle) {
     this.rootView = rootView;
     this.btnBackChatRoom = btnBackChatRoom;
     this.btnQuickOffer = btnQuickOffer;
@@ -88,12 +115,19 @@ public final class ActivityChatRoomBinding implements ViewBinding {
     this.btnSendChat = btnSendChat;
     this.btnSendContextCard = btnSendContextCard;
     this.btnToggleQuickActions = btnToggleQuickActions;
+    this.btnViewOrderFromChat = btnViewOrderFromChat;
     this.btnVisitStoreFromChat = btnVisitStoreFromChat;
     this.cardStickyContext = cardStickyContext;
     this.etChatMessage = etChatMessage;
+    this.imgChatContextThumb = imgChatContextThumb;
+    this.imgChatHeaderIcon = imgChatHeaderIcon;
+    this.layoutChatContextBar = layoutChatContextBar;
     this.layoutQuickActions = layoutQuickActions;
     this.rvChatMessages = rvChatMessages;
+    this.tvChatContextSub = tvChatContextSub;
+    this.tvChatHeaderInitial = tvChatHeaderInitial;
     this.tvChatOnlineStatus = tvChatOnlineStatus;
+    this.tvChatOrderContextBadge = tvChatOrderContextBadge;
     this.tvChatStoreName = tvChatStoreName;
     this.tvContextPrice = tvContextPrice;
     this.tvContextTitle = tvContextTitle;
@@ -168,6 +202,12 @@ public final class ActivityChatRoomBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnViewOrderFromChat;
+      TextView btnViewOrderFromChat = ViewBindings.findChildViewById(rootView, id);
+      if (btnViewOrderFromChat == null) {
+        break missingId;
+      }
+
       id = R.id.btnVisitStoreFromChat;
       TextView btnVisitStoreFromChat = ViewBindings.findChildViewById(rootView, id);
       if (btnVisitStoreFromChat == null) {
@@ -186,8 +226,26 @@ public final class ActivityChatRoomBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.imgChatContextThumb;
+      ImageView imgChatContextThumb = ViewBindings.findChildViewById(rootView, id);
+      if (imgChatContextThumb == null) {
+        break missingId;
+      }
+
+      id = R.id.imgChatHeaderIcon;
+      ImageView imgChatHeaderIcon = ViewBindings.findChildViewById(rootView, id);
+      if (imgChatHeaderIcon == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutChatContextBar;
+      LinearLayout layoutChatContextBar = ViewBindings.findChildViewById(rootView, id);
+      if (layoutChatContextBar == null) {
+        break missingId;
+      }
+
       id = R.id.layoutQuickActions;
-      LinearLayout layoutQuickActions = ViewBindings.findChildViewById(rootView, id);
+      HorizontalScrollView layoutQuickActions = ViewBindings.findChildViewById(rootView, id);
       if (layoutQuickActions == null) {
         break missingId;
       }
@@ -198,9 +256,27 @@ public final class ActivityChatRoomBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvChatContextSub;
+      TextView tvChatContextSub = ViewBindings.findChildViewById(rootView, id);
+      if (tvChatContextSub == null) {
+        break missingId;
+      }
+
+      id = R.id.tvChatHeaderInitial;
+      TextView tvChatHeaderInitial = ViewBindings.findChildViewById(rootView, id);
+      if (tvChatHeaderInitial == null) {
+        break missingId;
+      }
+
       id = R.id.tvChatOnlineStatus;
       TextView tvChatOnlineStatus = ViewBindings.findChildViewById(rootView, id);
       if (tvChatOnlineStatus == null) {
+        break missingId;
+      }
+
+      id = R.id.tvChatOrderContextBadge;
+      TextView tvChatOrderContextBadge = ViewBindings.findChildViewById(rootView, id);
+      if (tvChatOrderContextBadge == null) {
         break missingId;
       }
 
@@ -224,8 +300,10 @@ public final class ActivityChatRoomBinding implements ViewBinding {
 
       return new ActivityChatRoomBinding((LinearLayout) rootView, btnBackChatRoom, btnQuickOffer,
           btnQuickPhoto, btnQuickPickup, btnSendChat, btnSendContextCard, btnToggleQuickActions,
-          btnVisitStoreFromChat, cardStickyContext, etChatMessage, layoutQuickActions,
-          rvChatMessages, tvChatOnlineStatus, tvChatStoreName, tvContextPrice, tvContextTitle);
+          btnViewOrderFromChat, btnVisitStoreFromChat, cardStickyContext, etChatMessage,
+          imgChatContextThumb, imgChatHeaderIcon, layoutChatContextBar, layoutQuickActions,
+          rvChatMessages, tvChatContextSub, tvChatHeaderInitial, tvChatOnlineStatus,
+          tvChatOrderContextBadge, tvChatStoreName, tvContextPrice, tvContextTitle);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

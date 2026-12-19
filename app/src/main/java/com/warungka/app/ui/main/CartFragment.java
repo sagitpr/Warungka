@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -39,17 +40,29 @@ public class CartFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         repository = WarungKaRepository.getInstance(requireContext());
-        adapter = new CartAdapter((item, newQty) -> {
-            repository.updateCartQuantity(item.getId(), newQty);
-            refreshCart();
-        });
+        adapter = new CartAdapter(
+                (item, newQty) -> {
+                    boolean ok = repository.updateCartQuantity(item.getId(), newQty);
+                    if (!ok) {
+                        Toast.makeText(requireContext(), "Jumlah melebihi stok tersedia", Toast.LENGTH_SHORT).show();
+                    }
+                    refreshCart();
+                },
+                (item, selected) -> {
+                    repository.setCartItemSelected(item.getId(), selected);
+                    updateTotalsOnly();
+                }
+        );
 
         binding.rvCartItems.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvCartItems.setAdapter(adapter);
 
         binding.btnCheckout.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), CheckoutActivity.class);
-            startActivity(intent);
+            if (repository.getSelectedCartItems().isEmpty()) {
+                Toast.makeText(requireContext(), "Pilih minimal 1 produk untuk checkout", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(requireContext(), CheckoutActivity.class));
         });
     }
 
@@ -61,21 +74,26 @@ public class CartFragment extends Fragment {
 
     private void refreshCart() {
         List<CartItem> items = repository.getCartItems();
-        double total = 0;
-        for (CartItem item : items) {
-            total += item.getSubtotal();
-        }
-
         if (items.isEmpty()) {
             binding.tvEmptyCart.setVisibility(View.VISIBLE);
             binding.rvCartItems.setVisibility(View.GONE);
             binding.btnCheckout.setEnabled(false);
+            binding.tvTotalAmount.setText(CurrencyFormatter.formatRupiah(0));
         } else {
             binding.tvEmptyCart.setVisibility(View.GONE);
             binding.rvCartItems.setVisibility(View.VISIBLE);
-            binding.btnCheckout.setEnabled(true);
             adapter.setCartItems(items);
+            updateTotalsOnly();
         }
+    }
+
+    private void updateTotalsOnly() {
+        List<CartItem> selected = repository.getSelectedCartItems();
+        double total = 0;
+        for (CartItem item : selected) {
+            total += item.getSubtotal();
+        }
+        binding.btnCheckout.setEnabled(!selected.isEmpty());
         binding.tvTotalAmount.setText(CurrencyFormatter.formatRupiah(total));
     }
 

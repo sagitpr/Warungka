@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RatingBar;
 import android.widget.TextView;
@@ -22,10 +23,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivityOrderListBinding;
 import com.warungka.app.databinding.ItemOrderCardBinding;
+import com.warungka.app.domain.OrderStateMachine;
 import com.warungka.app.model.Order;
 import com.warungka.app.repository.WarungKaRepository;
+import com.warungka.app.ui.checkout.QrisBottomSheet;
 import com.warungka.app.utils.CurrencyFormatter;
 import com.warungka.app.utils.LiquidGlassAnimator;
+import com.warungka.app.utils.NotificationHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +43,14 @@ public class OrderListActivity extends AppCompatActivity {
     private OrderAdapter adapter;
 
     private final String[] tabLabels = {"Belum Bayar", "Dikemas", "Dikirim / Diambil", "Beri Penilaian", "Pengembalian"};
-    private final String[] tabStatuses = {"BELUM_BAYAR", "DIKEMAS", "DIKIRIM", "PENILAIAN", "PENGEMBALIAN"};
-    private int selectedTab = 1; // Default: Dikemas
+    private final String[] tabStatuses = {
+            OrderStateMachine.STATUS_UNPAID,
+            OrderStateMachine.STATUS_PACKED,
+            OrderStateMachine.STATUS_SHIPPED,
+            OrderStateMachine.STATUS_TO_REVIEW,
+            OrderStateMachine.STATUS_RETURN
+    };
+    private int selectedTab = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,18 +119,77 @@ public class OrderListActivity extends AppCompatActivity {
         }
     }
 
+    private void showPayDialog(Order order) {
+        String[] methods = {"QRIS Terverifikasi", "Saldo WarungKa", "Batalkan Pesanan"};
+        new AlertDialog.Builder(this)
+                .setTitle("Bayar Pesanan " + order.getOrderNumber())
+                .setItems(methods, (d, which) -> {
+                    if (which == 0) {
+                        QrisBottomSheet sheet = QrisBottomSheet.newInstance(order.getGrandTotal());
+                        sheet.setOnPaymentConfirmedListener(() -> {
+                            repository.payUnpaidOrder(order.getOrderId(), "QRIS");
+                            Toast.makeText(this, "Pembayaran berhasil! Pesanan dikemas.", Toast.LENGTH_SHORT).show();
+                            loadOrders();
+                        });
+                        sheet.show(getSupportFragmentManager(), "PayUnpaidQris");
+                    } else if (which == 1) {
+                        if (repository.payUnpaidOrder(order.getOrderId(), "Saldo WarungKa")) {
+                            Toast.makeText(this, "Lunas dengan Saldo WarungKa!", Toast.LENGTH_SHORT).show();
+                            loadOrders();
+                        } else {
+                            Toast.makeText(this, "Saldo tidak mencukupi", Toast.LENGTH_SHORT).show();
+                        }
+                    } else {
+                        repository.cancelOrder(order.getOrderId(), "Dibatalkan pembeli sebelum bayar");
+                        Toast.makeText(this, "Pesanan dibatalkan & stok dikembalikan", Toast.LENGTH_SHORT).show();
+                        loadOrders();
+                    }
+                })
+                .show();
+    }
+
+    private void showReturnDialog(Order order) {
+        EditText etReason = new EditText(this);
+        etReason.setHint("Alasan pengembalian (cth: barang rusak/tidak sesuai)");
+        new AlertDialog.Builder(this)
+                .setTitle("Ajukan Pengembalian")
+                .setMessage(order.getOrderNumber())
+                .setView(etReason)
+                .setPositiveButton("Ajukan", (d, w) -> {
+                    String reason = etReason.getText().toString().trim();
+                    if (reason.isEmpty()) reason = "Barang tidak sesuai pesanan";
+                    repository.requestReturn(order.getOrderId(), reason);
+                    Toast.makeText(this, "Pengajuan pengembalian dikirim ke toko", Toast.LENGTH_SHORT).show();
+                    loadOrders();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
     private void showRatingDialog(Order order) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(pad, pad / 2, pad, 0);
+
         RatingBar ratingBar = new RatingBar(this);
         ratingBar.setNumStars(5);
         ratingBar.setStepSize(1f);
         ratingBar.setRating(5f);
 
+        EditText etComment = new EditText(this);
+        etComment.setHint("Tulis pengalaman belanja karya kriya ini...");
+
+        layout.addView(ratingBar);
+        layout.addView(etComment);
+
         new AlertDialog.Builder(this)
                 .setTitle("Nilai Karya Kriya")
-                .setMessage("Beri rating untuk pesanan " + order.getOrderNumber() + " dan dapatkan +50 Koin Kriya!")
-                .setView(ratingBar)
+                .setMessage("Beri rating untuk " + order.getOrderNumber() + " & dapatkan +50 Koin Kriya!")
+                .setView(layout)
                 .setPositiveButton("Kirim Ulasan", (d, w) -> {
-                    repository.submitOrderReview(order.getOrderId());
+                    repository.submitOrderReview(order.getOrderId(), ratingBar.getRating(),
+                            etComment.getText().toString().trim());
                     Toast.makeText(this, "Terima kasih! +50 Koin Kriya ditambahkan", Toast.LENGTH_SHORT).show();
                     loadOrders();
                 })
@@ -163,39 +232,87 @@ public class OrderListActivity extends AppCompatActivity {
             }
 
             void bind(Order order) {
-                String storeName = !order.getItems().isEmpty() && order.getItems().get(0).getProduct() != null
-                        ? order.getItems().get(0).getProduct().getCategory() : "Galeri Kriya";
-                String summary = !order.getItems().isEmpty() && order.getItems().get(0).getProduct() != null
-                        ? order.getItems().get(0).getProduct().getName() : "Produk Kriya";
+                String storeName = order.getStoreName() != null ? order.getStoreName() : "Galeri Kriya";
+                String summary = order.getItemsSummary() != null ? order.getItemsSummary() : "Produk Kriya";
+
+                String meta = order.getOrderNumber();
+                if (order.getTrackingNumber() != null && !order.getTrackingNumber().isEmpty()) {
+                    meta += " • Resi: " + order.getTrackingNumber();
+                } else if (order.getPickupCode() != null && !order.getPickupCode().isEmpty()) {
+                    meta += " • Kode Ambil: " + order.getPickupCode();
+                } else if (order.getReturnReason() != null && !order.getReturnReason().isEmpty()) {
+                    meta += " • Alasan: " + order.getReturnReason();
+                }
 
                 b.tvOrderStoreName.setText(storeName);
-                b.tvOrderStatusBadge.setText(order.getStatus());
-                b.tvOrderNumber.setText(order.getOrderNumber());
+                b.tvOrderStatusBadge.setText(OrderStateMachine.getDisplayLabel(order.getStatus()));
+                b.tvOrderNumber.setText(meta);
                 b.tvOrderItemsSummary.setText(summary);
                 b.tvOrderTotal.setText(CurrencyFormatter.formatRupiah(order.getGrandTotal()));
 
+                b.getRoot().setOnLongClickListener(v -> {
+                    if (OrderStateMachine.STATUS_SHIPPED.equals(order.getStatus())
+                            || OrderStateMachine.STATUS_TO_REVIEW.equals(order.getStatus())) {
+                        showReturnDialog(order);
+                        return true;
+                    }
+                    if (OrderStateMachine.STATUS_PACKED.equals(order.getStatus())) {
+                        new AlertDialog.Builder(OrderListActivity.this)
+                                .setTitle("Batalkan Pesanan?")
+                                .setMessage("Dana akan dikembalikan ke Saldo WarungKa dan stok dipulihkan.")
+                                .setPositiveButton("Ya, Batalkan", (d, w) -> {
+                                    repository.cancelOrder(order.getOrderId(), "Dibatalkan pembeli");
+                                    loadOrders();
+                                })
+                                .setNegativeButton("Tidak", null)
+                                .show();
+                        return true;
+                    }
+                    return false;
+                });
+
                 switch (order.getStatus()) {
-                    case "DIKIRIM":
+                    case OrderStateMachine.STATUS_UNPAID:
+                        b.btnOrderAction.setText("Bayar Sekarang");
+                        b.btnOrderAction.setOnClickListener(v -> showPayDialog(order));
+                        break;
+                    case OrderStateMachine.STATUS_SHIPPED:
                         b.btnOrderAction.setText("Pesanan Diterima");
                         b.btnOrderAction.setOnClickListener(v -> {
-                            repository.updateOrderStatus(order.getOrderId(), "PENILAIAN");
-                            Toast.makeText(OrderListActivity.this, "Pesanan diterima!", Toast.LENGTH_SHORT).show();
+                            repository.updateOrderStatus(order.getOrderId(), OrderStateMachine.STATUS_TO_REVIEW);
+                            NotificationHelper.notifyOrderUpdate(OrderListActivity.this,
+                                    "Pesanan Selesai", "Beri ulasan " + order.getOrderNumber() + " untuk +50 Koin Kriya!", 3);
+                            Toast.makeText(OrderListActivity.this, "Pesanan diterima! Silakan beri penilaian.", Toast.LENGTH_SHORT).show();
                             loadOrders();
                         });
                         break;
-                    case "PENILAIAN":
+                    case OrderStateMachine.STATUS_TO_REVIEW:
                         b.btnOrderAction.setText("Nilai Produk");
                         b.btnOrderAction.setOnClickListener(v -> showRatingDialog(order));
                         break;
+                    case OrderStateMachine.STATUS_RETURN:
+                        b.btnOrderAction.setText("Chat Penjual");
+                        b.btnOrderAction.setOnClickListener(v -> openStoreChat(order));
+                        break;
                     default:
                         b.btnOrderAction.setText("Chat Penjual");
-                        b.btnOrderAction.setOnClickListener(v -> {
-                            Intent intent = new Intent(OrderListActivity.this, ChatRoomActivity.class);
-                            intent.putExtra(ChatRoomActivity.EXTRA_STORE_NAME, storeName);
-                            startActivity(intent);
-                        });
+                        b.btnOrderAction.setOnClickListener(v -> openStoreChat(order));
                         break;
                 }
+            }
+
+            private void openStoreChat(Order order) {
+                Intent intent = new Intent(OrderListActivity.this, ChatRoomActivity.class);
+                intent.putExtra(ChatRoomActivity.EXTRA_THREAD_ROLE, ChatRoomActivity.ROLE_BUYER);
+                intent.putExtra(ChatRoomActivity.EXTRA_STORE_ID,
+                        order.getStoreId() != null ? order.getStoreId() : "st-1");
+                intent.putExtra(ChatRoomActivity.EXTRA_STORE_NAME,
+                        order.getStoreName() != null ? order.getStoreName() : "Galeri Kriya");
+                intent.putExtra(ChatRoomActivity.EXTRA_CONTEXT_TYPE, "ORDER");
+                intent.putExtra(ChatRoomActivity.EXTRA_ORDER_ID, order.getOrderNumber());
+                intent.putExtra(ChatRoomActivity.EXTRA_FULFILLMENT_TYPE,
+                        order.getFulfillmentType() != null ? order.getFulfillmentType() : "DELIVERY");
+                startActivity(intent);
             }
         }
     }

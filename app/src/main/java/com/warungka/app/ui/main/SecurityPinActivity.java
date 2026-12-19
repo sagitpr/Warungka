@@ -1,6 +1,5 @@
 package com.warungka.app.ui.main;
 
-import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -16,15 +15,22 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivitySecurityPinBinding;
 import com.warungka.app.databinding.DialogPinSetupBinding;
+import com.warungka.app.domain.InputValidator;
+import com.warungka.app.model.LoginDevice;
+import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class SecurityPinActivity extends AppCompatActivity {
 
     private ActivitySecurityPinBinding binding;
     private SessionManager sessionManager;
+    private WarungKaRepository repository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,6 +39,7 @@ public class SecurityPinActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
+        repository = WarungKaRepository.getInstance(this);
 
         binding.btnBackSecurity.setOnClickListener(v -> finish());
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnSetPin);
@@ -59,7 +66,7 @@ public class SecurityPinActivity extends AppCompatActivity {
     }
 
     private boolean hasPin() {
-        return sessionManager.getSaldoPin() != null && sessionManager.getSaldoPin().length() == 6;
+        return sessionManager.hasSaldoPin();
     }
 
     private void updatePinStatus() {
@@ -89,10 +96,10 @@ public class SecurityPinActivity extends AppCompatActivity {
                     String confirm = dialogBinding.etConfirmPin.getText().toString().trim();
 
                     String error = null;
-                    if (hasPin && !current.equals(sessionManager.getSaldoPin())) {
+                    if (hasPin && !sessionManager.verifySaldoPin(current)) {
                         error = "PIN saat ini salah";
-                    } else if (newPin.length() != 6) {
-                        error = "PIN harus tepat 6 digit";
+                    } else if (!InputValidator.isValidPin(newPin)) {
+                        error = "PIN harus tepat 6 digit angka";
                     } else if (!newPin.equals(confirm)) {
                         error = "Konfirmasi PIN tidak sama";
                     }
@@ -139,15 +146,20 @@ public class SecurityPinActivity extends AppCompatActivity {
                 .setOnClickListener(v -> {
                     String oldPass = etOld.getText().toString().trim();
                     String newPass = etNew.getText().toString().trim();
-                    if (TextUtils.isEmpty(oldPass)) {
+                    if (sessionManager.hasPasswordHash() && !sessionManager.verifyPassword(oldPass)) {
+                        etOld.setError("Kata sandi saat ini tidak cocok");
+                        return;
+                    }
+                    if (!sessionManager.hasPasswordHash() && TextUtils.isEmpty(oldPass)) {
                         etOld.setError("Masukkan kata sandi saat ini");
                         return;
                     }
-                    if (newPass.length() < 6) {
+                    if (!InputValidator.isValidPassword(newPass)) {
                         etNew.setError("Minimal 6 karakter");
                         return;
                     }
-                    Toast.makeText(this, "Kata sandi diperbarui", Toast.LENGTH_SHORT).show();
+                    sessionManager.setPassword(newPass);
+                    Toast.makeText(this, "Kata sandi berhasil diperbarui & dienkripsi", Toast.LENGTH_SHORT).show();
                     dialog.dismiss();
                 }));
         dialog.show();
@@ -155,11 +167,13 @@ public class SecurityPinActivity extends AppCompatActivity {
 
     private void populateDevices() {
         binding.layoutLoginDevices.removeAllViews();
-
-        String currentDevice = Build.MANUFACTURER + " " + Build.MODEL;
-        addDeviceRow(currentDevice, "Aktif sekarang • Android " + Build.VERSION.RELEASE, true);
-        addDeviceRow("Chrome di Windows", "Terakhir aktif 2 hari lalu", false);
-        addDeviceRow("TikTok App", "Terakhir aktif 5 hari lalu", false);
+        List<LoginDevice> devices = repository.getLoginDevices();
+        SimpleDateFormat fmt = new SimpleDateFormat("dd MMM yyyy, HH:mm", new Locale("in", "ID"));
+        for (LoginDevice d : devices) {
+            String subtitle = (d.current ? "Aktif sekarang • " : "Terakhir aktif " + fmt.format(new Date(d.lastActiveAt)) + " • ")
+                    + d.osVersion;
+            addDeviceRow(d.deviceName, subtitle, d.current);
+        }
     }
 
     private void addDeviceRow(String title, String subtitle, boolean current) {

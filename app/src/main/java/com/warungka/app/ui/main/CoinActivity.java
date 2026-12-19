@@ -26,14 +26,26 @@ public class CoinActivity extends AppCompatActivity {
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnDailyCheckIn);
 
         binding.btnBackCoin.setOnClickListener(v -> finish());
+        refreshCheckInState();
+
         binding.btnDailyCheckIn.setOnClickListener(v -> {
             int updated = repository.dailyCheckInCoins();
+            if (updated < 0) {
+                Toast.makeText(this, "Anda sudah check-in hari ini!", Toast.LENGTH_SHORT).show();
+                refreshCheckInState();
+                return;
+            }
             binding.tvCoinTotal.setText(updated + " Koin");
-            binding.btnDailyCheckIn.setEnabled(false);
-            binding.btnDailyCheckIn.setText("Check-in Hari Ini Selesai ✓");
+            refreshCheckInState();
             Toast.makeText(this, "+50 Koin Kriya ditambahkan!", Toast.LENGTH_SHORT).show();
         });
 
         binding.tvCoinTotal.setText(repository.getKoinKriya() + " Koin");
+    }
+
+    private void refreshCheckInState() {
+        boolean done = repository.hasCheckedInToday();
+        binding.btnDailyCheckIn.setEnabled(!done);
+        binding.btnDailyCheckIn.setText(done ? "Check-in Hari Ini Selesai ✓" : "Check-in Harian (+50 Koin)");
     }
 }

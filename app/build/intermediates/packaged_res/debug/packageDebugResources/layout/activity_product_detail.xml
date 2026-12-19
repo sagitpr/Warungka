@@ -18,19 +18,30 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Hero Image Header with Back & Wishlist Heart -->
+            <!-- Hero Multi-Slide Image Gallery with Back, Wishlist Heart & Indicator -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="300dp"
                 android:background="#F3F4F6">
 
-                <ImageView
-                    android:id="@+id/imgProductHero"
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/vpProductGallery"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="Foto Produk Kriya"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_logo_warungka" />
+                    android:layout_height="match_parent" />
+
+                <TextView
+                    android:id="@+id/tvGalleryIndicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="14dp"
+                    android:background="#99000000"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/surface_white"
+                    android:textSize="11.5sp"
+                    tools:text="1 / 3" />
 
                 <ImageButton
                     android:id="@+id/btnBack"
@@ -63,6 +74,37 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
+                <!-- SELLER-ONLY Preview Banner -->
+                <LinearLayout
+                    android:id="@+id/bannerSellerPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:background="@color/emerald_soft"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="Mode Mitra"
+                        android:src="@drawable/ic_store"
+                        app:tint="@color/emerald_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Mode Pratinjau Mitra — Aksi beli &amp; keranjang disembunyikan"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/tvDetailPrice"
                     android:layout_width="wrap_content"
@@ -90,6 +132,62 @@
                     android:textColor="@color/gray_muted"
                     android:textSize="12sp"
                     tools:text="Anyaman • ★ 4.9 • 210 Terjual" />
+
+                <!-- Operational Badges: Titipan Warga & Service Chips (Pickup / Delivery + Ongkir) -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvBadgeConsignment"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="#FEF3C7"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="10dp"
+                            android:text="Titipan Warga"
+                            android:textColor="#92400E"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/chipServicePickup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@color/emerald_soft"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="10dp"
+                            android:text="Ambil di Toko"
+                            android:textColor="@color/emerald_primary"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/chipServiceDelivery"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:background="#F3F4F6"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="10dp"
+                            android:text="Antar Lokal"
+                            android:textColor="@color/charcoal_text"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </HorizontalScrollView>
 
                 <View
                     android:layout_width="match_parent"
@@ -120,14 +218,34 @@
                         android:layout_weight="1"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/tvDetailStoreName"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-black"
-                            android:text="Galeri Kriya Bu Siti"
-                            android:textColor="@color/charcoal_text"
-                            android:textSize="14sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvDetailStoreName"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-black"
+                                android:text="Galeri Kriya Bu Siti"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tvDetailStoreStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:background="@color/emerald_soft"
+                                android:fontFamily="sans-serif-medium"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="1dp"
+                                android:text="Buka"
+                                android:textColor="@color/emerald_primary"
+                                android:textSize="10sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvDetailStoreDist"
@@ -174,46 +292,314 @@
                     android:textColor="@color/gray_muted"
                     android:textSize="13.5sp" />
 
-                <View
+                <!-- SELLER-ONLY Internal Metadata Card (SKU, Komisi Consignment, Stok & Riwayat) -->
+                <LinearLayout
+                    android:id="@+id/cardSellerProductInfo"
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginVertical="16dp"
-                    android:background="#EEEEEE" />
-
-                <TextView
-                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-black"
-                    android:text="Opsi Kustomisasi / Varian"
-                    android:textColor="@color/charcoal_text"
-                    android:textSize="15sp" />
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_pill_input_selector"
+                    android:backgroundTint="#F9FAFB"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="Info Internal Mitra"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:id="@+id/tvSellerInternalSku"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/tvSellerInternalConsignment"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/tvSellerInternalStockHistory"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/containerCustomNote"
+                    android:id="@+id/layoutBuyerCustomSection"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_pill_input_selector"
-                    android:paddingHorizontal="14dp">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
-                    <EditText
-                        android:id="@+id/etCustomNote"
+                    <View
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@android:color/transparent"
-                        android:hint="Catatan ukuran, motif, atau grafir nama (opsional)"
-                        android:importantForAutofill="no"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="#EEEEEE" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="Opsi Kustomisasi / Varian"
                         android:textColor="@color/charcoal_text"
-                        android:textColorHint="@color/gray_muted"
-                        android:textSize="13sp" />
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:id="@+id/containerCustomNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:paddingHorizontal="14dp">
+
+                        <EditText
+                            android:id="@+id/etCustomNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@android:color/transparent"
+                            android:hint="Catatan ukuran, motif, atau grafir nama (opsional)"
+                            android:importantForAutofill="no"
+                            android:textColor="@color/charcoal_text"
+                            android:textColorHint="@color/gray_muted"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <!-- Quantity Stepper capped by available stock -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Jumlah Beli"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/tvQtyStockHint"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Stok tersedia: 0"
+                                android:textColor="@color/gray_muted"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_pill_input_selector"
+                            android:backgroundTint="#F3F4F6"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnQtyMinus"
+                                android:layout_width="36dp"
+                                android:layout_height="match_parent"
+                                android:fontFamily="sans-serif-black"
+                                android:gravity="center"
+                                android:text="−"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:id="@+id/tvQtyValue"
+                                android:layout_width="34dp"
+                                android:layout_height="match_parent"
+                                android:fontFamily="sans-serif-black"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:id="@+id/btnQtyPlus"
+                                android:layout_width="36dp"
+                                android:layout_height="match_parent"
+                                android:fontFamily="sans-serif-black"
+                                android:gravity="center"
+                                android:text="+"
+                                android:textColor="@color/emerald_primary"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Verified Product Reviews Section -->
+                <LinearLayout
+                    android:id="@+id/sectionProductReviews"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="#EEEEEE" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-black"
+                                android:text="Ulasan &amp; Rating Pembeli"
+                                android:textColor="@color/charcoal_text"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/tvProductReviewSummary"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="★ 0.0 • 0 ulasan"
+                                android:textColor="@color/emerald_primary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnWriteProductReview"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_button_emerald"
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingHorizontal="12dp"
+                            android:stateListAnimator="@null"
+                            android:text="Tulis Ulasan &amp; Rating"
+                            android:textAllCaps="false"
+                            android:textColor="@color/surface_white"
+                            android:textSize="11.5sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/layoutProductReviewFilters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <LinearLayout
+                        android:id="@+id/layoutProductReviewList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- Public Product Q&A / Comments Section -->
+                <LinearLayout
+                    android:id="@+id/sectionProductQuestions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="#EEEEEE" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="Diskusi / Komentar Produk"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutProductQuestionList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/etProductQuestion"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_pill_input_selector"
+                            android:backgroundTint="#F3F4F6"
+                            android:hint="Tanya stok, bahan, atau ukuran..."
+                            android:importantForAutofill="no"
+                            android:inputType="textCapSentences"
+                            android:paddingHorizontal="12dp"
+                            android:textColor="@color/charcoal_text"
+                            android:textColorHint="@color/gray_muted"
+                            android:textSize="12.5sp" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnSendProductQuestion"
+                            android:layout_width="68dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_button_emerald"
+                            android:fontFamily="sans-serif-medium"
+                            android:stateListAnimator="@null"
+                            android:text="Kirim"
+                            android:textAllCaps="false"
+                            android:textColor="@color/surface_white"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Sticky Bottom Bar (3 Mandatory Buttons: Chat Penjual, + Keranjang, Beli Sekarang) -->
+    <!-- BUYER Sticky Bottom Bar -->
     <LinearLayout
+        android:id="@+id/layoutBuyerBottomBar"
         android:layout_width="match_parent"
         android:layout_height="72dp"
         android:layout_gravity="bottom"
@@ -252,10 +638,52 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1.15"
-            android:background="@drawable/bg_liquid_button"
+            android:background="@drawable/bg_button_emerald"
             android:fontFamily="sans-serif-medium"
             android:stateListAnimator="@null"
             android:text="Beli Sekarang"
+            android:textAllCaps="false"
+            android:textColor="@color/surface_white"
+            android:textSize="13.5sp" />
+    </LinearLayout>
+
+    <!-- SELLER Sticky Bottom Bar (Edit Produk / Arsipkan) -->
+    <LinearLayout
+        android:id="@+id/layoutSellerBottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom"
+        android:background="@color/surface_white"
+        android:elevation="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSellerToggleArchive"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_voucher_outline_btn"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="Arsipkan"
+            android:textAllCaps="false"
+            android:textColor="@color/charcoal_text"
+            android:textSize="13.5sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSellerEditProduct"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1.3"
+            android:background="@drawable/bg_button_emerald"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="Edit Produk"
             android:textAllCaps="false"
             android:textColor="@color/surface_white"
             android:textSize="13.5sp" />

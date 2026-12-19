@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -15,6 +14,7 @@ import androidx.appcompat.widget.AppCompatButton;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import androidx.viewpager2.widget.ViewPager2;
 import com.warungka.app.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -23,6 +23,9 @@ import java.lang.String;
 public final class ActivityProductDetailBinding implements ViewBinding {
   @NonNull
   private final CoordinatorLayout rootView;
+
+  @NonNull
+  public final LinearLayout bannerSellerPreview;
 
   @NonNull
   public final AppCompatButton btnAddToCart;
@@ -37,10 +40,37 @@ public final class ActivityProductDetailBinding implements ViewBinding {
   public final ImageButton btnChatSeller;
 
   @NonNull
+  public final TextView btnQtyMinus;
+
+  @NonNull
+  public final TextView btnQtyPlus;
+
+  @NonNull
+  public final AppCompatButton btnSellerEditProduct;
+
+  @NonNull
+  public final AppCompatButton btnSellerToggleArchive;
+
+  @NonNull
+  public final AppCompatButton btnSendProductQuestion;
+
+  @NonNull
   public final TextView btnVisitStoreDetail;
 
   @NonNull
   public final ImageButton btnWishlist;
+
+  @NonNull
+  public final AppCompatButton btnWriteProductReview;
+
+  @NonNull
+  public final LinearLayout cardSellerProductInfo;
+
+  @NonNull
+  public final TextView chipServiceDelivery;
+
+  @NonNull
+  public final TextView chipServicePickup;
 
   @NonNull
   public final LinearLayout containerCustomNote;
@@ -49,7 +79,34 @@ public final class ActivityProductDetailBinding implements ViewBinding {
   public final EditText etCustomNote;
 
   @NonNull
-  public final ImageView imgProductHero;
+  public final EditText etProductQuestion;
+
+  @NonNull
+  public final LinearLayout layoutBuyerBottomBar;
+
+  @NonNull
+  public final LinearLayout layoutBuyerCustomSection;
+
+  @NonNull
+  public final LinearLayout layoutProductQuestionList;
+
+  @NonNull
+  public final LinearLayout layoutProductReviewFilters;
+
+  @NonNull
+  public final LinearLayout layoutProductReviewList;
+
+  @NonNull
+  public final LinearLayout layoutSellerBottomBar;
+
+  @NonNull
+  public final LinearLayout sectionProductQuestions;
+
+  @NonNull
+  public final LinearLayout sectionProductReviews;
+
+  @NonNull
+  public final TextView tvBadgeConsignment;
 
   @NonNull
   public final TextView tvDetailCategory;
@@ -67,33 +124,103 @@ public final class ActivityProductDetailBinding implements ViewBinding {
   public final TextView tvDetailStoreName;
 
   @NonNull
+  public final TextView tvDetailStoreStatus;
+
+  @NonNull
   public final TextView tvDetailTitle;
 
+  @NonNull
+  public final TextView tvGalleryIndicator;
+
+  @NonNull
+  public final TextView tvProductReviewSummary;
+
+  @NonNull
+  public final TextView tvQtyStockHint;
+
+  @NonNull
+  public final TextView tvQtyValue;
+
+  @NonNull
+  public final TextView tvSellerInternalConsignment;
+
+  @NonNull
+  public final TextView tvSellerInternalSku;
+
+  @NonNull
+  public final TextView tvSellerInternalStockHistory;
+
+  @NonNull
+  public final ViewPager2 vpProductGallery;
+
   private ActivityProductDetailBinding(@NonNull CoordinatorLayout rootView,
-      @NonNull AppCompatButton btnAddToCart, @NonNull ImageButton btnBack,
-      @NonNull AppCompatButton btnBuyNow, @NonNull ImageButton btnChatSeller,
-      @NonNull TextView btnVisitStoreDetail, @NonNull ImageButton btnWishlist,
-      @NonNull LinearLayout containerCustomNote, @NonNull EditText etCustomNote,
-      @NonNull ImageView imgProductHero, @NonNull TextView tvDetailCategory,
+      @NonNull LinearLayout bannerSellerPreview, @NonNull AppCompatButton btnAddToCart,
+      @NonNull ImageButton btnBack, @NonNull AppCompatButton btnBuyNow,
+      @NonNull ImageButton btnChatSeller, @NonNull TextView btnQtyMinus,
+      @NonNull TextView btnQtyPlus, @NonNull AppCompatButton btnSellerEditProduct,
+      @NonNull AppCompatButton btnSellerToggleArchive,
+      @NonNull AppCompatButton btnSendProductQuestion, @NonNull TextView btnVisitStoreDetail,
+      @NonNull ImageButton btnWishlist, @NonNull AppCompatButton btnWriteProductReview,
+      @NonNull LinearLayout cardSellerProductInfo, @NonNull TextView chipServiceDelivery,
+      @NonNull TextView chipServicePickup, @NonNull LinearLayout containerCustomNote,
+      @NonNull EditText etCustomNote, @NonNull EditText etProductQuestion,
+      @NonNull LinearLayout layoutBuyerBottomBar, @NonNull LinearLayout layoutBuyerCustomSection,
+      @NonNull LinearLayout layoutProductQuestionList,
+      @NonNull LinearLayout layoutProductReviewFilters,
+      @NonNull LinearLayout layoutProductReviewList, @NonNull LinearLayout layoutSellerBottomBar,
+      @NonNull LinearLayout sectionProductQuestions, @NonNull LinearLayout sectionProductReviews,
+      @NonNull TextView tvBadgeConsignment, @NonNull TextView tvDetailCategory,
       @NonNull TextView tvDetailDescription, @NonNull TextView tvDetailPrice,
       @NonNull TextView tvDetailStoreDist, @NonNull TextView tvDetailStoreName,
-      @NonNull TextView tvDetailTitle) {
+      @NonNull TextView tvDetailStoreStatus, @NonNull TextView tvDetailTitle,
+      @NonNull TextView tvGalleryIndicator, @NonNull TextView tvProductReviewSummary,
+      @NonNull TextView tvQtyStockHint, @NonNull TextView tvQtyValue,
+      @NonNull TextView tvSellerInternalConsignment, @NonNull TextView tvSellerInternalSku,
+      @NonNull TextView tvSellerInternalStockHistory, @NonNull ViewPager2 vpProductGallery) {
     this.rootView = rootView;
+    this.bannerSellerPreview = bannerSellerPreview;
     this.btnAddToCart = btnAddToCart;
     this.btnBack = btnBack;
     this.btnBuyNow = btnBuyNow;
     this.btnChatSeller = btnChatSeller;
+    this.btnQtyMinus = btnQtyMinus;
+    this.btnQtyPlus = btnQtyPlus;
+    this.btnSellerEditProduct = btnSellerEditProduct;
+    this.btnSellerToggleArchive = btnSellerToggleArchive;
+    this.btnSendProductQuestion = btnSendProductQuestion;
     this.btnVisitStoreDetail = btnVisitStoreDetail;
     this.btnWishlist = btnWishlist;
+    this.btnWriteProductReview = btnWriteProductReview;
+    this.cardSellerProductInfo = cardSellerProductInfo;
+    this.chipServiceDelivery = chipServiceDelivery;
+    this.chipServicePickup = chipServicePickup;
     this.containerCustomNote = containerCustomNote;
     this.etCustomNote = etCustomNote;
-    this.imgProductHero = imgProductHero;
+    this.etProductQuestion = etProductQuestion;
+    this.layoutBuyerBottomBar = layoutBuyerBottomBar;
+    this.layoutBuyerCustomSection = layoutBuyerCustomSection;
+    this.layoutProductQuestionList = layoutProductQuestionList;
+    this.layoutProductReviewFilters = layoutProductReviewFilters;
+    this.layoutProductReviewList = layoutProductReviewList;
+    this.layoutSellerBottomBar = layoutSellerBottomBar;
+    this.sectionProductQuestions = sectionProductQuestions;
+    this.sectionProductReviews = sectionProductReviews;
+    this.tvBadgeConsignment = tvBadgeConsignment;
     this.tvDetailCategory = tvDetailCategory;
     this.tvDetailDescription = tvDetailDescription;
     this.tvDetailPrice = tvDetailPrice;
     this.tvDetailStoreDist = tvDetailStoreDist;
     this.tvDetailStoreName = tvDetailStoreName;
+    this.tvDetailStoreStatus = tvDetailStoreStatus;
     this.tvDetailTitle = tvDetailTitle;
+    this.tvGalleryIndicator = tvGalleryIndicator;
+    this.tvProductReviewSummary = tvProductReviewSummary;
+    this.tvQtyStockHint = tvQtyStockHint;
+    this.tvQtyValue = tvQtyValue;
+    this.tvSellerInternalConsignment = tvSellerInternalConsignment;
+    this.tvSellerInternalSku = tvSellerInternalSku;
+    this.tvSellerInternalStockHistory = tvSellerInternalStockHistory;
+    this.vpProductGallery = vpProductGallery;
   }
 
   @Override
@@ -123,6 +250,12 @@ public final class ActivityProductDetailBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.bannerSellerPreview;
+      LinearLayout bannerSellerPreview = ViewBindings.findChildViewById(rootView, id);
+      if (bannerSellerPreview == null) {
+        break missingId;
+      }
+
       id = R.id.btnAddToCart;
       AppCompatButton btnAddToCart = ViewBindings.findChildViewById(rootView, id);
       if (btnAddToCart == null) {
@@ -147,6 +280,36 @@ public final class ActivityProductDetailBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnQtyMinus;
+      TextView btnQtyMinus = ViewBindings.findChildViewById(rootView, id);
+      if (btnQtyMinus == null) {
+        break missingId;
+      }
+
+      id = R.id.btnQtyPlus;
+      TextView btnQtyPlus = ViewBindings.findChildViewById(rootView, id);
+      if (btnQtyPlus == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerEditProduct;
+      AppCompatButton btnSellerEditProduct = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerEditProduct == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerToggleArchive;
+      AppCompatButton btnSellerToggleArchive = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerToggleArchive == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSendProductQuestion;
+      AppCompatButton btnSendProductQuestion = ViewBindings.findChildViewById(rootView, id);
+      if (btnSendProductQuestion == null) {
+        break missingId;
+      }
+
       id = R.id.btnVisitStoreDetail;
       TextView btnVisitStoreDetail = ViewBindings.findChildViewById(rootView, id);
       if (btnVisitStoreDetail == null) {
@@ -156,6 +319,30 @@ public final class ActivityProductDetailBinding implements ViewBinding {
       id = R.id.btnWishlist;
       ImageButton btnWishlist = ViewBindings.findChildViewById(rootView, id);
       if (btnWishlist == null) {
+        break missingId;
+      }
+
+      id = R.id.btnWriteProductReview;
+      AppCompatButton btnWriteProductReview = ViewBindings.findChildViewById(rootView, id);
+      if (btnWriteProductReview == null) {
+        break missingId;
+      }
+
+      id = R.id.cardSellerProductInfo;
+      LinearLayout cardSellerProductInfo = ViewBindings.findChildViewById(rootView, id);
+      if (cardSellerProductInfo == null) {
+        break missingId;
+      }
+
+      id = R.id.chipServiceDelivery;
+      TextView chipServiceDelivery = ViewBindings.findChildViewById(rootView, id);
+      if (chipServiceDelivery == null) {
+        break missingId;
+      }
+
+      id = R.id.chipServicePickup;
+      TextView chipServicePickup = ViewBindings.findChildViewById(rootView, id);
+      if (chipServicePickup == null) {
         break missingId;
       }
 
@@ -171,9 +358,63 @@ public final class ActivityProductDetailBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.imgProductHero;
-      ImageView imgProductHero = ViewBindings.findChildViewById(rootView, id);
-      if (imgProductHero == null) {
+      id = R.id.etProductQuestion;
+      EditText etProductQuestion = ViewBindings.findChildViewById(rootView, id);
+      if (etProductQuestion == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutBuyerBottomBar;
+      LinearLayout layoutBuyerBottomBar = ViewBindings.findChildViewById(rootView, id);
+      if (layoutBuyerBottomBar == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutBuyerCustomSection;
+      LinearLayout layoutBuyerCustomSection = ViewBindings.findChildViewById(rootView, id);
+      if (layoutBuyerCustomSection == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutProductQuestionList;
+      LinearLayout layoutProductQuestionList = ViewBindings.findChildViewById(rootView, id);
+      if (layoutProductQuestionList == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutProductReviewFilters;
+      LinearLayout layoutProductReviewFilters = ViewBindings.findChildViewById(rootView, id);
+      if (layoutProductReviewFilters == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutProductReviewList;
+      LinearLayout layoutProductReviewList = ViewBindings.findChildViewById(rootView, id);
+      if (layoutProductReviewList == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutSellerBottomBar;
+      LinearLayout layoutSellerBottomBar = ViewBindings.findChildViewById(rootView, id);
+      if (layoutSellerBottomBar == null) {
+        break missingId;
+      }
+
+      id = R.id.sectionProductQuestions;
+      LinearLayout sectionProductQuestions = ViewBindings.findChildViewById(rootView, id);
+      if (sectionProductQuestions == null) {
+        break missingId;
+      }
+
+      id = R.id.sectionProductReviews;
+      LinearLayout sectionProductReviews = ViewBindings.findChildViewById(rootView, id);
+      if (sectionProductReviews == null) {
+        break missingId;
+      }
+
+      id = R.id.tvBadgeConsignment;
+      TextView tvBadgeConsignment = ViewBindings.findChildViewById(rootView, id);
+      if (tvBadgeConsignment == null) {
         break missingId;
       }
 
@@ -207,16 +448,78 @@ public final class ActivityProductDetailBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvDetailStoreStatus;
+      TextView tvDetailStoreStatus = ViewBindings.findChildViewById(rootView, id);
+      if (tvDetailStoreStatus == null) {
+        break missingId;
+      }
+
       id = R.id.tvDetailTitle;
       TextView tvDetailTitle = ViewBindings.findChildViewById(rootView, id);
       if (tvDetailTitle == null) {
         break missingId;
       }
 
-      return new ActivityProductDetailBinding((CoordinatorLayout) rootView, btnAddToCart, btnBack,
-          btnBuyNow, btnChatSeller, btnVisitStoreDetail, btnWishlist, containerCustomNote,
-          etCustomNote, imgProductHero, tvDetailCategory, tvDetailDescription, tvDetailPrice,
-          tvDetailStoreDist, tvDetailStoreName, tvDetailTitle);
+      id = R.id.tvGalleryIndicator;
+      TextView tvGalleryIndicator = ViewBindings.findChildViewById(rootView, id);
+      if (tvGalleryIndicator == null) {
+        break missingId;
+      }
+
+      id = R.id.tvProductReviewSummary;
+      TextView tvProductReviewSummary = ViewBindings.findChildViewById(rootView, id);
+      if (tvProductReviewSummary == null) {
+        break missingId;
+      }
+
+      id = R.id.tvQtyStockHint;
+      TextView tvQtyStockHint = ViewBindings.findChildViewById(rootView, id);
+      if (tvQtyStockHint == null) {
+        break missingId;
+      }
+
+      id = R.id.tvQtyValue;
+      TextView tvQtyValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvQtyValue == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerInternalConsignment;
+      TextView tvSellerInternalConsignment = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerInternalConsignment == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerInternalSku;
+      TextView tvSellerInternalSku = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerInternalSku == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerInternalStockHistory;
+      TextView tvSellerInternalStockHistory = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerInternalStockHistory == null) {
+        break missingId;
+      }
+
+      id = R.id.vpProductGallery;
+      ViewPager2 vpProductGallery = ViewBindings.findChildViewById(rootView, id);
+      if (vpProductGallery == null) {
+        break missingId;
+      }
+
+      return new ActivityProductDetailBinding((CoordinatorLayout) rootView, bannerSellerPreview,
+          btnAddToCart, btnBack, btnBuyNow, btnChatSeller, btnQtyMinus, btnQtyPlus,
+          btnSellerEditProduct, btnSellerToggleArchive, btnSendProductQuestion, btnVisitStoreDetail,
+          btnWishlist, btnWriteProductReview, cardSellerProductInfo, chipServiceDelivery,
+          chipServicePickup, containerCustomNote, etCustomNote, etProductQuestion,
+          layoutBuyerBottomBar, layoutBuyerCustomSection, layoutProductQuestionList,
+          layoutProductReviewFilters, layoutProductReviewList, layoutSellerBottomBar,
+          sectionProductQuestions, sectionProductReviews, tvBadgeConsignment, tvDetailCategory,
+          tvDetailDescription, tvDetailPrice, tvDetailStoreDist, tvDetailStoreName,
+          tvDetailStoreStatus, tvDetailTitle, tvGalleryIndicator, tvProductReviewSummary,
+          tvQtyStockHint, tvQtyValue, tvSellerInternalConsignment, tvSellerInternalSku,
+          tvSellerInternalStockHistory, vpProductGallery);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

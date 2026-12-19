@@ -1,22 +1,22 @@
 -- Merging decision tree log ---
 data
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:85:17-88:66
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:85:17-88:66
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:85:17-88:66
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:104:17-107:66
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:104:17-107:66
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:104:17-107:66
 	android:host
 		INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:87:21-57
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:106:21-57
 	android:scheme
 		INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:86:21-61
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:105:21-61
 	android:pathPrefix
 		INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:88:21-63
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:107:21-63
 manifest
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-196:12
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-196:12
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-196:12
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-196:12
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-264:12
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-264:12
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-264:12
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:2:1-264:12
 MERGED from [androidx.databinding:viewbinding:8.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\9366fe6c218e686fb6cdf00a9d1e3e51\transformed\viewbinding-8.4.1\AndroidManifest.xml:2:1-7:12
 MERGED from [com.google.android.material:material:1.12.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\17afa4d33dda01c9d784f35e2b6c6589\transformed\material-1.12.0\AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.1.4] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\9945ef5e857a77a747af210ac91e32b4\transformed\constraintlayout-2.1.4\AndroidManifest.xml:2:1-11:12
@@ -91,43 +91,55 @@ uses-permission#android.permission.INTERNET
 ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:5:5-67
 	android:name
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:5:22-64
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:6:5-79
+MERGED from [androidx.media3:media3-exoplayer:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\340e5f9e063497b27f927ceb413619dd\transformed\media3-exoplayer-1.4.1\AndroidManifest.xml:22:5-79
+MERGED from [androidx.media3:media3-exoplayer:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\340e5f9e063497b27f927ceb413619dd\transformed\media3-exoplayer-1.4.1\AndroidManifest.xml:22:5-79
+MERGED from [androidx.media3:media3-common:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\e777e53ab987ce88fe8198755234c631\transformed\media3-common-1.4.1\AndroidManifest.xml:22:5-79
+MERGED from [androidx.media3:media3-common:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\e777e53ab987ce88fe8198755234c631\transformed\media3-common-1.4.1\AndroidManifest.xml:22:5-79
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:6:22-76
 uses-permission#android.permission.CAMERA
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:6:5-65
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:7:5-65
 MERGED from [com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:22:5-65
 MERGED from [com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:22:5-65
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:6:22-62
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:7:22-62
 uses-permission#android.permission.ACCESS_FINE_LOCATION
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:7:5-79
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:8:5-79
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:7:22-76
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:8:22-76
 uses-permission#android.permission.ACCESS_COARSE_LOCATION
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:8:5-81
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:9:5-81
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:8:22-78
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:9:22-78
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:10:5-77
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:10:22-74
 uses-feature#android.hardware.camera
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:10:5-12:36
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:12:5-14:36
 MERGED from [com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:25:5-27:36
 MERGED from [com.journeyapps:zxing-android-embedded:4.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f6d6cdfe5c2879e0b12a8f20c8e71b01\transformed\zxing-android-embedded-4.3.0\AndroidManifest.xml:25:5-27:36
 	android:required
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:12:9-33
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:14:9-33
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:11:9-47
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:13:9-47
 queries
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:15:5-18:15
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:17:5-20:15
 MERGED from [com.tiktok.open.sdk:tiktok-open-sdk-share:2.4.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f0d6b782848a3fc279cc5d72af0ef5db\transformed\tiktok-open-sdk-share-2.4.0\AndroidManifest.xml:9:5-13:15
 MERGED from [com.tiktok.open.sdk:tiktok-open-sdk-share:2.4.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\f0d6b782848a3fc279cc5d72af0ef5db\transformed\tiktok-open-sdk-share-2.4.0\AndroidManifest.xml:9:5-13:15
 package#com.zhiliaoapp.musically
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:16:9-60
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:18:9-60
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:16:18-57
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:18:18-57
 package#com.ss.android.ugc.trill
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:17:9-60
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:19:9-60
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:17:18-57
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:19:18-57
 application
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:20:5-194:19
-INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:20:5-194:19
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:22:5-262:19
+INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:22:5-262:19
 MERGED from [com.google.android.material:material:1.12.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\17afa4d33dda01c9d784f35e2b6c6589\transformed\material-1.12.0\AndroidManifest.xml:22:5-20
 MERGED from [com.google.android.material:material:1.12.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\17afa4d33dda01c9d784f35e2b6c6589\transformed\material-1.12.0\AndroidManifest.xml:22:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.1.4] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\9945ef5e857a77a747af210ac91e32b4\transformed\constraintlayout-2.1.4\AndroidManifest.xml:9:5-20
@@ -151,257 +163,377 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] C:\Users\Th
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.13.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\bbb37bc7f1ccc4489a9a3d339f57d382\transformed\core-1.13.0\AndroidManifest.xml:28:18-86
 	android:supportsRtl
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:25:9-35
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:30:9-35
 	android:label
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:23:9-41
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:28:9-41
+	android:fullBackupContent
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:26:9-54
 	android:roundIcon
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:24:9-54
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:29:9-54
 	android:icon
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:22:9-43
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:27:9-43
 	android:allowBackup
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:21:9-35
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:24:9-36
 	android:theme
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:26:9-46
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:31:9-46
+	android:dataExtractionRules
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:25:9-65
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:23:9-44
 activity#com.warungka.app.ui.onboarding.SplashActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:29:9-37:20
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:34:9-43:20
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:37:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:31:13-36
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:36:13-36
 	android:theme
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:32:13-57
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:38:13-57
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:30:13-57
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:35:13-57
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:33:13-36:29
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:39:13-42:29
 action#android.intent.action.MAIN
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:34:17-69
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:40:17-69
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:34:25-66
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:40:25-66
 category#android.intent.category.LAUNCHER
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:35:17-77
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:41:17-77
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:35:27-74
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:41:27-74
 activity#com.warungka.app.ui.onboarding.OnboardingActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:40:9-42:40
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:46:9-49:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:49:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:42:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:48:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:41:13-61
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:47:13-61
 activity#com.warungka.app.ui.help.HelpCenterActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:45:9-47:40
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:52:9-55:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:55:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:47:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:54:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:46:13-55
-activity#com.warungka.app.ui.auth.LoginActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:50:9-53:58
-	android:windowSoftInputMode
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:53:13-55
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:52:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:51:13-50
-activity#com.warungka.app.ui.auth.RegisterActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:55:9-58:58
+activity#com.warungka.app.ui.auth.LoginActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:58:9-62:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:61:13-49
 	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:58:13-55
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:62:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:57:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:60:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:56:13-53
-activity#com.warungka.app.ui.auth.ForgotPasswordActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:60:9-63:58
-	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:63:13-55
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:62:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:61:13-59
-activity#com.warungka.app.ui.auth.OtpVerificationActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:65:9-68:58
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:59:13-50
+activity#com.warungka.app.ui.auth.SellerLoginActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:64:9-68:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:67:13-49
 	android:windowSoftInputMode
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:68:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:67:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:66:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:66:13-60
-activity#com.warungka.app.ui.auth.ResetPasswordActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:70:9-73:58
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:65:13-56
+activity#com.warungka.app.ui.auth.RegisterActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:70:9-74:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:73:13-49
 	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:73:13-55
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:74:13-55
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:72:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:71:13-58
-activity#com.warungka.app.ui.auth.TikTokAuthCallbackActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:77:9-90:20
-	android:launchMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:80:13-44
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:79:13-36
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:78:13-63
-intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:warungka.app+data:pathPrefix:/tiktok/callback+data:scheme:https
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:81:13-89:29
-action#android.intent.action.VIEW
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:82:17-69
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:82:25-66
-category#android.intent.category.DEFAULT
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:83:17-76
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:83:27-73
-category#android.intent.category.BROWSABLE
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:84:17-78
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:84:27-75
-activity#com.warungka.app.ui.main.MainActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:93:9-95:40
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:95:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:94:13-49
-activity#com.warungka.app.ui.main.CartActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:97:9-99:40
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:99:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:98:13-49
-activity#com.warungka.app.ui.main.ChatListActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:101:9-103:40
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:103:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:102:13-53
-activity#com.warungka.app.ui.main.ChatRoomActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:105:9-108:58
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:71:13-53
+activity#com.warungka.app.ui.auth.ForgotPasswordActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:76:9-80:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:79:13-49
 	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:108:13-55
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:80:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:107:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:78:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:106:13-53
-activity#com.warungka.app.ui.main.StoreProfileActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:110:9-112:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:77:13-59
+activity#com.warungka.app.ui.auth.OtpVerificationActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:82:9-86:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:85:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:86:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:112:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:84:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:111:13-57
-activity#com.warungka.app.ui.main.OrderHistoryActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:114:9-116:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:83:13-60
+activity#com.warungka.app.ui.auth.ResetPasswordActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:88:9-92:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:91:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:92:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:116:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:90:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:115:13-57
-activity#com.warungka.app.ui.main.OrderListActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:118:9-120:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:89:13-58
+activity#com.warungka.app.ui.auth.TikTokAuthCallbackActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:96:9-109:20
+	android:launchMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:99:13-44
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:120:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:98:13-36
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:119:13-54
-activity#com.warungka.app.ui.main.WalletActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:122:9-124:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:97:13-63
+intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:warungka.app+data:pathPrefix:/tiktok/callback+data:scheme:https
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:100:13-108:29
+action#android.intent.action.VIEW
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:101:17-69
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:101:25-66
+category#android.intent.category.DEFAULT
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:102:17-76
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:102:27-73
+category#android.intent.category.BROWSABLE
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:103:17-78
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:103:27-75
+activity#com.warungka.app.ui.main.MainActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:112:9-115:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:115:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:114:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:113:13-49
+activity#com.warungka.app.ui.main.CartActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:117:9-120:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:120:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:119:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:118:13-49
+activity#com.warungka.app.ui.main.ChatListActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:122:9-125:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:125:13-49
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:124:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:123:13-51
-activity#com.warungka.app.ui.main.CoinActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:126:9-128:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:123:13-53
+activity#com.warungka.app.ui.main.ChatRoomActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:127:9-131:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:130:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:131:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:128:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:129:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:127:13-49
-activity#com.warungka.app.ui.main.WishlistActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:130:9-132:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:128:13-53
+activity#com.warungka.app.ui.main.StoreProfileActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:133:9-136:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:136:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:132:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:135:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:131:13-53
-activity#com.warungka.app.ui.main.RecentlyViewedActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:134:9-136:40
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:136:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:135:13-59
-activity#com.warungka.app.ui.main.AddressListActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:138:9-140:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:134:13-57
+activity#com.warungka.app.ui.main.ShopBuyerActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:138:9-141:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:141:13-49
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:140:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:139:13-56
-activity#com.warungka.app.ui.main.SearchActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:142:9-145:58
-	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:145:13-55
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:139:13-54
+activity#com.warungka.app.ui.main.OrderHistoryActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:143:9-146:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:146:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:144:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:145:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:143:13-51
-activity#com.warungka.app.ui.main.SellerModeActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:147:9-149:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:144:13-57
+activity#com.warungka.app.ui.main.OrderListActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:148:9-151:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:151:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:149:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:150:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:148:13-55
-activity#com.warungka.app.ui.main.TikTokImportActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:151:9-153:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:149:13-54
+activity#com.warungka.app.ui.main.WalletActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:153:9-156:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:156:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:153:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:155:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:152:13-57
-activity#com.warungka.app.ui.main.ProfileSectionActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:155:9-157:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:154:13-51
+activity#com.warungka.app.ui.main.CoinActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:158:9-161:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:161:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:157:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:160:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:156:13-59
-activity#com.warungka.app.ui.main.QrMemberActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:159:9-161:40
-	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:161:13-37
-	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:160:13-53
-activity#com.warungka.app.ui.main.AccountSettingsActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:163:9-166:58
-	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:166:13-55
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:159:13-49
+activity#com.warungka.app.ui.main.WishlistActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:163:9-166:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:166:13-49
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:165:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:164:13-60
-activity#com.warungka.app.ui.main.SecurityPinActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:168:9-171:58
-	android:windowSoftInputMode
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:171:13-55
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:164:13-53
+activity#com.warungka.app.ui.main.RecentlyViewedActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:168:9-171:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:171:13-49
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:170:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:169:13-56
-activity#com.warungka.app.ui.product.ProductDetailActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:174:9-176:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:169:13-59
+activity#com.warungka.app.ui.main.AddressListActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:173:9-176:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:176:13-49
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:176:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:175:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:175:13-61
-activity#com.warungka.app.ui.checkout.CheckoutActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:179:9-181:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:174:13-56
+activity#com.warungka.app.ui.main.SearchActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:178:9-182:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:181:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:182:13-55
 	android:exported
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:181:13-37
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:180:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:180:13-57
-activity#com.warungka.app.ui.checkout.ReceiptSuccessActivity
-ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:184:9-186:40
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:179:13-51
+activity#com.warungka.app.ui.main.GalleryDirectoryActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:184:9-187:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:187:13-49
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:186:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:185:13-63
-activity#com.warungka.app.ui.scanner.SmartScanActivity
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:185:13-61
+activity#com.warungka.app.ui.main.SellerModeActivity
 ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:189:9-192:52
 	android:screenOrientation
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:192:13-49
 	android:exported
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:191:13-37
 	android:name
-		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:190:13-57
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:190:13-55
+activity#com.warungka.app.ui.main.ShopSellerDashboardActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:194:9-197:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:197:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:196:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:195:13-64
+activity#com.warungka.app.ui.main.TikTokImportActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:199:9-202:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:202:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:201:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:200:13-57
+activity#com.warungka.app.ui.seller.UploadVideoActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:204:9-208:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:207:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:208:13-55
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:206:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:205:13-58
+activity#com.warungka.app.ui.seller.ScanMemberQrActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:210:9-214:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:213:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:214:13-55
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:212:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:211:13-59
+activity#com.warungka.app.ui.main.ProfileSectionActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:216:9-219:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:219:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:218:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:217:13-59
+activity#com.warungka.app.ui.main.QrMemberActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:221:9-224:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:224:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:223:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:222:13-53
+activity#com.warungka.app.ui.main.AccountSettingsActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:226:9-230:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:229:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:230:13-55
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:228:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:227:13-60
+activity#com.warungka.app.ui.main.SecurityPinActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:232:9-236:58
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:235:13-49
+	android:windowSoftInputMode
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:236:13-55
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:234:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:233:13-56
+activity#com.warungka.app.ui.product.ProductDetailActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:239:9-242:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:242:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:241:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:240:13-61
+activity#com.warungka.app.ui.checkout.CheckoutActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:245:9-248:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:248:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:247:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:246:13-57
+activity#com.warungka.app.ui.checkout.ReceiptSuccessActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:251:9-254:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:254:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:253:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:252:13-63
+activity#com.warungka.app.ui.scanner.SmartScanActivity
+ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:257:9-260:52
+	android:screenOrientation
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:260:13-49
+	android:exported
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:259:13-37
+	android:name
+		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:258:13-57
 uses-sdk
 INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml
@@ -534,12 +666,6 @@ MERGED from [androidx.annotation:annotation-experimental:1.4.0] C:\Users\ThinkPa
 		INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml
 	android:minSdkVersion
 		INJECTED from C:\Developer\warungka\app\src\main\AndroidManifest.xml
-uses-permission#android.permission.ACCESS_NETWORK_STATE
-ADDED from [androidx.media3:media3-exoplayer:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\340e5f9e063497b27f927ceb413619dd\transformed\media3-exoplayer-1.4.1\AndroidManifest.xml:22:5-79
-MERGED from [androidx.media3:media3-common:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\e777e53ab987ce88fe8198755234c631\transformed\media3-common-1.4.1\AndroidManifest.xml:22:5-79
-MERGED from [androidx.media3:media3-common:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\e777e53ab987ce88fe8198755234c631\transformed\media3-common-1.4.1\AndroidManifest.xml:22:5-79
-	android:name
-		ADDED from [androidx.media3:media3-exoplayer:1.4.1] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\340e5f9e063497b27f927ceb413619dd\transformed\media3-exoplayer-1.4.1\AndroidManifest.xml:22:22-76
 provider#androidx.startup.InitializationProvider
 ADDED from [androidx.emoji2:emoji2:1.3.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\18ea4aef5dbdf105ecd26232dc18b140\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
 MERGED from [androidx.lifecycle:lifecycle-process:2.8.0] C:\Users\ThinkPad\.gradle\caches\8.10.2\transforms\6c8f6e1a750ee10d3dad9e370efe4e59\transformed\lifecycle-process-2.8.0\AndroidManifest.xml:24:9-32:20

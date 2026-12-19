@@ -102,10 +102,6 @@ public class VoucherAdapter extends RecyclerView.Adapter<VoucherAdapter.VoucherV
             LiquidGlassAnimator.attachLiquidPressEffect(binding.btnClaimVoucher);
 
             binding.btnClaimVoucher.setOnClickListener(v -> {
-                if (!item.claimed) {
-                    item.claimed = true;
-                    updateButtonState(true);
-                }
                 if (listener != null) {
                     listener.onVoucherAction(item);
                 }

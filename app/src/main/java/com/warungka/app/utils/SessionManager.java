@@ -2,6 +2,10 @@ package com.warungka.app.utils;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.text.TextUtils;
+
+import com.warungka.app.data.network.WarungKaNetworkClient;
+import com.warungka.app.domain.SecurityCrypto;
 
 public class SessionManager {
     private static final String PREF_NAME = "warungka_session";
@@ -15,10 +19,13 @@ public class SessionManager {
     private static final String KEY_USER_BIO = "user_bio";
     private static final String KEY_USER_PHONE = "user_phone";
     private static final String KEY_SALDO_PIN = "saldo_pin";
+    private static final String KEY_PASSWORD_HASH = "local_password_hash";
     private static final String KEY_BIOMETRIC = "biometric_enabled";
     private static final String KEY_NOTIF_ORDER = "notif_order";
     private static final String KEY_NOTIF_PROMO = "notif_promo";
     private static final String KEY_LANGUAGE = "app_language";
+    private static final String KEY_ACTIVE_SELLER_STORE = "active_seller_store_id";
+    private static final String KEY_LAST_CHECKIN_DATE = "last_checkin_date";
 
     private static final String KEY_TT_VERIFIER = "tt_code_verifier";
     private static final String KEY_TT_ACCESS = "tt_access_token";
@@ -36,6 +43,32 @@ public class SessionManager {
         this.context = context.getApplicationContext();
         pref = this.context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         editor = pref.edit();
+        migrateLegacySecrets();
+    }
+
+    /** Moves any legacy plaintext TikTok tokens / PIN into EncryptedSharedPreferences. */
+    private void migrateLegacySecrets() {
+        try {
+            if (pref.contains(KEY_TT_ACCESS)) {
+                String legacyAccess = pref.getString(KEY_TT_ACCESS, "");
+                if (!TextUtils.isEmpty(legacyAccess) && TextUtils.isEmpty(SecurePrefs.getString(context, KEY_TT_ACCESS, ""))) {
+                    SecurePrefs.putString(context, KEY_TT_ACCESS, legacyAccess);
+                    SecurePrefs.putString(context, KEY_TT_REFRESH, pref.getString(KEY_TT_REFRESH, ""));
+                    SecurePrefs.putString(context, KEY_TT_OPEN_ID, pref.getString(KEY_TT_OPEN_ID, ""));
+                    SecurePrefs.putLong(context, KEY_TT_EXPIRES_AT, pref.getLong(KEY_TT_EXPIRES_AT, 0L));
+                }
+                editor.remove(KEY_TT_ACCESS)
+                        .remove(KEY_TT_REFRESH)
+                        .remove(KEY_TT_OPEN_ID)
+                        .remove(KEY_TT_EXPIRES_AT)
+                        .apply();
+            }
+            String storedPin = SecurePrefs.getString(context, KEY_SALDO_PIN, "");
+            if (!TextUtils.isEmpty(storedPin) && !SecurityCrypto.isHashed(storedPin)) {
+                SecurePrefs.putString(context, KEY_SALDO_PIN, SecurityCrypto.hashSecret(storedPin));
+            }
+        } catch (RuntimeException ignored) {
+        }
     }
 
     public void setLoggedIn(boolean isLoggedIn) {
@@ -72,7 +105,7 @@ public class SessionManager {
     }
 
     public double getWalletBalance() {
-        return Double.longBitsToDouble(pref.getLong(KEY_WALLET_BALANCE, Double.doubleToRawLongBits(250000.0)));
+        return Double.longBitsToDouble(pref.getLong(KEY_WALLET_BALANCE, Double.doubleToRawLongBits(0.0)));
     }
 
     public void setWalletBalance(double balance) {
@@ -81,7 +114,7 @@ public class SessionManager {
     }
 
     public int getKoinKriya() {
-        return pref.getInt(KEY_KOIN_KRIYA, 1450);
+        return pref.getInt(KEY_KOIN_KRIYA, 0);
     }
 
     public void setKoinKriya(int coins) {
@@ -100,8 +133,49 @@ public class SessionManager {
 
     public void setUserName(String name) { editor.putString(KEY_USER_NAME, name).apply(); }
 
-    public String getSaldoPin() { return SecurePrefs.getString(context, KEY_SALDO_PIN, ""); }
-    public void setSaldoPin(String pin) { SecurePrefs.putString(context, KEY_SALDO_PIN, pin); }
+    public String getActiveSellerStoreId() { return pref.getString(KEY_ACTIVE_SELLER_STORE, "st-1"); }
+    public void setActiveSellerStoreId(String storeId) {
+        if (!TextUtils.isEmpty(storeId)) editor.putString(KEY_ACTIVE_SELLER_STORE, storeId).apply();
+    }
+
+    public String getLastCheckInDate() { return pref.getString(KEY_LAST_CHECKIN_DATE, ""); }
+    public void setLastCheckInDate(String dateKey) { editor.putString(KEY_LAST_CHECKIN_DATE, dateKey).apply(); }
+
+    // ==================== HASHED PIN & PASSWORD ====================
+
+    public boolean hasSaldoPin() {
+        return !TextUtils.isEmpty(SecurePrefs.getString(context, KEY_SALDO_PIN, ""));
+    }
+
+    public boolean verifySaldoPin(String candidatePin) {
+        return SecurityCrypto.verifySecret(candidatePin, SecurePrefs.getString(context, KEY_SALDO_PIN, ""));
+    }
+
+    public String getSaldoPin() {
+        return SecurePrefs.getString(context, KEY_SALDO_PIN, "");
+    }
+
+    public void setSaldoPin(String pin) {
+        if (TextUtils.isEmpty(pin)) {
+            SecurePrefs.remove(context, KEY_SALDO_PIN);
+        } else {
+            SecurePrefs.putString(context, KEY_SALDO_PIN, SecurityCrypto.hashSecret(pin));
+        }
+    }
+
+    public boolean hasPasswordHash() {
+        return !TextUtils.isEmpty(SecurePrefs.getString(context, KEY_PASSWORD_HASH, ""));
+    }
+
+    public boolean verifyPassword(String candidatePassword) {
+        return SecurityCrypto.verifySecret(candidatePassword, SecurePrefs.getString(context, KEY_PASSWORD_HASH, ""));
+    }
+
+    public void setPassword(String newPassword) {
+        if (!TextUtils.isEmpty(newPassword)) {
+            SecurePrefs.putString(context, KEY_PASSWORD_HASH, SecurityCrypto.hashSecret(newPassword));
+        }
+    }
 
     public boolean isBiometricEnabled() { return pref.getBoolean(KEY_BIOMETRIC, false); }
     public void setBiometricEnabled(boolean enabled) { editor.putBoolean(KEY_BIOMETRIC, enabled).apply(); }
@@ -115,23 +189,33 @@ public class SessionManager {
     public String getAppLanguage() { return pref.getString(KEY_LANGUAGE, "Indonesia"); }
     public void setAppLanguage(String lang) { editor.putString(KEY_LANGUAGE, lang).apply(); }
 
+    // ==================== ENCRYPTED TIKTOK TOKENS ====================
+
     public String getTikTokCodeVerifier() { return SecurePrefs.getString(context, KEY_TT_VERIFIER, ""); }
     public void setTikTokCodeVerifier(String v) { SecurePrefs.putString(context, KEY_TT_VERIFIER, v); }
 
-    public String getTikTokAccessToken() { return pref.getString(KEY_TT_ACCESS, ""); }
-    public String getTikTokRefreshToken() { return pref.getString(KEY_TT_REFRESH, ""); }
-    public String getTikTokOpenId() { return pref.getString(KEY_TT_OPEN_ID, ""); }
-    public long getTikTokExpiresAt() { return pref.getLong(KEY_TT_EXPIRES_AT, 0L); }
+    public String getTikTokAccessToken() { return SecurePrefs.getString(context, KEY_TT_ACCESS, ""); }
+    public String getTikTokRefreshToken() { return SecurePrefs.getString(context, KEY_TT_REFRESH, ""); }
+    public String getTikTokOpenId() { return SecurePrefs.getString(context, KEY_TT_OPEN_ID, ""); }
+    public long getTikTokExpiresAt() { return SecurePrefs.getLong(context, KEY_TT_EXPIRES_AT, 0L); }
     public String getTikTokDisplayName() { return pref.getString(KEY_TT_NAME, ""); }
     public String getTikTokAvatarUrl() { return pref.getString(KEY_TT_AVATAR, ""); }
 
     public void saveTikTokTokens(String access, String refresh, String openId, long expiresInSec) {
         long expiresAt = System.currentTimeMillis() + (expiresInSec * 1000L);
-        editor.putString(KEY_TT_ACCESS, access);
-        editor.putString(KEY_TT_REFRESH, refresh);
-        editor.putString(KEY_TT_OPEN_ID, openId);
-        editor.putLong(KEY_TT_EXPIRES_AT, expiresAt);
-        editor.apply();
+        SecurePrefs.putString(context, KEY_TT_ACCESS, access != null ? access : "");
+        SecurePrefs.putString(context, KEY_TT_REFRESH, refresh != null ? refresh : "");
+        SecurePrefs.putString(context, KEY_TT_OPEN_ID, openId != null ? openId : "");
+        SecurePrefs.putLong(context, KEY_TT_EXPIRES_AT, expiresAt);
+    }
+
+    public void clearTikTokTokens() {
+        SecurePrefs.remove(context, KEY_TT_ACCESS);
+        SecurePrefs.remove(context, KEY_TT_REFRESH);
+        SecurePrefs.remove(context, KEY_TT_OPEN_ID);
+        SecurePrefs.remove(context, KEY_TT_EXPIRES_AT);
+        SecurePrefs.remove(context, KEY_TT_VERIFIER);
+        editor.remove(KEY_TT_NAME).remove(KEY_TT_AVATAR).apply();
     }
 
     public void saveTikTokProfile(String displayName, String avatarUrl) {
@@ -141,9 +225,15 @@ public class SessionManager {
     }
 
     public void clearSession() {
+        WarungKaNetworkClient.setAuthToken("");
+        clearTikTokTokens();
+        SecurePrefs.remove(context, KEY_SALDO_PIN);
+        SecurePrefs.remove(context, KEY_PASSWORD_HASH);
         editor.remove(KEY_IS_LOGGED_IN);
         editor.remove(KEY_USER_NAME);
         editor.remove(KEY_USER_EMAIL);
+        editor.remove(KEY_BIOMETRIC);
+        editor.remove(KEY_ACTIVE_SELLER_STORE);
         editor.apply();
     }
 }

@@ -27,10 +27,16 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
+  public final LinearLayout bannerStoreSellerPreview;
+
+  @NonNull
   public final ImageButton btnBackStore;
 
   @NonNull
   public final TextView btnChatStore;
+
+  @NonNull
+  public final TextView btnEditStoreFromPreview;
 
   @NonNull
   public final TextView btnFollowStore;
@@ -52,6 +58,12 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
 
   @NonNull
   public final LinearLayout contentStoreProducts;
+
+  @NonNull
+  public final LinearLayout contentStoreReviews;
+
+  @NonNull
+  public final LinearLayout contentStoreVideos;
 
   @NonNull
   public final EditText etStoreSearch;
@@ -84,6 +96,9 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
   public final LinearLayout layoutProductFilters;
 
   @NonNull
+  public final LinearLayout layoutStoreBuyerActions;
+
+  @NonNull
   public final LinearLayout layoutVoucherList;
 
   @NonNull
@@ -94,6 +109,12 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
 
   @NonNull
   public final RecyclerView rvStoreRecommendations;
+
+  @NonNull
+  public final NestedScrollView scrollStoreReviews;
+
+  @NonNull
+  public final NestedScrollView scrollStoreVideos;
 
   @NonNull
   public final TabLayout tabStoreSections;
@@ -120,25 +141,30 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
   public final TextView tvStoreVisitors;
 
   private ActivityStoreProfileBinding(@NonNull LinearLayout rootView,
-      @NonNull ImageButton btnBackStore, @NonNull TextView btnChatStore,
+      @NonNull LinearLayout bannerStoreSellerPreview, @NonNull ImageButton btnBackStore,
+      @NonNull TextView btnChatStore, @NonNull TextView btnEditStoreFromPreview,
       @NonNull TextView btnFollowStore, @NonNull TextView btnSeeAllProducts,
       @NonNull ImageButton btnStoreMenu, @NonNull LinearLayout btnStoreVideo,
       @NonNull LinearLayout containerStoreSearch, @NonNull NestedScrollView contentStoreHome,
-      @NonNull LinearLayout contentStoreProducts, @NonNull EditText etStoreSearch,
+      @NonNull LinearLayout contentStoreProducts, @NonNull LinearLayout contentStoreReviews,
+      @NonNull LinearLayout contentStoreVideos, @NonNull EditText etStoreSearch,
       @NonNull TextView filterHarga, @NonNull TextView filterPopuler,
       @NonNull TextView filterTerbaru, @NonNull TextView filterTerlaris,
       @NonNull FrameLayout headerStore, @NonNull ImageView imgGalleryBanner,
       @NonNull ImageView imgStoreAvatar, @NonNull ImageView imgStoreBanner,
-      @NonNull LinearLayout layoutProductFilters, @NonNull LinearLayout layoutVoucherList,
-      @NonNull RecyclerView rvStoreCategories, @NonNull RecyclerView rvStoreProducts,
-      @NonNull RecyclerView rvStoreRecommendations, @NonNull TabLayout tabStoreSections,
-      @NonNull TextView tvArtisanDesc, @NonNull TextView tvArtisanName,
-      @NonNull TextView tvGalleryLocation, @NonNull TextView tvStoreChoiceBadge,
-      @NonNull TextView tvStoreName, @NonNull TextView tvStoreStats,
-      @NonNull TextView tvStoreVisitors) {
+      @NonNull LinearLayout layoutProductFilters, @NonNull LinearLayout layoutStoreBuyerActions,
+      @NonNull LinearLayout layoutVoucherList, @NonNull RecyclerView rvStoreCategories,
+      @NonNull RecyclerView rvStoreProducts, @NonNull RecyclerView rvStoreRecommendations,
+      @NonNull NestedScrollView scrollStoreReviews, @NonNull NestedScrollView scrollStoreVideos,
+      @NonNull TabLayout tabStoreSections, @NonNull TextView tvArtisanDesc,
+      @NonNull TextView tvArtisanName, @NonNull TextView tvGalleryLocation,
+      @NonNull TextView tvStoreChoiceBadge, @NonNull TextView tvStoreName,
+      @NonNull TextView tvStoreStats, @NonNull TextView tvStoreVisitors) {
     this.rootView = rootView;
+    this.bannerStoreSellerPreview = bannerStoreSellerPreview;
     this.btnBackStore = btnBackStore;
     this.btnChatStore = btnChatStore;
+    this.btnEditStoreFromPreview = btnEditStoreFromPreview;
     this.btnFollowStore = btnFollowStore;
     this.btnSeeAllProducts = btnSeeAllProducts;
     this.btnStoreMenu = btnStoreMenu;
@@ -146,6 +172,8 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
     this.containerStoreSearch = containerStoreSearch;
     this.contentStoreHome = contentStoreHome;
     this.contentStoreProducts = contentStoreProducts;
+    this.contentStoreReviews = contentStoreReviews;
+    this.contentStoreVideos = contentStoreVideos;
     this.etStoreSearch = etStoreSearch;
     this.filterHarga = filterHarga;
     this.filterPopuler = filterPopuler;
@@ -156,10 +184,13 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
     this.imgStoreAvatar = imgStoreAvatar;
     this.imgStoreBanner = imgStoreBanner;
     this.layoutProductFilters = layoutProductFilters;
+    this.layoutStoreBuyerActions = layoutStoreBuyerActions;
     this.layoutVoucherList = layoutVoucherList;
     this.rvStoreCategories = rvStoreCategories;
     this.rvStoreProducts = rvStoreProducts;
     this.rvStoreRecommendations = rvStoreRecommendations;
+    this.scrollStoreReviews = scrollStoreReviews;
+    this.scrollStoreVideos = scrollStoreVideos;
     this.tabStoreSections = tabStoreSections;
     this.tvArtisanDesc = tvArtisanDesc;
     this.tvArtisanName = tvArtisanName;
@@ -197,6 +228,12 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.bannerStoreSellerPreview;
+      LinearLayout bannerStoreSellerPreview = ViewBindings.findChildViewById(rootView, id);
+      if (bannerStoreSellerPreview == null) {
+        break missingId;
+      }
+
       id = R.id.btnBackStore;
       ImageButton btnBackStore = ViewBindings.findChildViewById(rootView, id);
       if (btnBackStore == null) {
@@ -206,6 +243,12 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
       id = R.id.btnChatStore;
       TextView btnChatStore = ViewBindings.findChildViewById(rootView, id);
       if (btnChatStore == null) {
+        break missingId;
+      }
+
+      id = R.id.btnEditStoreFromPreview;
+      TextView btnEditStoreFromPreview = ViewBindings.findChildViewById(rootView, id);
+      if (btnEditStoreFromPreview == null) {
         break missingId;
       }
 
@@ -248,6 +291,18 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
       id = R.id.contentStoreProducts;
       LinearLayout contentStoreProducts = ViewBindings.findChildViewById(rootView, id);
       if (contentStoreProducts == null) {
+        break missingId;
+      }
+
+      id = R.id.contentStoreReviews;
+      LinearLayout contentStoreReviews = ViewBindings.findChildViewById(rootView, id);
+      if (contentStoreReviews == null) {
+        break missingId;
+      }
+
+      id = R.id.contentStoreVideos;
+      LinearLayout contentStoreVideos = ViewBindings.findChildViewById(rootView, id);
+      if (contentStoreVideos == null) {
         break missingId;
       }
 
@@ -311,6 +366,12 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.layoutStoreBuyerActions;
+      LinearLayout layoutStoreBuyerActions = ViewBindings.findChildViewById(rootView, id);
+      if (layoutStoreBuyerActions == null) {
+        break missingId;
+      }
+
       id = R.id.layoutVoucherList;
       LinearLayout layoutVoucherList = ViewBindings.findChildViewById(rootView, id);
       if (layoutVoucherList == null) {
@@ -332,6 +393,18 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
       id = R.id.rvStoreRecommendations;
       RecyclerView rvStoreRecommendations = ViewBindings.findChildViewById(rootView, id);
       if (rvStoreRecommendations == null) {
+        break missingId;
+      }
+
+      id = R.id.scrollStoreReviews;
+      NestedScrollView scrollStoreReviews = ViewBindings.findChildViewById(rootView, id);
+      if (scrollStoreReviews == null) {
+        break missingId;
+      }
+
+      id = R.id.scrollStoreVideos;
+      NestedScrollView scrollStoreVideos = ViewBindings.findChildViewById(rootView, id);
+      if (scrollStoreVideos == null) {
         break missingId;
       }
 
@@ -383,13 +456,15 @@ public final class ActivityStoreProfileBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivityStoreProfileBinding((LinearLayout) rootView, btnBackStore, btnChatStore,
-          btnFollowStore, btnSeeAllProducts, btnStoreMenu, btnStoreVideo, containerStoreSearch,
-          contentStoreHome, contentStoreProducts, etStoreSearch, filterHarga, filterPopuler,
+      return new ActivityStoreProfileBinding((LinearLayout) rootView, bannerStoreSellerPreview,
+          btnBackStore, btnChatStore, btnEditStoreFromPreview, btnFollowStore, btnSeeAllProducts,
+          btnStoreMenu, btnStoreVideo, containerStoreSearch, contentStoreHome, contentStoreProducts,
+          contentStoreReviews, contentStoreVideos, etStoreSearch, filterHarga, filterPopuler,
           filterTerbaru, filterTerlaris, headerStore, imgGalleryBanner, imgStoreAvatar,
-          imgStoreBanner, layoutProductFilters, layoutVoucherList, rvStoreCategories,
-          rvStoreProducts, rvStoreRecommendations, tabStoreSections, tvArtisanDesc, tvArtisanName,
-          tvGalleryLocation, tvStoreChoiceBadge, tvStoreName, tvStoreStats, tvStoreVisitors);
+          imgStoreBanner, layoutProductFilters, layoutStoreBuyerActions, layoutVoucherList,
+          rvStoreCategories, rvStoreProducts, rvStoreRecommendations, scrollStoreReviews,
+          scrollStoreVideos, tabStoreSections, tvArtisanDesc, tvArtisanName, tvGalleryLocation,
+          tvStoreChoiceBadge, tvStoreName, tvStoreStats, tvStoreVisitors);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

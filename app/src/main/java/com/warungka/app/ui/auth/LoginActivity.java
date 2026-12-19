@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivityLoginBinding;
+import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.main.MainActivity;
 import com.warungka.app.ui.main.SellerModeActivity;
 import com.warungka.app.utils.LiquidGlassAnimator;
@@ -119,7 +120,14 @@ public class LoginActivity extends AppCompatActivity {
 
             if (hasError) return;
 
-            sessionManager.saveUser("Sobat Kriya", email);
+            if (sessionManager.hasPasswordHash() && !sessionManager.verifyPassword(password)) {
+                binding.tvPasswordError.setText("Kata sandi tidak cocok");
+                binding.tvPasswordError.setVisibility(View.VISIBLE);
+                return;
+            }
+
+            sessionManager.saveUser(sessionManager.getUserName(), email);
+            WarungKaRepository.getInstance(this).recordCurrentDevice();
             showInlineLoadingAndNavigate();
         });
 
@@ -132,11 +140,8 @@ public class LoginActivity extends AppCompatActivity {
         binding.btnSocialFacebook.setOnClickListener(socialListener);
         binding.btnSocialApple.setOnClickListener(socialListener);
 
-        binding.cardMitraWarungKa.setOnClickListener(v -> {
-            Intent seller = new Intent(LoginActivity.this, RegisterActivity.class);
-            seller.putExtra(RegisterActivity.EXTRA_IS_SELLER, true);
-            startActivity(seller);
-        });
+        binding.cardMitraWarungKa.setOnClickListener(v ->
+                startActivity(new Intent(LoginActivity.this, SellerLoginActivity.class)));
     }
 
     private void showInlineLoadingAndNavigate() {

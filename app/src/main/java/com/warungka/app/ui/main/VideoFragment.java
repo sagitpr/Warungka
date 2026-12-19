@@ -314,6 +314,12 @@ public class VideoFragment extends Fragment {
     }
 
     @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && binding != null) loadPublishedReels();
+    }
+
+    @Override
     public void onDestroyView() {
         if (binding != null) {
             binding.viewPagerVideos.setAdapter(null);

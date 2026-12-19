@@ -1,5 +1,7 @@
 package com.warungka.app.utils;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -9,6 +11,7 @@ import android.view.ViewAnimationUtils;
 import android.view.ViewGroup;
 import android.widget.EditText;
 
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 
 /**
@@ -143,24 +146,43 @@ public final class LiquidGlassAnimator {
     }
 
     /**
-     * Water-drop ("tetesan air") circular reveal transition when switching pages from a navbar tab.
+     * Glitch-free Water-drop ("tetesan air") circular reveal transition using OneShotPreDrawListener
+     * so there is zero 1-frame flash before the reveal starts.
      */
     public static void playWaterDropReveal(View container, int originX, int originY) {
         if (container == null) return;
 
-        container.post(() -> {
+        container.animate().cancel();
+        container.setAlpha(0f);
+
+        OneShotPreDrawListener.add(container, () -> {
             if (!container.isAttachedToWindow()) return;
             int w = container.getWidth();
             int h = container.getHeight();
-            if (w <= 0 || h <= 0) return;
+            if (w <= 0 || h <= 0) {
+                container.setAlpha(1f);
+                return;
+            }
 
             float endRadius = (float) Math.hypot(Math.max(originX, w - originX), Math.max(originY, h - originY));
-            container.setAlpha(0.75f);
-            container.animate().alpha(1f).setDuration(260L).setInterpolator(EASE).start();
+            container.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            container.setAlpha(1f);
 
-            ViewAnimationUtils.createCircularReveal(container, originX, originY, 0f, endRadius)
-                    .setDuration(360L)
-                    .start();
+            Animator reveal = ViewAnimationUtils.createCircularReveal(container, originX, originY, 0f, endRadius);
+            reveal.setDuration(360L);
+            reveal.setInterpolator(EASE);
+            reveal.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    container.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+
+                @Override
+                public void onAnimationCancel(Animator animation) {
+                    container.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+            });
+            reveal.start();
         });
     }
 

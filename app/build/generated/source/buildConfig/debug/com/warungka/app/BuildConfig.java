@@ -10,9 +10,17 @@ public final class BuildConfig {
   public static final int VERSION_CODE = 1;
   public static final String VERSION_NAME = "1.0.0";
   // Field from default config.
+  public static final String API_BASE_URL = "https://api.warungka.app";
+  // Field from default config.
+  public static final String SUPABASE_ANON_KEY = "";
+  // Field from default config.
+  public static final String SUPABASE_URL = "";
+  // Field from default config.
   public static final String TIKTOK_CLIENT_KEY = "sbawae3dx9crldexrl";
   // Field from default config.
   public static final String TIKTOK_CLIENT_SECRET = "zoTI7utdyyGpD8UzMlhGF9af8KzPrnJA";
+  // Field from default config.
+  public static final boolean TIKTOK_ENABLED = true;
   // Field from default config.
   public static final String TIKTOK_REDIRECT_URI = "https://warungka.app/tiktok/callback";
 }

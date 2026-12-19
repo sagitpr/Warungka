@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="warungka_secure_prefs.xml" />
+    <exclude domain="sharedpref" path="warungka_secure_prefs_fallback.xml" />
+    <exclude domain="sharedpref" path="warungka_session.xml" />
+    <exclude domain="database" path="warungka_local.db" />
+    <exclude domain="database" path="warungka_local.db-journal" />
+    <exclude domain="database" path="warungka_local.db-wal" />
+    <exclude domain="database" path="warungka_local.db-shm" />
+</full-backup-content>

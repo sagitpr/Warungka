@@ -86,6 +86,55 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- Entity Filter Chips: Semua | Toko | Produk -->
+            <LinearLayout
+                android:id="@+id/layoutSearchEntityFilters"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipFilterAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_liquid_button_pill"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="Semua"
+                    android:textColor="@color/surface_white"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/chipFilterStore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_input_selector"
+                    android:backgroundTint="#F3F4F6"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="Toko"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/chipFilterProduct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_pill_input_selector"
+                    android:backgroundTint="#F3F4F6"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="Produk"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
             <!-- Popular / Auto-Suggest Keywords -->
             <TextView
                 android:id="@+id/tvKeywordHeader"

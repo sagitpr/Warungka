@@ -8,6 +8,41 @@
     android:orientation="vertical"
     tools:context=".ui.main.StoreProfileActivity">
 
+    <!-- SELLER_PREVIEW Top Banner (hidden in BUYER mode) -->
+    <LinearLayout
+        android:id="@+id/bannerStoreSellerPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FEF3C7"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="Mode Pratinjau Toko — Ini tampilan yang dilihat pembeli"
+            android:textColor="#92400E"
+            android:textSize="11.5sp" />
+
+        <TextView
+            android:id="@+id/btnEditStoreFromPreview"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@color/emerald_primary"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="5dp"
+            android:text="Edit Profil/Banner"
+            android:textColor="@color/surface_white"
+            android:textSize="11sp" />
+    </LinearLayout>
+
     <!-- ============ STORE HEADER (BANNER + DARK OVERLAY) ============ -->
     <FrameLayout
         android:id="@+id/headerStore"
@@ -178,6 +213,7 @@
                         tools:text="★ 4.9 | 1,2RB Pengikut" />
 
                     <LinearLayout
+                        android:id="@+id/layoutStoreBuyerActions"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
@@ -511,7 +547,39 @@
                 tools:listitem="@layout/item_store_product" />
         </LinearLayout>
 
-        <!-- Tab 3: Kategori -->
+        <!-- Tab 3: Video Karya Toko -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollStoreVideos"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/contentStoreVideos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp" />
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- Tab 4: Ulasan Pembeli -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollStoreReviews"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/contentStoreReviews"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp" />
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- Hidden legacy category container (kept for view-binding compatibility) -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvStoreCategories"
             android:layout_width="match_parent"

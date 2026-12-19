@@ -18,15 +18,42 @@
         android:orientation="vertical"
         android:padding="12dp">
 
-        <TextView
-            android:id="@+id/tvCartStoreName"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:fontFamily="sans-serif-black"
-            android:textColor="@color/charcoal_text"
-            android:textSize="12sp"
-            tools:text="Galeri Kriya Bu Siti ›" />
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbSelectCartItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="@color/emerald_primary"
+                android:checked="true"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
+
+            <TextView
+                android:id="@+id/tvCartStoreName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-black"
+                android:textColor="@color/charcoal_text"
+                android:textSize="12sp"
+                tools:text="Galeri Kriya Bu Siti ›" />
+
+            <TextView
+                android:id="@+id/btnDeleteCartItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="6dp"
+                android:text="Hapus"
+                android:textColor="@color/error_red"
+                android:textSize="11.5sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"

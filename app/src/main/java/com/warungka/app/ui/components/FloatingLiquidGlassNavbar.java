@@ -5,15 +5,12 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
-import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,9 +24,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import com.warungka.app.R;
 
 /**
- * Light-themed iOS 26 Floating Liquid Glass Navbar with 5 symmetric tabs,
- * bright frosted translucent glass pill, optical magnification, chromatic rim refraction,
- * drag gesture support, and fluid spring stretch-and-squish lens animation.
+ * Standard Android Bottom Navigation Bar with a smooth Sliding Pill indicator.
  */
 public class FloatingLiquidGlassNavbar extends FrameLayout {
 
@@ -37,31 +32,27 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
         void onTabSelected(int index);
     }
 
-    private static final int TAB_COUNT = 5;
+    private static final int TAB_COUNT = 4;
+    private static final FastOutSlowInInterpolator SMOOTH_EASE = new FastOutSlowInInterpolator();
 
     private final LinearLayout tabRow;
     private final ImageView[] tabIcons = new ImageView[TAB_COUNT];
     private final TextView[] tabLabels = new TextView[TAB_COUNT];
 
-    private final Paint pillBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint barBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint topDividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint lensFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint lensSpecularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint lensCyanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint lensPurplePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final RectF pillRect = new RectF();
-    private final RectF lensRect = new RectF();
 
     private int selectedIndex = 0;
-    private float lensProgress = 0f;
-    private float stretchFactor = 0f;
+    private float pillPosition = 0f; // 0..3 continuous horizontal position
     private boolean isDragging = false;
     private float downX = 0f;
-    private float lastX = 0f;
     private int touchSlop;
 
-    private ValueAnimator springAnimator;
+    private ValueAnimator slideAnimator;
     private OnTabSelectedListener listener;
 
     public FloatingLiquidGlassNavbar(@NonNull Context context) {
@@ -89,40 +80,29 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
     }
 
     private void initPaints() {
-        // Bright light frosted glass base (matching WarungKa light theme)
-        pillBgPaint.setStyle(Paint.Style.FILL);
-        pillBgPaint.setColor(Color.parseColor("#EBFDFBF7"));
+        barBgPaint.setStyle(Paint.Style.FILL);
+        barBgPaint.setColor(Color.WHITE);
 
-        // Specular 1dp glass border
+        topDividerPaint.setStyle(Paint.Style.STROKE);
+        topDividerPaint.setStrokeWidth(dp(1f));
+        topDividerPaint.setColor(Color.parseColor("#EEEEEE"));
+
+        pillFillPaint.setStyle(Paint.Style.FILL);
+        pillFillPaint.setColor(Color.parseColor("#E6F6EE"));
+
         pillBorderPaint.setStyle(Paint.Style.STROKE);
-        pillBorderPaint.setStrokeWidth(dp(1.1f));
-
-        // Convex glass lens fill
-        lensFillPaint.setStyle(Paint.Style.FILL);
-
-        // Specular top highlight
-        lensSpecularPaint.setStyle(Paint.Style.STROKE);
-        lensSpecularPaint.setStrokeWidth(dp(1.4f));
-
-        // Subtle chromatic aberration rim accents (cyan-emerald-purple)
-        lensCyanPaint.setStyle(Paint.Style.STROKE);
-        lensCyanPaint.setStrokeWidth(dp(1.2f));
-        lensCyanPaint.setColor(Color.parseColor("#4D00E5FF"));
-
-        lensPurplePaint.setStyle(Paint.Style.STROKE);
-        lensPurplePaint.setStrokeWidth(dp(1.2f));
-        lensPurplePaint.setColor(Color.parseColor("#403B82F6"));
+        pillBorderPaint.setStrokeWidth(dp(1f));
+        pillBorderPaint.setColor(Color.parseColor("#3300A854"));
     }
 
     private void buildDefaultTabs(Context context) {
         int[] icons = {
                 R.drawable.ic_home,
-                R.drawable.ic_location_pin,
                 R.drawable.ic_video_play,
                 R.drawable.ic_voucher_ticket,
                 R.drawable.ic_profile
         };
-        String[] titles = {"Beranda", "Terdekat", "Video", "Voucher", "Profil"};
+        String[] titles = {"Beranda", "Video", "Voucher", "Profil"};
 
         int padV = (int) dp(6f);
         for (int i = 0; i < TAB_COUNT; i++) {
@@ -140,7 +120,7 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
 
             TextView label = new TextView(context);
             label.setText(titles[i]);
-            label.setTextSize(10.5f);
+            label.setTextSize(11f);
             label.setMaxLines(1);
             LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
@@ -167,10 +147,9 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
         selectedIndex = index;
         updateTabVisuals(index);
         if (animate) {
-            animateLensTo(index);
+            slidePillTo(index);
         } else {
-            lensProgress = index;
-            stretchFactor = 0f;
+            pillPosition = index;
             invalidate();
         }
     }
@@ -189,101 +168,59 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
             tabIcons[i].setColorFilter(tint);
             tabLabels[i].setTextColor(tint);
 
-            float targetScale = isActive ? 1.10f : 1.0f;
-            tabIcons[i].animate().scaleX(targetScale).scaleY(targetScale)
-                    .setDuration(200L).setInterpolator(new FastOutSlowInInterpolator()).start();
-            tabLabels[i].animate().scaleX(isActive ? 1.05f : 1.0f).scaleY(isActive ? 1.05f : 1.0f)
-                    .setDuration(200L).setInterpolator(new FastOutSlowInInterpolator()).start();
+            float targetScale = isActive ? 1.08f : 1.0f;
+            tabIcons[i].animate()
+                    .scaleX(targetScale)
+                    .scaleY(targetScale)
+                    .setDuration(220L)
+                    .setInterpolator(SMOOTH_EASE)
+                    .start();
         }
     }
 
-    private void animateLensTo(int targetIndex) {
-        if (springAnimator != null) springAnimator.cancel();
+    private void slidePillTo(int targetIndex) {
+        if (slideAnimator != null) slideAnimator.cancel();
 
-        final float startProgress = lensProgress;
-        final float distance = Math.abs(targetIndex - startProgress);
-
-        springAnimator = ValueAnimator.ofFloat(0f, 1f);
-        springAnimator.setDuration(420L);
-        springAnimator.setInterpolator(new OvershootInterpolator(1.25f));
-        springAnimator.addUpdateListener(anim -> {
-            float t = (float) anim.getAnimatedValue();
-            lensProgress = startProgress + (targetIndex - startProgress) * t;
-            float rawFraction = anim.getAnimatedFraction();
-            stretchFactor = (float) Math.sin(rawFraction * Math.PI) * Math.min(distance * 0.14f, 0.24f);
+        final float startPos = pillPosition;
+        slideAnimator = ValueAnimator.ofFloat(startPos, (float) targetIndex);
+        slideAnimator.setDuration(280L);
+        slideAnimator.setInterpolator(SMOOTH_EASE);
+        slideAnimator.addUpdateListener(anim -> {
+            pillPosition = (float) anim.getAnimatedValue();
             invalidate();
         });
-        springAnimator.start();
-    }
-
-    @Override
-    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        super.onSizeChanged(w, h, oldw, oldh);
-        pillBorderPaint.setShader(new LinearGradient(
-                0, 0, w, h,
-                new int[]{Color.parseColor("#FFFFFFFF"), Color.parseColor("#FFE5E7EB"), Color.parseColor("#FFFFFFFF")},
-                new float[]{0f, 0.5f, 1f},
-                Shader.TileMode.CLAMP
-        ));
+        slideAnimator.start();
     }
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
-        if (w <= 0 || h <= 0) {
+        int contentHeight = h - getPaddingBottom();
+        if (w <= 0 || contentHeight <= 0) {
             super.onDraw(canvas);
             return;
         }
 
-        float inset = dp(1f);
-        float pillRadius = h / 2f;
-        pillRect.set(inset, inset, w - inset, h - inset);
+        // 1. Standard Docked White Bottom Bar + Top 1dp #EEEEEE Divider
+        canvas.drawRect(0, 0, w, h, barBgPaint);
+        canvas.drawLine(0, dp(0.5f), w, dp(0.5f), topDividerPaint);
 
-        // 1. Light Frosted Glass Pill + Crisp Specular Border
-        canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillBgPaint);
-        canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillBorderPaint);
-
-        // 2. Moving Liquid Glass Lens Bubble
+        // 2. Smooth Sliding Pill Indicator
         float tabWidth = w / (float) TAB_COUNT;
-        float centerX = (lensProgress + 0.5f) * tabWidth;
-        float baseLensW = tabWidth * 0.92f;
-        float baseLensH = h - dp(8f);
+        float centerX = (pillPosition + 0.5f) * tabWidth;
+        float pillW = tabWidth * 0.84f;
+        float pillH = contentHeight - dp(12f);
 
-        float stretchedW = baseLensW * (1f + stretchFactor);
-        float squishedH = baseLensH * (1f - stretchFactor * 0.35f);
+        float left = centerX - pillW / 2f;
+        float right = centerX + pillW / 2f;
+        float top = (contentHeight - pillH) / 2f;
+        float bottom = top + pillH;
+        pillRect.set(left, top, right, bottom);
+        float radius = pillH / 2f;
 
-        float left = Math.max(dp(4f), centerX - stretchedW / 2f);
-        float right = Math.min(w - dp(4f), centerX + stretchedW / 2f);
-        float top = (h - squishedH) / 2f;
-        float bottom = top + squishedH;
-        lensRect.set(left, top, right, bottom);
-        float lensRadius = squishedH / 2f;
-
-        // Clear convex glass lens over bright capsule (soft emerald-white tint)
-        lensFillPaint.setShader(new LinearGradient(
-                left, top, left, bottom,
-                Color.parseColor("#CCF0FDF4"),
-                Color.parseColor("#99E6F6EE"),
-                Shader.TileMode.CLAMP
-        ));
-        canvas.drawRoundRect(lensRect, lensRadius, lensRadius, lensFillPaint);
-
-        // Subtle chromatic rim refraction
-        RectF cyanRect = new RectF(left - dp(0.7f), top, right - dp(0.7f), bottom);
-        canvas.drawRoundRect(cyanRect, lensRadius, lensRadius, lensCyanPaint);
-
-        RectF blueRect = new RectF(left + dp(0.7f), top, right + dp(0.7f), bottom);
-        canvas.drawRoundRect(blueRect, lensRadius, lensRadius, lensPurplePaint);
-
-        // Crisp specular highlight rim
-        lensSpecularPaint.setShader(new LinearGradient(
-                left, top, right, bottom,
-                new int[]{Color.parseColor("#FFFFFFFF"), Color.parseColor("#6600A854"), Color.parseColor("#CCFFFFFF")},
-                new float[]{0f, 0.5f, 1f},
-                Shader.TileMode.CLAMP
-        ));
-        canvas.drawRoundRect(lensRect, lensRadius, lensRadius, lensSpecularPaint);
+        canvas.drawRoundRect(pillRect, radius, radius, pillFillPaint);
+        canvas.drawRoundRect(pillRect, radius, radius, pillBorderPaint);
 
         super.onDraw(canvas);
     }
@@ -304,9 +241,8 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = x;
-                lastX = x;
                 isDragging = false;
-                if (springAnimator != null) springAnimator.cancel();
+                if (slideAnimator != null) slideAnimator.cancel();
                 return true;
 
             case MotionEvent.ACTION_MOVE:
@@ -314,13 +250,10 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
                     isDragging = true;
                 }
                 if (isDragging) {
-                    float dx = x - lastX;
-                    lastX = x;
-                    float targetProgress = (x / tabWidth) - 0.5f;
-                    lensProgress = Math.max(0f, Math.min(TAB_COUNT - 1, targetProgress));
-                    stretchFactor = Math.min(0.26f, Math.abs(dx) / dp(28f));
+                    float targetPos = (x / tabWidth) - 0.5f;
+                    pillPosition = Math.max(0f, Math.min(TAB_COUNT - 1, targetPos));
 
-                    int hoverIdx = Math.max(0, Math.min(TAB_COUNT - 1, Math.round(lensProgress)));
+                    int hoverIdx = Math.max(0, Math.min(TAB_COUNT - 1, Math.round(pillPosition)));
                     if (hoverIdx != selectedIndex) {
                         selectedIndex = hoverIdx;
                         updateTabVisuals(hoverIdx);
@@ -334,7 +267,7 @@ public class FloatingLiquidGlassNavbar extends FrameLayout {
                 int targetIdx = Math.max(0, Math.min(TAB_COUNT - 1, (int) (x / tabWidth)));
                 selectedIndex = targetIdx;
                 updateTabVisuals(targetIdx);
-                animateLensTo(targetIdx);
+                slidePillTo(targetIdx);
                 if (listener != null) {
                     listener.onTabSelected(targetIdx);
                 }

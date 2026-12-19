@@ -1,5 +1,6 @@
 package com.warungka.app.ui.main;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -11,6 +12,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.warungka.app.R;
@@ -35,17 +37,24 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         setupWindowInsets();
-
-        if (savedInstanceState == null) {
-            loadFragment(new HomeFragment(), false, 0);
-            updateStatusBarAppearance(0);
-        }
-
         setupFloatingNavbar();
 
-        int initialTab = getIntent().getIntExtra(EXTRA_INITIAL_TAB, 0);
-        if (initialTab > 0) {
-            navigateToTab(initialTab);
+        int initialTab = getIntent() != null ? getIntent().getIntExtra(EXTRA_INITIAL_TAB, 0) : 0;
+        if (savedInstanceState == null) {
+            currentTab = initialTab;
+            binding.floatingNavbar.setSelectedTab(initialTab, false);
+            showTabFragment(initialTab, false);
+            updateStatusBarAppearance(initialTab);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasExtra(EXTRA_INITIAL_TAB)) {
+            int tab = intent.getIntExtra(EXTRA_INITIAL_TAB, 0);
+            navigateToTab(tab);
         }
     }
 
@@ -56,15 +65,16 @@ public class MainActivity extends AppCompatActivity {
 
             statusBarHeight = statusInsets.top;
 
-            // Keep Floating Liquid Glass Navbar above gesture/system navigation bar
+            // Dock standard Android bottom navbar flush to bottom, padding for system navigation bar
             float density = getResources().getDisplayMetrics().density;
-            android.view.ViewGroup.MarginLayoutParams lp =
-                    (android.view.ViewGroup.MarginLayoutParams) binding.floatingNavbar.getLayoutParams();
-            lp.bottomMargin = (int) (12f * density) + navInsets.bottom;
+            int baseHeightPx = (int) (64f * density);
+            binding.floatingNavbar.setPadding(0, 0, 0, navInsets.bottom);
+            android.view.ViewGroup.LayoutParams lp = binding.floatingNavbar.getLayoutParams();
+            lp.height = baseHeightPx + navInsets.bottom;
             binding.floatingNavbar.setLayoutParams(lp);
 
-            // Home (0), Video (2), and Profile green header (4) bleed behind status bar
-            boolean isFullBleed = (currentTab == 0 || currentTab == 2 || currentTab == 4);
+            // Home (0), Video (1), and Profile green header (3) bleed behind status bar
+            boolean isFullBleed = (currentTab == 0 || currentTab == 1 || currentTab == 3);
             binding.fragmentContainer.setPadding(0, isFullBleed ? 0 : statusBarHeight, 0, 0);
 
             return windowInsets;
@@ -84,54 +94,63 @@ public class MainActivity extends AppCompatActivity {
         if (currentTab == tabIndex) return;
         currentTab = tabIndex;
 
-        boolean isFullBleed = (tabIndex == 0 || tabIndex == 2 || tabIndex == 4);
+        boolean isFullBleed = (tabIndex == 0 || tabIndex == 1 || tabIndex == 3);
         binding.fragmentContainer.setPadding(0, isFullBleed ? 0 : statusBarHeight, 0, 0);
         updateStatusBarAppearance(tabIndex);
-
-        Fragment target;
-        switch (tabIndex) {
-            case 1:
-                target = new TerdekatFragment();
-                break;
-            case 2:
-                target = new VideoFragment();
-                break;
-            case 3:
-                target = new VoucherFragment();
-                break;
-            case 4:
-                target = new ProfileFragment();
-                break;
-            case 0:
-            default:
-                target = new HomeFragment();
-                break;
-        }
-
-        loadFragment(target, true, tabIndex);
+        showTabFragment(tabIndex, true);
     }
 
     private void updateStatusBarAppearance(int tabIndex) {
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (controller != null) {
-            // Dark background on Home banner (0), Video (2), and Profile green header (4) -> white status icons
-            boolean useWhiteIcons = (tabIndex == 0 || tabIndex == 2 || tabIndex == 4);
+            boolean useWhiteIcons = (tabIndex == 0 || tabIndex == 1 || tabIndex == 3);
             controller.setAppearanceLightStatusBars(!useWhiteIcons);
         }
     }
 
-    public void loadFragment(Fragment fragment, boolean animateWaterDrop, int tabIndex) {
-        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        transaction.replace(R.id.fragmentContainer, fragment);
-        transaction.commit();
+    private void showTabFragment(int tabIndex, boolean animateWaterDrop) {
+        FragmentManager fm = getSupportFragmentManager();
+        FragmentTransaction transaction = fm.beginTransaction();
+
+        String targetTag = "tab_" + tabIndex;
+        for (int i = 0; i < 4; i++) {
+            Fragment existing = fm.findFragmentByTag("tab_" + i);
+            if (existing != null && i != tabIndex) {
+                transaction.hide(existing);
+            }
+        }
+
+        Fragment target = fm.findFragmentByTag(targetTag);
+        if (target == null) {
+            target = createFragmentForTab(tabIndex);
+            transaction.add(R.id.fragmentContainer, target, targetTag);
+        } else {
+            transaction.show(target);
+        }
 
         if (animateWaterDrop) {
             View navbar = binding.floatingNavbar;
-            float tabWidth = navbar.getWidth() / 5f;
+            float tabWidth = navbar.getWidth() / 4f;
             int originX = (int) (navbar.getX() + (tabIndex + 0.5f) * tabWidth);
             int originY = binding.fragmentContainer.getHeight();
             LiquidGlassAnimator.playWaterDropReveal(binding.fragmentContainer, originX, originY);
+        }
+
+        transaction.commitNow();
+    }
+
+    private Fragment createFragmentForTab(int tabIndex) {
+        switch (tabIndex) {
+            case 1:
+                return new VideoFragment();
+            case 2:
+                return new VoucherFragment();
+            case 3:
+                return new ProfileFragment();
+            case 0:
+            default:
+                return new HomeFragment();
         }
     }
 }

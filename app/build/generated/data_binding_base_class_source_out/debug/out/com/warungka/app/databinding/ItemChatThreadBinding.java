@@ -4,6 +4,7 @@ package com.warungka.app.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -20,6 +21,24 @@ public final class ItemChatThreadBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
+  public final ImageView imgThreadAvatarIcon;
+
+  @NonNull
+  public final ImageView imgThreadAvatarPhoto;
+
+  @NonNull
+  public final ImageView imgThreadContextThumb;
+
+  @NonNull
+  public final LinearLayout layoutThreadContextBadge;
+
+  @NonNull
+  public final TextView tvThreadAvatarInitial;
+
+  @NonNull
+  public final TextView tvThreadContextBadge;
+
+  @NonNull
   public final TextView tvThreadLastMsg;
 
   @NonNull
@@ -34,10 +53,20 @@ public final class ItemChatThreadBinding implements ViewBinding {
   @NonNull
   public final View viewOnlineDot;
 
-  private ItemChatThreadBinding(@NonNull LinearLayout rootView, @NonNull TextView tvThreadLastMsg,
-      @NonNull TextView tvThreadStoreName, @NonNull TextView tvThreadTime,
-      @NonNull TextView tvUnreadBadge, @NonNull View viewOnlineDot) {
+  private ItemChatThreadBinding(@NonNull LinearLayout rootView,
+      @NonNull ImageView imgThreadAvatarIcon, @NonNull ImageView imgThreadAvatarPhoto,
+      @NonNull ImageView imgThreadContextThumb, @NonNull LinearLayout layoutThreadContextBadge,
+      @NonNull TextView tvThreadAvatarInitial, @NonNull TextView tvThreadContextBadge,
+      @NonNull TextView tvThreadLastMsg, @NonNull TextView tvThreadStoreName,
+      @NonNull TextView tvThreadTime, @NonNull TextView tvUnreadBadge,
+      @NonNull View viewOnlineDot) {
     this.rootView = rootView;
+    this.imgThreadAvatarIcon = imgThreadAvatarIcon;
+    this.imgThreadAvatarPhoto = imgThreadAvatarPhoto;
+    this.imgThreadContextThumb = imgThreadContextThumb;
+    this.layoutThreadContextBadge = layoutThreadContextBadge;
+    this.tvThreadAvatarInitial = tvThreadAvatarInitial;
+    this.tvThreadContextBadge = tvThreadContextBadge;
     this.tvThreadLastMsg = tvThreadLastMsg;
     this.tvThreadStoreName = tvThreadStoreName;
     this.tvThreadTime = tvThreadTime;
@@ -72,6 +101,42 @@ public final class ItemChatThreadBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.imgThreadAvatarIcon;
+      ImageView imgThreadAvatarIcon = ViewBindings.findChildViewById(rootView, id);
+      if (imgThreadAvatarIcon == null) {
+        break missingId;
+      }
+
+      id = R.id.imgThreadAvatarPhoto;
+      ImageView imgThreadAvatarPhoto = ViewBindings.findChildViewById(rootView, id);
+      if (imgThreadAvatarPhoto == null) {
+        break missingId;
+      }
+
+      id = R.id.imgThreadContextThumb;
+      ImageView imgThreadContextThumb = ViewBindings.findChildViewById(rootView, id);
+      if (imgThreadContextThumb == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutThreadContextBadge;
+      LinearLayout layoutThreadContextBadge = ViewBindings.findChildViewById(rootView, id);
+      if (layoutThreadContextBadge == null) {
+        break missingId;
+      }
+
+      id = R.id.tvThreadAvatarInitial;
+      TextView tvThreadAvatarInitial = ViewBindings.findChildViewById(rootView, id);
+      if (tvThreadAvatarInitial == null) {
+        break missingId;
+      }
+
+      id = R.id.tvThreadContextBadge;
+      TextView tvThreadContextBadge = ViewBindings.findChildViewById(rootView, id);
+      if (tvThreadContextBadge == null) {
+        break missingId;
+      }
+
       id = R.id.tvThreadLastMsg;
       TextView tvThreadLastMsg = ViewBindings.findChildViewById(rootView, id);
       if (tvThreadLastMsg == null) {
@@ -102,7 +167,9 @@ public final class ItemChatThreadBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemChatThreadBinding((LinearLayout) rootView, tvThreadLastMsg, tvThreadStoreName,
+      return new ItemChatThreadBinding((LinearLayout) rootView, imgThreadAvatarIcon,
+          imgThreadAvatarPhoto, imgThreadContextThumb, layoutThreadContextBadge,
+          tvThreadAvatarInitial, tvThreadContextBadge, tvThreadLastMsg, tvThreadStoreName,
           tvThreadTime, tvUnreadBadge, viewOnlineDot);
     }
     String missingId = rootView.getResources().getResourceName(id);

@@ -31,6 +31,8 @@ import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.warungka.app.R;
 import com.warungka.app.databinding.ActivityRegisterBinding;
+import com.warungka.app.domain.InputValidator;
+import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.components.LegalBottomSheetDialog;
 import com.warungka.app.ui.main.MainActivity;
 import com.warungka.app.utils.LiquidGlassAnimator;
@@ -61,6 +63,7 @@ public class RegisterActivity extends AppCompatActivity {
         if (isSeller) {
             binding.tvRegisterTitle.setText("Daftar Mitra Toko");
             binding.tvRegisterHeadline.setText("Buka Galeri Kriya Anda");
+            binding.tvGoLogin.setText("Masuk Toko");
         }
 
         Glide.with(this)
@@ -140,7 +143,12 @@ public class RegisterActivity extends AppCompatActivity {
         LiquidGlassAnimator.attachGlassBubbleEffect(binding.tvGoLogin);
 
         binding.btnBackRegister.setOnClickListener(v -> finish());
-        binding.tvGoLogin.setOnClickListener(v -> finish());
+        binding.tvGoLogin.setOnClickListener(v -> {
+            if (isSeller) {
+                startActivity(new Intent(RegisterActivity.this, SellerLoginActivity.class));
+            }
+            finish();
+        });
 
         binding.tvQuickDetect.setOnClickListener(v -> handleQuickDetectLocation());
 
@@ -149,11 +157,36 @@ public class RegisterActivity extends AppCompatActivity {
                     ? binding.etFullName.getText().toString().trim() : "";
             String email = binding.etRegEmail.getText() != null
                     ? binding.etRegEmail.getText().toString().trim() : "";
+            String password = binding.etRegPassword.getText() != null
+                    ? binding.etRegPassword.getText().toString().trim() : "";
+            String confirm = binding.etRegConfirmPassword.getText() != null
+                    ? binding.etRegConfirmPassword.getText().toString().trim() : "";
+
+            if (!TextUtils.isEmpty(password) && !InputValidator.isValidPassword(password)) {
+                binding.etRegPassword.setError("Minimal 6 karakter");
+                return;
+            }
+            if (!TextUtils.isEmpty(password) && !password.equals(confirm)) {
+                binding.etRegConfirmPassword.setError("Konfirmasi kata sandi tidak sama");
+                return;
+            }
 
             sessionManager.saveUser(
                     TextUtils.isEmpty(name) ? "Sobat Kriya" : name,
                     TextUtils.isEmpty(email) ? "sobat@warungka.app" : email
             );
+            if (!TextUtils.isEmpty(password)) {
+                sessionManager.setPassword(password);
+            }
+            WarungKaRepository repo = WarungKaRepository.getInstance(this);
+            repo.recordCurrentDevice();
+            if (isSeller) {
+                repo.ensureShopMember(
+                        sessionManager.getActiveSellerStoreId(),
+                        TextUtils.isEmpty(email) ? "sobat@warungka.app" : email,
+                        "owner"
+                );
+            }
 
             Toast.makeText(this, isSeller
                     ? "Akun mitra toko berhasil dibuat!"

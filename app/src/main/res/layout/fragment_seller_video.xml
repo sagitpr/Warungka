@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Compact TikTok Studio Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_pill_input_selector"
+        android:backgroundTint="@color/surface_white"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Studio Video Toko"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvVideoTotalViews"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="0 video • ▷ 0 tayangan"
+                    android:textColor="@color/gray_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnMoreTikTokImport"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:backgroundTint="#F3F4F6"
+                android:contentDescription="Opsi Impor TikTok"
+                android:padding="8dp"
+                android:src="@drawable/ic_more_vert"
+                app:tint="@color/charcoal_text" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnOpenUploadVideo"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_button_emerald"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="+ Upload Video"
+            android:textAllCaps="false"
+            android:textColor="@color/surface_white"
+            android:textSize="13.5sp" />
+    </LinearLayout>
+
+    <!-- Optional TikTok imported reels badge row (shown only if any exist) -->
+    <LinearLayout
+        android:id="@+id/layoutTikTokImportedSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:text="Video Impor TikTok (Opsional)"
+            android:textColor="@color/gray_muted"
+            android:textSize="11.5sp" />
+
+        <LinearLayout
+            android:id="@+id/layoutTikTokImportedList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+    <!-- 3-Column 9:16 Video Grid (TikTok Style) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvSellerVideoGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:nestedScrollingEnabled="false" />
+
+    <!-- Empty State -->
+    <LinearLayout
+        android:id="@+id/layoutSellerVideoEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_pill_input_selector"
+        android:backgroundTint="@color/surface_white"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_circle_emerald"
+            android:backgroundTint="@color/emerald_soft"
+            android:contentDescription="Belum ada video"
+            android:padding="11dp"
+            android:src="@drawable/ic_video_play"
+            app:tint="@color/emerald_primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="sans-serif-black"
+            android:text="Belum Ada Video Karya"
+            android:textColor="@color/charcoal_text"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Tampilkan proses pembuatan kriya dalam format 9:16 dan tautkan produk toko langsung."
+            android:textColor="@color/gray_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- High-contrast checked state (solid emerald) -->
+    <item android:color="@color/emerald_primary" android:state_checked="true" />
+    <!-- High-contrast unchecked state (clear dark slate border) -->
+    <item android:color="#4B5563" android:state_checked="false" />
+    <item android:color="#4B5563" />
+</selector>

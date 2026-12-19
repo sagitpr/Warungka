@@ -108,7 +108,7 @@ public class TikTokImportActivity extends AppCompatActivity {
     }
 
     private void showProductPicker() {
-        List<Product> products = repository.getAllProducts();
+        List<Product> products = repository.getSellerProducts(sessionManager.getActiveSellerStoreId());
         if (products.isEmpty()) {
             Toast.makeText(this, "Belum ada produk untuk ditautkan", Toast.LENGTH_SHORT).show();
             return;

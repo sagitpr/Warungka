@@ -2,33 +2,46 @@ package com.warungka.app.ui.checkout;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.warungka.app.databinding.ActivityCheckoutBinding;
+import com.warungka.app.domain.OrderStateMachine;
+import com.warungka.app.domain.PricingCalculator;
+import com.warungka.app.domain.ShippingCalculator;
 import com.warungka.app.model.CartItem;
 import com.warungka.app.model.ClaimedVoucher;
 import com.warungka.app.model.Order;
+import com.warungka.app.model.Store;
 import com.warungka.app.model.UserAddress;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.main.AddressListActivity;
 import com.warungka.app.utils.CurrencyFormatter;
 import com.warungka.app.utils.LiquidGlassAnimator;
+import com.warungka.app.utils.NotificationHelper;
+import com.warungka.app.utils.SessionManager;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class CheckoutActivity extends AppCompatActivity {
 
     private ActivityCheckoutBinding binding;
     private WarungKaRepository repository;
+    private SessionManager sessionManager;
     private List<CartItem> cartItems;
+    private ClaimedVoucher selectedVoucher = null;
     private double subtotal = 0;
-    private double shippingCost = 15000;
-    private double voucherDiscount = 0;
-    private int usedCoins = 0;
-    private double grandTotal = 0;
+    private double shippingCost = 0;
+    private double computedCourierFee = 12000;
+    private int requestedCoins = 0;
+    private PricingCalculator.CheckoutBreakdown breakdown;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +50,7 @@ public class CheckoutActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         repository = WarungKaRepository.getInstance(this);
+        sessionManager = new SessionManager(this);
 
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnBackCheckout);
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnOpenQris);
@@ -46,34 +60,18 @@ public class CheckoutActivity extends AppCompatActivity {
                 startActivity(new Intent(this, AddressListActivity.class)));
 
         binding.rgDeliveryMethod.setOnCheckedChangeListener((group, checkedId) -> {
-            shippingCost = (checkedId == binding.rbSelfPickup.getId()) ? 0 : 15000;
+            shippingCost = (checkedId == binding.rbSelfPickup.getId()) ? 0 : computedCourierFee;
             recalculate();
         });
 
         binding.btnSelectVoucherCheckout.setOnClickListener(v -> showVoucherPicker());
 
         binding.switchUseCoins.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            usedCoins = isChecked ? Math.min(500, repository.getKoinKriya()) : 0;
+            requestedCoins = isChecked ? repository.getKoinKriya() : 0;
             recalculate();
         });
 
-        binding.btnOpenQris.setOnClickListener(v -> {
-            if (cartItems == null || cartItems.isEmpty()) {
-                Toast.makeText(this, "Keranjang kosong", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (binding.rbPayWallet.isChecked()) {
-                if (repository.getWalletBalance() < grandTotal) {
-                    Toast.makeText(this, "Saldo WarungKa tidak mencukupi", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                completeOrder("Saldo WarungKa");
-            } else {
-                QrisBottomSheet bottomSheet = QrisBottomSheet.newInstance(grandTotal);
-                bottomSheet.setOnPaymentConfirmedListener(() -> completeOrder("QRIS"));
-                bottomSheet.show(getSupportFragmentManager(), "QrisBottomSheet");
-            }
-        });
+        binding.btnOpenQris.setOnClickListener(v -> onSubmitCheckout());
     }
 
     @Override
@@ -95,58 +93,180 @@ public class CheckoutActivity extends AppCompatActivity {
         binding.rbPayWallet.setText("Saldo WarungKa (" + CurrencyFormatter.formatRupiah(repository.getWalletBalance()) + ")");
         binding.tvCoinSwitchLabel.setText("Tukarkan Koin Kriya (Tersedia: " + repository.getKoinKriya() + ")");
 
-        cartItems = repository.getCartItems();
+        cartItems = repository.getSelectedCartItems();
         subtotal = 0;
+        int totalWeight = 0;
+        Set<String> storeIds = new HashSet<>();
         for (CartItem item : cartItems) {
             subtotal += item.getSubtotal();
+            if (item.getProduct() != null) {
+                totalWeight += Math.max(50, item.getProduct().getWeightGram()) * item.getQuantity();
+            }
+            storeIds.add(item.getStoreId() != null ? item.getStoreId() : "st-1");
         }
+
+        // Compute real local courier fee using Haversine distance
+        double maxDist = 0.5;
+        if (primary != null) {
+            for (String sId : storeIds) {
+                Store st = repository.getStoreById(sId);
+                if (st != null) {
+                    double d = ShippingCalculator.haversineKm(
+                            primary.getLatitude(), primary.getLongitude(),
+                            st.getLatitude(), st.getLongitude());
+                    maxDist = Math.max(maxDist, d);
+                }
+            }
+        }
+        computedCourierFee = ShippingCalculator.calculateFee(maxDist, totalWeight, false) * Math.max(1, storeIds.size());
+        binding.rbInstantCourier.setText("Kurir Instan (" + CurrencyFormatter.formatRupiah(computedCourierFee) + ")");
+        shippingCost = binding.rbSelfPickup.isChecked() ? 0 : computedCourierFee;
+
+        // Re-validate selected voucher against updated subtotal
+        if (selectedVoucher != null && !PricingCalculator.isVoucherEligible(
+                subtotal, selectedVoucher.getMinSpend(), selectedVoucher.isUsed(),
+                selectedVoucher.getExpiresAt(), System.currentTimeMillis())) {
+            selectedVoucher = null;
+            binding.tvSelectedVoucher.setText("Pilih Voucher ›");
+        }
+
         recalculate();
     }
 
     private void showVoucherPicker() {
-        List<ClaimedVoucher> claimed = repository.getClaimedVouchers();
+        List<ClaimedVoucher> claimed = repository.getClaimedVouchers(true);
         if (claimed.isEmpty()) {
-            Toast.makeText(this, "Belum ada voucher diklaim. Klaim di tab Voucher!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Belum ada voucher tersedia. Klaim di tab Voucher!", Toast.LENGTH_SHORT).show();
             return;
         }
-        String[] titles = new String[claimed.size()];
+        String[] titles = new String[claimed.size() + 1];
+        titles[0] = "Jangan gunakan voucher";
         for (int i = 0; i < claimed.size(); i++) {
-            titles[i] = claimed.get(i).getTitle();
+            ClaimedVoucher v = claimed.get(i);
+            boolean eligible = PricingCalculator.isVoucherEligible(
+                    subtotal, v.getMinSpend(), v.isUsed(), v.getExpiresAt(), System.currentTimeMillis());
+            titles[i + 1] = v.getTitle() + (eligible ? "" : " (Min. " + CurrencyFormatter.formatRupiah(v.getMinSpend()) + ")");
         }
         new AlertDialog.Builder(this)
                 .setTitle("Pilih Voucher Diklaim")
                 .setItems(titles, (d, which) -> {
-                    ClaimedVoucher v = claimed.get(which);
-                    voucherDiscount = v.getDiscountAmount();
-                    binding.tvSelectedVoucher.setText(v.getTitle());
+                    if (which == 0) {
+                        selectedVoucher = null;
+                        binding.tvSelectedVoucher.setText("Pilih Voucher ›");
+                    } else {
+                        ClaimedVoucher v = claimed.get(which - 1);
+                        if (!PricingCalculator.isVoucherEligible(
+                                subtotal, v.getMinSpend(), v.isUsed(), v.getExpiresAt(), System.currentTimeMillis())) {
+                            Toast.makeText(this, "Minimal belanja " + CurrencyFormatter.formatRupiah(v.getMinSpend())
+                                    + " untuk voucher ini", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        selectedVoucher = v;
+                        binding.tvSelectedVoucher.setText(v.getTitle());
+                    }
                     recalculate();
                 })
                 .show();
     }
 
     private void recalculate() {
-        double coinDiscount = usedCoins * 10.0;
-        double totalDiscount = voucherDiscount + coinDiscount;
-        grandTotal = Math.max(0, subtotal + shippingCost - totalDiscount);
+        double vDisc = selectedVoucher != null ? selectedVoucher.getDiscountAmount() : 0;
+        breakdown = PricingCalculator.calculate(
+                subtotal, shippingCost, vDisc, requestedCoins, repository.getKoinKriya());
 
-        binding.tvSubtotal.setText(CurrencyFormatter.formatRupiah(subtotal));
-        binding.tvShippingCost.setText(CurrencyFormatter.formatRupiah(shippingCost));
-        binding.tvDiscount.setText("-" + CurrencyFormatter.formatRupiah(totalDiscount));
-        binding.tvGrandTotal.setText(CurrencyFormatter.formatRupiah(grandTotal));
+        binding.tvSubtotal.setText(CurrencyFormatter.formatRupiah(breakdown.subtotal));
+        binding.tvShippingCost.setText(CurrencyFormatter.formatRupiah(breakdown.shippingCost));
+        binding.tvDiscount.setText("-" + CurrencyFormatter.formatRupiah(breakdown.totalDiscount));
+        binding.tvGrandTotal.setText(CurrencyFormatter.formatRupiah(breakdown.grandTotal));
     }
 
-    private void completeOrder(String paymentMethod) {
+    private void onSubmitCheckout() {
+        if (cartItems == null || cartItems.isEmpty()) {
+            Toast.makeText(this, "Tidak ada produk yang dipilih", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (repository.getPrimaryAddress() == null && !binding.rbSelfPickup.isChecked()) {
+            Toast.makeText(this, "Tambahkan alamat pengiriman terlebih dahulu", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (binding.rbPayWallet.isChecked()) {
+            if (repository.getWalletBalance() < breakdown.grandTotal) {
+                Toast.makeText(this, "Saldo WarungKa tidak mencukupi", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (sessionManager.hasSaldoPin()) {
+                promptPinBeforeWalletOrder();
+            } else {
+                completeOrder("Saldo WarungKa", OrderStateMachine.STATUS_PACKED);
+            }
+        } else {
+            new AlertDialog.Builder(this)
+                    .setTitle("Pembayaran QRIS")
+                    .setMessage("Total: " + CurrencyFormatter.formatRupiah(breakdown.grandTotal)
+                            + "\nBayar sekarang atau simpan ke Belum Bayar?")
+                    .setPositiveButton("Bayar QRIS Sekarang", (d, w) -> {
+                        QrisBottomSheet bottomSheet = QrisBottomSheet.newInstance(breakdown.grandTotal);
+                        bottomSheet.setOnPaymentConfirmedListener(() ->
+                                completeOrder("QRIS", OrderStateMachine.STATUS_PACKED));
+                        bottomSheet.show(getSupportFragmentManager(), "QrisBottomSheet");
+                    })
+                    .setNegativeButton("Bayar Nanti", (d, w) ->
+                            completeOrder("QRIS", OrderStateMachine.STATUS_UNPAID))
+                    .show();
+        }
+    }
+
+    private void promptPinBeforeWalletOrder() {
+        EditText etPin = new EditText(this);
+        etPin.setHint("Masukkan 6 digit PIN Saldo");
+        etPin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        etPin.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        etPin.setPadding(pad, pad / 2, pad, pad / 2);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Verifikasi PIN Saldo")
+                .setMessage("Konfirmasi pembayaran " + CurrencyFormatter.formatRupiah(breakdown.grandTotal))
+                .setView(etPin)
+                .setPositiveButton("Konfirmasi", (d, w) -> {
+                    String entered = etPin.getText().toString().trim();
+                    if (!sessionManager.verifySaldoPin(entered)) {
+                        Toast.makeText(this, "PIN Saldo salah!", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    completeOrder("Saldo WarungKa", OrderStateMachine.STATUS_PACKED);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void completeOrder(String paymentMethod, String initialStatus) {
         String delivery = binding.rbSelfPickup.isChecked() ? "Ambil di Toko" : "Kurir Instan";
         String addressText = binding.tvCheckoutAddress.getText().toString();
-        Order order = repository.createOrder(cartItems, subtotal, shippingCost,
-                voucherDiscount, usedCoins, paymentMethod, delivery, addressText);
-        if (order != null) {
-            Intent intent = new Intent(this, ReceiptSuccessActivity.class);
-            intent.putExtra(ReceiptSuccessActivity.EXTRA_ORDER_NUMBER, order.getOrderNumber());
-            intent.putExtra(ReceiptSuccessActivity.EXTRA_TOTAL_AMOUNT, order.getGrandTotal());
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
+        List<Order> orders = repository.createOrdersFromCart(
+                cartItems, shippingCost, selectedVoucher, breakdown.coinsUsed,
+                paymentMethod, delivery, addressText, "", initialStatus);
+        if (orders.isEmpty()) {
+            Toast.makeText(this, "Gagal membuat pesanan. Cek stok produk atau saldo Anda.", Toast.LENGTH_LONG).show();
+            return;
         }
+        Order first = orders.get(0);
+        String msg = orders.size() > 1
+                ? orders.size() + " pesanan dibuat (dipisah per toko)"
+                : first.getOrderNumber() + " • " + OrderStateMachine.getDisplayLabel(initialStatus);
+        NotificationHelper.notifyOrderUpdate(this, "Pesanan Dibuat", msg,
+                OrderStateMachine.STATUS_UNPAID.equals(initialStatus) ? 0 : 1);
+
+        double combinedTotal = 0;
+        for (Order o : orders) combinedTotal += o.getGrandTotal();
+
+        Intent intent = new Intent(this, ReceiptSuccessActivity.class);
+        intent.putExtra(ReceiptSuccessActivity.EXTRA_ORDER_NUMBER,
+                orders.size() > 1 ? (first.getOrderNumber() + " (+" + (orders.size() - 1) + ")") : first.getOrderNumber());
+        intent.putExtra(ReceiptSuccessActivity.EXTRA_TOTAL_AMOUNT, combinedTotal);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }

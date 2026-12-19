@@ -20,13 +20,36 @@
             android:layout_height="48dp">
 
             <ImageView
+                android:id="@+id/imgThreadAvatarIcon"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
                 android:background="@drawable/bg_circle_emerald"
                 android:backgroundTint="@color/emerald_soft"
+                android:contentDescription="Avatar toko"
                 android:padding="11dp"
                 android:src="@drawable/ic_store"
                 app:tint="@color/emerald_primary" />
+
+            <TextView
+                android:id="@+id/tvThreadAvatarInitial"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_circle_emerald"
+                android:backgroundTint="@color/emerald_soft"
+                android:fontFamily="sans-serif-black"
+                android:gravity="center"
+                android:textColor="@color/emerald_primary"
+                android:textSize="17sp"
+                android:visibility="gone"
+                tools:text="S" />
+
+            <ImageView
+                android:id="@+id/imgThreadAvatarPhoto"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:contentDescription="Foto avatar"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
 
             <View
                 android:id="@+id/viewOnlineDot"
@@ -59,15 +82,51 @@
                     android:maxLines="1"
                     android:textColor="@color/charcoal_text"
                     android:textSize="14.5sp"
-                    tools:text="Galeri Kriya Bu Siti" />
+                    tools:text="Budi Santoso" />
 
                 <TextView
                     android:id="@+id/tvThreadTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:textColor="@color/gray_muted"
                     android:textSize="11sp"
                     tools:text="19:40" />
+            </LinearLayout>
+
+            <!-- Context badge: Tanya Produk (+ thumbnail) or Pesanan #ID (Pickup / Delivery) -->
+            <LinearLayout
+                android:id="@+id/layoutThreadContextBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:backgroundTint="@color/emerald_soft"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="3dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/imgThreadContextThumb"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="Thumbnail produk"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvThreadContextBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:textColor="@color/emerald_primary"
+                    android:textSize="10.5sp"
+                    tools:text="Tanya Produk: Tas Mendong" />
             </LinearLayout>
 
             <LinearLayout
@@ -86,7 +145,7 @@
                     android:maxLines="1"
                     android:textColor="@color/gray_muted"
                     android:textSize="12.5sp"
-                    tools:text="Halo kak, anyaman mendong ready stok ya!" />
+                    tools:text="Halo kak, anyaman mendong ready stok ya?" />
 
                 <TextView
                     android:id="@+id/tvUnreadBadge"

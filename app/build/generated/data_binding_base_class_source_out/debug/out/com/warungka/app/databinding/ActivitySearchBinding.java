@@ -29,10 +29,22 @@ public final class ActivitySearchBinding implements ViewBinding {
   public final TextView btnClearQuery;
 
   @NonNull
+  public final TextView chipFilterAll;
+
+  @NonNull
+  public final TextView chipFilterProduct;
+
+  @NonNull
+  public final TextView chipFilterStore;
+
+  @NonNull
   public final LinearLayout containerSearchInput;
 
   @NonNull
   public final EditText etSearchQuery;
+
+  @NonNull
+  public final LinearLayout layoutSearchEntityFilters;
 
   @NonNull
   public final LinearLayout layoutSuggestChips;
@@ -50,15 +62,21 @@ public final class ActivitySearchBinding implements ViewBinding {
   public final TextView tvResultHeader;
 
   private ActivitySearchBinding(@NonNull LinearLayout rootView, @NonNull ImageButton btnBackSearch,
-      @NonNull TextView btnClearQuery, @NonNull LinearLayout containerSearchInput,
-      @NonNull EditText etSearchQuery, @NonNull LinearLayout layoutSuggestChips,
+      @NonNull TextView btnClearQuery, @NonNull TextView chipFilterAll,
+      @NonNull TextView chipFilterProduct, @NonNull TextView chipFilterStore,
+      @NonNull LinearLayout containerSearchInput, @NonNull EditText etSearchQuery,
+      @NonNull LinearLayout layoutSearchEntityFilters, @NonNull LinearLayout layoutSuggestChips,
       @NonNull RecyclerView rvSearchResults, @NonNull TextView tvKeywordHeader,
       @NonNull TextView tvNoResults, @NonNull TextView tvResultHeader) {
     this.rootView = rootView;
     this.btnBackSearch = btnBackSearch;
     this.btnClearQuery = btnClearQuery;
+    this.chipFilterAll = chipFilterAll;
+    this.chipFilterProduct = chipFilterProduct;
+    this.chipFilterStore = chipFilterStore;
     this.containerSearchInput = containerSearchInput;
     this.etSearchQuery = etSearchQuery;
+    this.layoutSearchEntityFilters = layoutSearchEntityFilters;
     this.layoutSuggestChips = layoutSuggestChips;
     this.rvSearchResults = rvSearchResults;
     this.tvKeywordHeader = tvKeywordHeader;
@@ -105,6 +123,24 @@ public final class ActivitySearchBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.chipFilterAll;
+      TextView chipFilterAll = ViewBindings.findChildViewById(rootView, id);
+      if (chipFilterAll == null) {
+        break missingId;
+      }
+
+      id = R.id.chipFilterProduct;
+      TextView chipFilterProduct = ViewBindings.findChildViewById(rootView, id);
+      if (chipFilterProduct == null) {
+        break missingId;
+      }
+
+      id = R.id.chipFilterStore;
+      TextView chipFilterStore = ViewBindings.findChildViewById(rootView, id);
+      if (chipFilterStore == null) {
+        break missingId;
+      }
+
       id = R.id.containerSearchInput;
       LinearLayout containerSearchInput = ViewBindings.findChildViewById(rootView, id);
       if (containerSearchInput == null) {
@@ -114,6 +150,12 @@ public final class ActivitySearchBinding implements ViewBinding {
       id = R.id.etSearchQuery;
       EditText etSearchQuery = ViewBindings.findChildViewById(rootView, id);
       if (etSearchQuery == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutSearchEntityFilters;
+      LinearLayout layoutSearchEntityFilters = ViewBindings.findChildViewById(rootView, id);
+      if (layoutSearchEntityFilters == null) {
         break missingId;
       }
 
@@ -148,7 +190,8 @@ public final class ActivitySearchBinding implements ViewBinding {
       }
 
       return new ActivitySearchBinding((LinearLayout) rootView, btnBackSearch, btnClearQuery,
-          containerSearchInput, etSearchQuery, layoutSuggestChips, rvSearchResults, tvKeywordHeader,
+          chipFilterAll, chipFilterProduct, chipFilterStore, containerSearchInput, etSearchQuery,
+          layoutSearchEntityFilters, layoutSuggestChips, rvSearchResults, tvKeywordHeader,
           tvNoResults, tvResultHeader);
     }
     String missingId = rootView.getResources().getResourceName(id);

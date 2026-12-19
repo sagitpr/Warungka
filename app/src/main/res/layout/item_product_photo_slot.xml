@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="96dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="10dp"
+    android:background="@drawable/bg_pill_input_selector"
+    android:backgroundTint="#F9FAFB"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="76dp">
+
+        <ImageView
+            android:id="@+id/imgSlotThumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#E5E7EB"
+            android:contentDescription="Foto produk"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/tvSlotBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:background="@color/emerald_primary"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="5dp"
+            android:paddingVertical="1dp"
+            android:text="Utama"
+            android:textColor="@color/surface_white"
+            android:textSize="9sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnDeleteSlot"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="3dp"
+            android:background="@drawable/bg_circle_emerald"
+            android:backgroundTint="@color/error_red"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="@color/surface_white"
+            android:textSize="11sp" />
+    </FrameLayout>
+
+    <!-- Reorder & Set-Primary Controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="26dp"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnMoveLeft"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="←"
+            android:textColor="@color/charcoal_text"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnSetPrimary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="★"
+            android:textColor="@color/emerald_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnMoveRight"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="→"
+            android:textColor="@color/charcoal_text"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+</LinearLayout>

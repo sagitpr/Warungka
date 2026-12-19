@@ -25,23 +25,25 @@ import com.warungka.app.adapter.GalleryAdapter;
 import com.warungka.app.adapter.ProductAdapter;
 import com.warungka.app.databinding.FragmentHomeBinding;
 import com.warungka.app.model.Product;
-import com.warungka.app.repository.OrderRepository;
+import com.warungka.app.model.Store;
+import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.ui.product.ProductDetailActivity;
 import com.warungka.app.ui.scanner.SmartScanActivity;
 import com.warungka.app.utils.LiquidGlassAnimator;
 import com.warungka.app.utils.SessionManager;
-import com.warungka.app.viewmodel.HomeViewModel;
 
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 public class HomeFragment extends Fragment implements ProductAdapter.OnProductClickListener {
 
-    private static final long SKELETON_DURATION_MS = 650L;
+    private static final long SKELETON_DURATION_MS = 550L;
 
     private FragmentHomeBinding binding;
-    private HomeViewModel viewModel;
+    private WarungKaRepository repository;
     private ProductAdapter favoriteAdapter;
     private ProductAdapter decorAdapter;
+    private GalleryAdapter galleryAdapter;
     private ObjectAnimator skeletonAnimator;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -57,7 +59,7 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
+        repository = WarungKaRepository.getInstance(requireContext());
 
         applyStatusBarInsets();
         setupGreeting();
@@ -65,6 +67,22 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
         setupRecyclerViews();
         setupInteractions();
         startSkeletonLoading();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding != null && binding.layoutHomeContent.getVisibility() == View.VISIBLE) {
+            refreshBuyerCatalog();
+        }
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && binding != null && binding.layoutHomeContent.getVisibility() == View.VISIBLE) {
+            refreshBuyerCatalog();
+        }
     }
 
     private void applyStatusBarInsets() {
@@ -103,8 +121,11 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
 
     private void setupRecyclerViews() {
         ProductAdapter.OnAddToCartClickListener quickAddListener = product -> {
-            OrderRepository.getInstance().addToCart(product, 1, "");
-            Toast.makeText(requireContext(), product.getName() + " disimpan ke keranjang", Toast.LENGTH_SHORT).show();
+            if (repository.addToCart(product, 1, "")) {
+                Toast.makeText(requireContext(), product.getName() + " disimpan ke keranjang", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(requireContext(), "Stok produk tidak mencukupi", Toast.LENGTH_SHORT).show();
+            }
         };
 
         favoriteAdapter = new ProductAdapter(this, quickAddListener);
@@ -117,14 +138,29 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
                 new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         binding.rvDecorToys.setAdapter(decorAdapter);
 
-        // Real-data-ready empty gallery list (no dummy data)
-        GalleryAdapter galleryAdapter = new GalleryAdapter(Collections.emptyList(), item ->
-                Toast.makeText(requireContext(), "Mengunjungi " + item.name, Toast.LENGTH_SHORT).show());
+        List<Store> stores = repository.getAllStores();
+        List<GalleryAdapter.GalleryItem> galleryItems = new ArrayList<>();
+        for (Store s : stores) {
+            galleryItems.add(new GalleryAdapter.GalleryItem(
+                    s.getName(), s.getCategory(), s.getDistanceKm() + " km • ★ " + s.getRating()));
+        }
+        galleryAdapter = new GalleryAdapter(galleryItems, item -> {
+            String targetStoreId = "st-1";
+            for (Store s : stores) {
+                if (s.getName().equals(item.name)) {
+                    targetStoreId = s.getId();
+                    break;
+                }
+            }
+            Intent intent = new Intent(requireContext(), StoreProfileActivity.class);
+            intent.putExtra(StoreProfileActivity.EXTRA_STORE_ID, targetStoreId);
+            startActivity(intent);
+        });
         binding.rvGalleries.setLayoutManager(
                 new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         binding.rvGalleries.setAdapter(galleryAdapter);
-        binding.rvGalleries.setVisibility(View.GONE);
-        binding.tvEmptyGalleries.setVisibility(View.VISIBLE);
+        binding.rvGalleries.setVisibility(galleryItems.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.tvEmptyGalleries.setVisibility(galleryItems.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void setupInteractions() {
@@ -154,10 +190,12 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
         binding.catAnyaman.setOnClickListener(v -> openSearch("Anyaman"));
         binding.catMainan.setOnClickListener(v -> openSearch("Mainan"));
         binding.catHiasan.setOnClickListener(v -> openSearch("Hiasan"));
-        binding.catGaleri.setOnClickListener(v -> openSearch("Galeri"));
+        binding.catGaleri.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), GalleryDirectoryActivity.class)));
 
         binding.tvSeeAllFavorite.setOnClickListener(v -> openSearch(null));
-        binding.tvSeeAllGalleries.setOnClickListener(v -> openSearch("Galeri"));
+        binding.tvSeeAllGalleries.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), GalleryDirectoryActivity.class)));
         binding.tvSeeAllDecor.setOnClickListener(v -> openSearch("Hiasan"));
     }
 
@@ -169,22 +207,25 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
         startActivity(intent);
     }
 
+    private void refreshBuyerCatalog() {
+        List<Product> products = repository.getAllProducts();
+        if (products != null && !products.isEmpty()) {
+            binding.rvProducts.setVisibility(View.VISIBLE);
+            binding.tvEmptyProducts.setVisibility(View.GONE);
+            favoriteAdapter.setProducts(products);
+            decorAdapter.setProducts(products);
+        } else {
+            binding.rvProducts.setVisibility(View.GONE);
+            binding.tvEmptyProducts.setVisibility(View.VISIBLE);
+        }
+    }
+
     private void startSkeletonLoading() {
         binding.layoutSkeleton.getRoot().setVisibility(View.VISIBLE);
         binding.layoutHomeContent.setVisibility(View.GONE);
         skeletonAnimator = LiquidGlassAnimator.startSkeletonPulse(binding.layoutSkeleton.getRoot());
 
-        viewModel.getProducts().observe(getViewLifecycleOwner(), products -> {
-            if (products != null && !products.isEmpty()) {
-                binding.rvProducts.setVisibility(View.VISIBLE);
-                binding.tvEmptyProducts.setVisibility(View.GONE);
-                favoriteAdapter.setProducts(products);
-                decorAdapter.setProducts(products);
-            } else {
-                binding.rvProducts.setVisibility(View.GONE);
-                binding.tvEmptyProducts.setVisibility(View.VISIBLE);
-            }
-        });
+        refreshBuyerCatalog();
 
         handler.postDelayed(() -> {
             if (binding == null) return;
@@ -211,6 +252,7 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
     public void onProductClick(Product product) {
         Intent intent = new Intent(requireContext(), ProductDetailActivity.class);
         intent.putExtra(ProductDetailActivity.EXTRA_PRODUCT_ID, product.getId());
+        intent.putExtra(ProductDetailActivity.EXTRA_VIEWER_MODE, ProductDetailActivity.MODE_BUYER);
         startActivity(intent);
     }
 

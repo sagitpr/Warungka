@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/surface_white"
+    android:orientation="vertical">
+
+    <!-- Drag Handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:background="@color/border_light" />
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/tvProductSheetTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-black"
+            android:text="Tambah Produk Baru"
+            android:textColor="@color/charcoal_text"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/btnCloseProductSheet"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="@color/gray_muted"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_light" />
+
+    <!-- Scrollable Form -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="20dp">
+
+            <!-- ===== PHOTO PREVIEW SECTION ===== -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:text="Foto Produk"
+                android:textColor="@color/charcoal_text"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Foto pertama menjadi foto utama. Gunakan ←/→ untuk mengurutkan atau ★ untuk set utama."
+                android:textColor="@color/gray_muted"
+                android:textSize="11.5sp" />
+
+            <!-- Primary Photo Preview -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="168dp"
+                android:layout_marginTop="10dp"
+                android:background="#F3F4F6">
+
+                <ImageView
+                    android:id="@+id/imgPrimaryProductPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Preview foto utama produk"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_logo_warungka" />
+
+                <TextView
+                    android:id="@+id/tvPrimaryPhotoBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="10dp"
+                    android:background="@color/emerald_primary"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:text="Foto Utama"
+                    android:textColor="@color/surface_white"
+                    android:textSize="10.5sp" />
+
+                <TextView
+                    android:id="@+id/btnRemovePrimaryPhoto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:background="@color/error_red"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:text="Hapus"
+                    android:textColor="@color/surface_white"
+                    android:textSize="10.5sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- Additional Photo Slots Strip -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/layoutPhotoSlots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Camera & Gallery Buttons -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPickPhotoCamera"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_voucher_outline_btn"
+                    android:fontFamily="sans-serif-medium"
+                    android:stateListAnimator="@null"
+                    android:text="Kamera"
+                    android:textAllCaps="false"
+                    android:textColor="@color/emerald_primary"
+                    android:textSize="12.5sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPickPhotoGallery"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_voucher_outline_btn"
+                    android:fontFamily="sans-serif-medium"
+                    android:stateListAnimator="@null"
+                    android:text="Galeri (Multi)"
+                    android:textAllCaps="false"
+                    android:textColor="@color/emerald_primary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <!-- Supabase Storage Upload Indicator (product-images) -->
+            <LinearLayout
+                android:id="@+id/layoutPhotoUploadIndicator"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@color/emerald_soft"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:id="@+id/tvPhotoUploadStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Bucket Supabase Storage: product-images • Siap diunggah"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="11sp" />
+
+                <ProgressBar
+                    android:id="@+id/progressPhotoUpload"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="5dp"
+                    android:layout_marginTop="5dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="@color/emerald_primary"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- ===== FORM FIELDS WITH CLEAR LABELS ===== -->
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Nama Produk Kriya *"
+                android:textColor="@color/charcoal_text"
+                android:textSize="12.5sp" />
+
+            <EditText
+                android:id="@+id/etSheetProdName"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:hint="Contoh: Tas Anyaman Mendong Motif Klasik"
+                android:importantForAutofill="no"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/charcoal_text"
+                android:textColorHint="@color/gray_muted"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Kategori"
+                android:textColor="@color/charcoal_text"
+                android:textSize="12.5sp" />
+
+            <EditText
+                android:id="@+id/etSheetProdCategory"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:hint="Anyaman / Meja / Mainan / Hiasan / Galeri"
+                android:importantForAutofill="no"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/charcoal_text"
+                android:textColorHint="@color/gray_muted"
+                android:textSize="13.5sp" />
+
+            <!-- Harga Jual & Harga Coret -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Harga Jual (Rp) *"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <EditText
+                        android:id="@+id/etSheetProdPrice"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:hint="125000"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:paddingHorizontal="14dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textColorHint="@color/gray_muted"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Harga Normal (Opsional)"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <EditText
+                        android:id="@+id/etSheetProdOriginalPrice"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:hint="150000"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:paddingHorizontal="14dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textColorHint="@color/gray_muted"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Stok, Batas Stok Tipis, Berat (gram) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Stok (pcs) *"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <EditText
+                        android:id="@+id/etSheetProdStock"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:hint="10"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textColorHint="@color/gray_muted"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Batas Stok Tipis"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <EditText
+                        android:id="@+id/etSheetProdLowStock"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:hint="5"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textColorHint="@color/gray_muted"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Berat (gram)"
+                        android:textColor="@color/charcoal_text"
+                        android:textSize="12.5sp" />
+
+                    <EditText
+                        android:id="@+id/etSheetProdWeight"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="5dp"
+                        android:background="@drawable/bg_pill_input_selector"
+                        android:hint="500"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/charcoal_text"
+                        android:textColorHint="@color/gray_muted"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Deskripsi Bahan &amp; Proses"
+                android:textColor="@color/charcoal_text"
+                android:textSize="12.5sp" />
+
+            <EditText
+                android:id="@+id/etSheetProdDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_pill_input_selector"
+                android:gravity="top|start"
+                android:hint="Jelaskan bahan alami, ukuran, dan keunikan karya"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine"
+                android:minLines="3"
+                android:padding="12dp"
+                android:textColor="@color/charcoal_text"
+                android:textColorHint="@color/gray_muted"
+                android:textSize="13.5sp" />
+
+            <!-- ===== HIGH-CONTRAST CHECKBOXES ===== -->
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbSheetConsignment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Barang Titipan Warga (Consignment)"
+                android:textColor="@color/charcoal_text"
+                android:textSize="13sp"
+                app:buttonIconTint="@color/surface_white"
+                app:buttonTint="@color/cb_emerald_contrast" />
+
+            <LinearLayout
+                android:id="@+id/layoutSheetConsignFee"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Komisi Titipan (%)"
+                    android:textColor="@color/charcoal_text"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/etSheetConsignFee"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_pill_input_selector"
+                    android:hint="Contoh: 10"
+                    android:importantForAutofill="no"
+                    android:inputType="numberDecimal"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/charcoal_text"
+                    android:textColorHint="@color/gray_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbSheetCustomizable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="Pembeli dapat kustomisasi produk ini"
+                android:textColor="@color/charcoal_text"
+                android:textSize="13sp"
+                app:buttonIconTint="@color/surface_white"
+                app:buttonTint="@color/cb_emerald_contrast" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbSheetActive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="Tayangkan aktif di katalog pembeli"
+                android:textColor="@color/charcoal_text"
+                android:textSize="13sp"
+                app:buttonIconTint="@color/surface_white"
+                app:buttonTint="@color/cb_emerald_contrast" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Sticky Footer -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_light" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface_white"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="12dp">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSheetCancel"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_social_light"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="Batal"
+            android:textAllCaps="false"
+            android:textColor="@color/charcoal_text"
+            android:textSize="14sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSheetSaveProduct"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1.8"
+            android:background="@drawable/bg_button_emerald"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="Terbitkan Produk"
+            android:textAllCaps="false"
+            android:textColor="@color/surface_white"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+</LinearLayout>

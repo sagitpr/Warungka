@@ -4,6 +4,7 @@ package com.warungka.app.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -21,6 +22,9 @@ public final class ItemCartBinding implements ViewBinding {
   private final MaterialCardView rootView;
 
   @NonNull
+  public final TextView btnDeleteCartItem;
+
+  @NonNull
   public final TextView btnQtyMinus;
 
   @NonNull
@@ -28,6 +32,9 @@ public final class ItemCartBinding implements ViewBinding {
 
   @NonNull
   public final MaterialCardView cardCartItem;
+
+  @NonNull
+  public final CheckBox cbSelectCartItem;
 
   @NonNull
   public final ImageView imgCartItem;
@@ -47,15 +54,18 @@ public final class ItemCartBinding implements ViewBinding {
   @NonNull
   public final TextView tvCartStoreName;
 
-  private ItemCartBinding(@NonNull MaterialCardView rootView, @NonNull TextView btnQtyMinus,
-      @NonNull TextView btnQtyPlus, @NonNull MaterialCardView cardCartItem,
+  private ItemCartBinding(@NonNull MaterialCardView rootView, @NonNull TextView btnDeleteCartItem,
+      @NonNull TextView btnQtyMinus, @NonNull TextView btnQtyPlus,
+      @NonNull MaterialCardView cardCartItem, @NonNull CheckBox cbSelectCartItem,
       @NonNull ImageView imgCartItem, @NonNull TextView tvCartItemCustomNote,
       @NonNull TextView tvCartItemName, @NonNull TextView tvCartItemPrice,
       @NonNull TextView tvCartItemQuantity, @NonNull TextView tvCartStoreName) {
     this.rootView = rootView;
+    this.btnDeleteCartItem = btnDeleteCartItem;
     this.btnQtyMinus = btnQtyMinus;
     this.btnQtyPlus = btnQtyPlus;
     this.cardCartItem = cardCartItem;
+    this.cbSelectCartItem = cbSelectCartItem;
     this.imgCartItem = imgCartItem;
     this.tvCartItemCustomNote = tvCartItemCustomNote;
     this.tvCartItemName = tvCartItemName;
@@ -91,6 +101,12 @@ public final class ItemCartBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnDeleteCartItem;
+      TextView btnDeleteCartItem = ViewBindings.findChildViewById(rootView, id);
+      if (btnDeleteCartItem == null) {
+        break missingId;
+      }
+
       id = R.id.btnQtyMinus;
       TextView btnQtyMinus = ViewBindings.findChildViewById(rootView, id);
       if (btnQtyMinus == null) {
@@ -104,6 +120,12 @@ public final class ItemCartBinding implements ViewBinding {
       }
 
       MaterialCardView cardCartItem = (MaterialCardView) rootView;
+
+      id = R.id.cbSelectCartItem;
+      CheckBox cbSelectCartItem = ViewBindings.findChildViewById(rootView, id);
+      if (cbSelectCartItem == null) {
+        break missingId;
+      }
 
       id = R.id.imgCartItem;
       ImageView imgCartItem = ViewBindings.findChildViewById(rootView, id);
@@ -141,9 +163,9 @@ public final class ItemCartBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemCartBinding((MaterialCardView) rootView, btnQtyMinus, btnQtyPlus, cardCartItem,
-          imgCartItem, tvCartItemCustomNote, tvCartItemName, tvCartItemPrice, tvCartItemQuantity,
-          tvCartStoreName);
+      return new ItemCartBinding((MaterialCardView) rootView, btnDeleteCartItem, btnQtyMinus,
+          btnQtyPlus, cardCartItem, cbSelectCartItem, imgCartItem, tvCartItemCustomNote,
+          tvCartItemName, tvCartItemPrice, tvCartItemQuantity, tvCartStoreName);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

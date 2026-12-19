@@ -70,4 +70,26 @@ public final class SecurePrefs {
             // Secret simply is not persisted; the app keeps working.
         }
     }
+
+    public static long getLong(Context context, String key, long defaultValue) {
+        try {
+            return get(context).getLong(key, defaultValue);
+        } catch (RuntimeException e) {
+            return defaultValue;
+        }
+    }
+
+    public static void putLong(Context context, String key, long value) {
+        try {
+            get(context).edit().putLong(key, value).apply();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    public static void remove(Context context, String key) {
+        try {
+            get(context).edit().remove(key).apply();
+        } catch (RuntimeException ignored) {
+        }
+    }
 }

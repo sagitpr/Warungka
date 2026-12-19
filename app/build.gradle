@@ -8,15 +8,33 @@ if (localPropsFile.exists()) {
     localProps.load(new FileInputStream(localPropsFile))
 }
 
-// Single source of truth for the TikTok Sandbox app. Values are trimmed so a
-// stray space pasted from the developer portal cannot break client auth.
-def tiktokClientKey = localProps.getProperty('TIKTOK_CLIENT_KEY', 'sbawae3dx9crldexrl').trim()
-def tiktokClientSecret = localProps.getProperty('TIKTOK_CLIENT_SECRET', 'zoTI7utdyyGpD8UzMlhGF9af8KzPrnJA').trim()
+// Supabase & Vercel API public client configuration (NO SERVICE_ROLE_KEY or provider secrets in APK!)
+def apiBaseUrl = localProps.getProperty('API_BASE_URL', 'https://api.warungka.app').trim()
+def supabaseUrl = localProps.getProperty('SUPABASE_URL', '').trim()
+def supabaseAnonKey = localProps.getProperty('SUPABASE_ANON_KEY', '').trim()
+
+// TikTok import is OPTIONAL / non-blocking. Empty or invalid redirect URI never breaks Gradle builds.
+def tiktokClientKey = localProps.getProperty('TIKTOK_CLIENT_KEY', '').trim()
+def tiktokClientSecret = localProps.getProperty('TIKTOK_CLIENT_SECRET', '').trim()
 def tiktokRedirectUri = localProps.getProperty('TIKTOK_REDIRECT_URI', 'https://warungka.app/tiktok/callback').trim()
 
-def tiktokRedirect = new URI(tiktokRedirectUri)
-if (!'https'.equalsIgnoreCase(tiktokRedirect.scheme) || !tiktokRedirect.host) {
-    throw new GradleException("TIKTOK_REDIRECT_URI must be an absolute https URI matching TikTok Login Kit (got: ${tiktokRedirectUri})")
+def tiktokEnabled = false
+def tiktokRedirectScheme = 'https'
+def tiktokRedirectHost = 'warungka.app'
+def tiktokRedirectPath = '/tiktok/callback'
+
+if (tiktokRedirectUri) {
+    try {
+        def parsed = new URI(tiktokRedirectUri)
+        if ('https'.equalsIgnoreCase(parsed.scheme) && parsed.host) {
+            tiktokRedirectScheme = parsed.scheme
+            tiktokRedirectHost = parsed.host
+            tiktokRedirectPath = parsed.path ?: '/'
+            tiktokEnabled = !tiktokClientKey.isEmpty()
+        }
+    } catch (Exception ignored) {
+        logger.lifecycle("WarungKa: TIKTOK_REDIRECT_URI invalid; TikTok import feature disabled.")
+    }
 }
 
 android {
@@ -32,16 +50,19 @@ android {
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
+        buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""
+        buildConfigField "boolean", "TIKTOK_ENABLED", "${tiktokEnabled}"
         buildConfigField "String", "TIKTOK_CLIENT_KEY", "\"${tiktokClientKey}\""
         buildConfigField "String", "TIKTOK_CLIENT_SECRET", "\"${tiktokClientSecret}\""
         buildConfigField "String", "TIKTOK_REDIRECT_URI", "\"${tiktokRedirectUri}\""
 
-        // Manifest intent-filter is generated from the same URI as BuildConfig,
-        // so the registered redirect and the declared deep link cannot diverge.
+        // Manifest intent-filter stays valid even when TikTok import is disabled.
         manifestPlaceholders = [
-                tiktokRedirectScheme: tiktokRedirect.scheme,
-                tiktokRedirectHost  : tiktokRedirect.host,
-                tiktokRedirectPath  : tiktokRedirect.path ?: '/'
+                tiktokRedirectScheme: tiktokRedirectScheme,
+                tiktokRedirectHost  : tiktokRedirectHost,
+                tiktokRedirectPath  : tiktokRedirectPath
         ]
     }
 

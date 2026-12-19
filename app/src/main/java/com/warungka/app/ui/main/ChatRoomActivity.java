@@ -18,14 +18,21 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
+import com.warungka.app.R;
 import com.warungka.app.data.network.WarungKaWebSocketManager;
 import com.warungka.app.databinding.ActivityChatRoomBinding;
 import com.warungka.app.databinding.ItemChatMessageBinding;
+import com.warungka.app.domain.InputValidator;
 import com.warungka.app.model.ChatMessage;
 import com.warungka.app.model.ChatThread;
+import com.warungka.app.model.Store;
 import com.warungka.app.repository.WarungKaRepository;
 import com.warungka.app.utils.CurrencyFormatter;
+import com.warungka.app.utils.ImagePathUtils;
 import com.warungka.app.utils.LiquidGlassAnimator;
+import com.warungka.app.utils.SessionManager;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -35,12 +42,24 @@ import java.util.Locale;
 
 public class ChatRoomActivity extends AppCompatActivity {
 
+    public static final String EXTRA_THREAD_ROLE = "thread_role";
+    public static final String ROLE_BUYER = "BUYER";
+    public static final String ROLE_SELLER = "SELLER";
     public static final String EXTRA_THREAD_ID = "extra_thread_id";
     public static final String EXTRA_STORE_ID = "extra_store_id";
     public static final String EXTRA_STORE_NAME = "extra_store_name";
+    public static final String EXTRA_BUYER_NAME = "extra_buyer_name";
+    public static final String EXTRA_ORDER_ID = "order_id";
+    public static final String EXTRA_FULFILLMENT_TYPE = "extra_fulfillment_type";
+    public static final String EXTRA_CONTEXT_TYPE = "extra_context_type";
+    public static final String EXTRA_CONTEXT_THUMB = "extra_context_thumb";
     public static final String EXTRA_PRODUCT_ID = "extra_product_id";
     public static final String EXTRA_PRODUCT_NAME = "extra_product_name";
     public static final String EXTRA_PRODUCT_PRICE = "extra_product_price";
+
+    private static final String SELLER_REPLY_STOCK_READY = "Stok ready kak, silakan dipesan";
+    private static final String SELLER_REPLY_READY_PICKUP = "Pesanan siap diambil di toko";
+    private static final String SELLER_REPLY_PACKING = "Mohon ditunggu, sedang dikemas";
 
     private ActivityChatRoomBinding binding;
     private WarungKaRepository repository;
@@ -48,9 +67,15 @@ public class ChatRoomActivity extends AppCompatActivity {
     private MessageAdapter adapter;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    private String threadRole = ROLE_BUYER;
     private String threadId;
     private String storeId;
     private String storeName;
+    private String buyerName;
+    private String orderIdContext;
+    private String fulfillmentType;
+    private String contextType;
+    private String contextThumb;
     private String contextProdId;
     private String contextProdName;
     private double contextProdPrice;
@@ -63,6 +88,17 @@ public class ChatRoomActivity extends AppCompatActivity {
 
         repository = WarungKaRepository.getInstance(this);
 
+        String roleArg = getIntent().getStringExtra(EXTRA_THREAD_ROLE);
+        threadRole = ROLE_SELLER.equalsIgnoreCase(roleArg) ? ROLE_SELLER : ROLE_BUYER;
+        orderIdContext = getIntent().getStringExtra(EXTRA_ORDER_ID);
+        fulfillmentType = getIntent().getStringExtra(EXTRA_FULFILLMENT_TYPE);
+        contextType = getIntent().getStringExtra(EXTRA_CONTEXT_TYPE);
+        contextThumb = getIntent().getStringExtra(EXTRA_CONTEXT_THUMB);
+        buyerName = getIntent().getStringExtra(EXTRA_BUYER_NAME);
+        contextProdId = getIntent().getStringExtra(EXTRA_PRODUCT_ID);
+        contextProdName = getIntent().getStringExtra(EXTRA_PRODUCT_NAME);
+        contextProdPrice = getIntent().getDoubleExtra(EXTRA_PRODUCT_PRICE, 0);
+
         storeId = getIntent().getStringExtra(EXTRA_STORE_ID);
         storeName = getIntent().getStringExtra(EXTRA_STORE_NAME);
         if (storeId == null) storeId = "st-1";
@@ -73,31 +109,167 @@ public class ChatRoomActivity extends AppCompatActivity {
             ChatThread thread = repository.openOrCreateThreadForStore(storeId, storeName);
             threadId = thread.getThreadId();
         }
-        repository.markThreadRead(threadId);
 
-        binding.tvChatStoreName.setText(storeName);
+        boolean hasExplicitOrder = !TextUtils.isEmpty(orderIdContext);
+        boolean hasExplicitProduct = !TextUtils.isEmpty(contextProdName)
+                && ("PRODUCT".equalsIgnoreCase(contextType) || TextUtils.isEmpty(contextType));
 
-        contextProdId = getIntent().getStringExtra(EXTRA_PRODUCT_ID);
-        contextProdName = getIntent().getStringExtra(EXTRA_PRODUCT_NAME);
-        contextProdPrice = getIntent().getDoubleExtra(EXTRA_PRODUCT_PRICE, 0);
+        // Hydrate missing context metadata from local chat_thread_meta
+        hydrateThreadContext();
+
+        // Persist explicit context passed by caller (Product Detail / Order screen)
+        if (hasExplicitOrder) {
+            repository.setChatThreadContext(threadId,
+                    !TextUtils.isEmpty(buyerName) ? buyerName : new SessionManager(this).getUserName(),
+                    "ORDER", orderIdContext, "", orderIdContext,
+                    fulfillmentType != null ? fulfillmentType : "");
+            contextType = "ORDER";
+        } else if (hasExplicitProduct) {
+            String explicitProd = getIntent().getStringExtra(EXTRA_PRODUCT_NAME);
+            String explicitThumb = getIntent().getStringExtra(EXTRA_CONTEXT_THUMB);
+            orderIdContext = "";
+            fulfillmentType = "";
+            contextProdName = explicitProd;
+            contextThumb = explicitThumb != null ? explicitThumb : "";
+            contextType = "PRODUCT";
+            repository.setChatThreadContext(threadId,
+                    !TextUtils.isEmpty(buyerName) ? buyerName : new SessionManager(this).getUserName(),
+                    "PRODUCT", contextProdName, contextThumb, "", "");
+        }
+
+        boolean isSeller = ROLE_SELLER.equals(threadRole);
+        // Only clear unread_count on open in BUYER mode; in SELLER mode it clears once the seller sends a reply
+        // so the "Belum Dibalas" filter (last_sender_role = 'BUYER' AND unread_count > 0) stays accurate.
+        if (!isSeller) {
+            repository.markThreadRead(threadId);
+        }
+        Store store = repository.getStoreById(storeId);
+        if (isSeller) {
+            String displayBuyer = !TextUtils.isEmpty(buyerName) ? buyerName : "Sobat Kriya";
+            binding.tvChatStoreName.setText(displayBuyer);
+            binding.imgChatHeaderIcon.setVisibility(View.GONE);
+            binding.tvChatHeaderInitial.setVisibility(View.VISIBLE);
+            binding.tvChatHeaderInitial.setText(extractInitial(displayBuyer));
+            binding.tvChatOnlineStatus.setText("Pembeli • Balasan cepat mitra aktif");
+            binding.btnVisitStoreFromChat.setVisibility(View.GONE);
+            binding.etChatMessage.setHint("Tulis balasan ke pembeli...");
+            binding.btnQuickOffer.setText(SELLER_REPLY_STOCK_READY);
+            binding.btnQuickPhoto.setText(SELLER_REPLY_READY_PICKUP);
+            binding.btnQuickPickup.setText(SELLER_REPLY_PACKING);
+            binding.layoutQuickActions.setVisibility(View.VISIBLE);
+        } else {
+            binding.tvChatStoreName.setText(storeName);
+            binding.tvChatHeaderInitial.setVisibility(View.GONE);
+            binding.imgChatHeaderIcon.setVisibility(View.VISIBLE);
+            String openLabel = (store != null && !store.isOpen()) ? "Toko Tutup" : "Toko Buka • Aktif membalas";
+            binding.tvChatOnlineStatus.setText(openLabel);
+            binding.btnVisitStoreFromChat.setVisibility(View.VISIBLE);
+        }
+
+        bindTopContextBar(isSeller);
+
+        if (!TextUtils.isEmpty(orderIdContext)) {
+            binding.btnViewOrderFromChat.setVisibility(View.VISIBLE);
+            binding.btnViewOrderFromChat.setOnClickListener(v -> {
+                if (isSeller) {
+                    Intent sellerOrders = new Intent(this, ShopSellerDashboardActivity.class);
+                    sellerOrders.putExtra(SellerModeActivity.EXTRA_OPEN_TAB, 1);
+                    startActivity(sellerOrders);
+                } else {
+                    startActivity(new Intent(this, OrderListActivity.class));
+                }
+            });
+        } else if (!isSeller) {
+            binding.btnViewOrderFromChat.setVisibility(View.VISIBLE);
+            binding.btnViewOrderFromChat.setOnClickListener(v ->
+                    startActivity(new Intent(this, OrderListActivity.class)));
+        }
 
         setupRecyclerView();
-        setupContextCard();
+        setupContextCard(isSeller);
         setupWebSocket();
         setupInteractions();
         refreshMessages();
     }
 
+    private void hydrateThreadContext() {
+        for (ChatThread t : repository.getChatThreads()) {
+            if (threadId != null && threadId.equals(t.getThreadId())) {
+                if (TextUtils.isEmpty(buyerName)) buyerName = t.getBuyerName();
+                if (TextUtils.isEmpty(contextType)) contextType = t.getContextType();
+                if (TextUtils.isEmpty(contextThumb)) contextThumb = t.getContextThumbnail();
+                if (TextUtils.isEmpty(orderIdContext)) orderIdContext = t.getOrderId();
+                if (TextUtils.isEmpty(fulfillmentType)) fulfillmentType = t.getFulfillmentType();
+                if (TextUtils.isEmpty(contextProdName) && "PRODUCT".equalsIgnoreCase(t.getContextType())) {
+                    contextProdName = t.getContextLabel();
+                }
+                break;
+            }
+        }
+        if (TextUtils.isEmpty(buyerName)) {
+            buyerName = new SessionManager(this).getUserName();
+        }
+    }
+
+    private void bindTopContextBar(boolean isSeller) {
+        if ("ORDER".equalsIgnoreCase(contextType) || !TextUtils.isEmpty(orderIdContext)) {
+            binding.layoutChatContextBar.setVisibility(View.VISIBLE);
+            binding.imgChatContextThumb.setVisibility(View.GONE);
+            String cleanOrd = orderIdContext != null ? orderIdContext.replace("#", "") : "";
+            String fulfLabel = formatFulfillment(fulfillmentType);
+            binding.tvChatOrderContextBadge.setText("Pesanan #" + cleanOrd
+                    + (fulfLabel.isEmpty() ? "" : " • " + fulfLabel));
+            binding.tvChatContextSub.setVisibility(View.VISIBLE);
+            binding.tvChatContextSub.setText(isSeller
+                    ? "Konteks Pesanan Pembeli • Ketuk Lihat Pesanan untuk memproses"
+                    : "Konteks Pesanan Aktif");
+        } else if ("PRODUCT".equalsIgnoreCase(contextType) || !TextUtils.isEmpty(contextProdName)) {
+            binding.layoutChatContextBar.setVisibility(View.VISIBLE);
+            binding.tvChatOrderContextBadge.setText(contextProdName != null ? contextProdName : "Produk Kriya");
+            binding.tvChatContextSub.setVisibility(View.VISIBLE);
+            binding.tvChatContextSub.setText(isSeller ? "Tanya Produk dari Pembeli" : "Tanya Produk");
+            if (!TextUtils.isEmpty(contextThumb)) {
+                binding.imgChatContextThumb.setVisibility(View.VISIBLE);
+                Glide.with(this)
+                        .load(ImagePathUtils.resolve(contextThumb))
+                        .transform(new RoundedCorners(dp(6)))
+                        .error(R.drawable.ic_logo_warungka)
+                        .into(binding.imgChatContextThumb);
+            } else {
+                binding.imgChatContextThumb.setVisibility(View.GONE);
+            }
+        } else {
+            binding.layoutChatContextBar.setVisibility(View.GONE);
+        }
+    }
+
+    private static String formatFulfillment(String raw) {
+        if (TextUtils.isEmpty(raw)) return "";
+        if ("PICKUP".equalsIgnoreCase(raw)) return "Pickup";
+        if ("DELIVERY".equalsIgnoreCase(raw)) return "Delivery";
+        return raw;
+    }
+
+    private static String extractInitial(String name) {
+        if (TextUtils.isEmpty(name)) return "P";
+        String trimmed = name.trim();
+        return trimmed.isEmpty() ? "P" : trimmed.substring(0, 1).toUpperCase(Locale.ROOT);
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
     private void setupRecyclerView() {
-        adapter = new MessageAdapter(new com.warungka.app.utils.SessionManager(this).getAvatarUri());
+        adapter = new MessageAdapter(new SessionManager(this).getAvatarUri(), ROLE_SELLER.equals(threadRole));
         LinearLayoutManager lm = new LinearLayoutManager(this);
         lm.setStackFromEnd(true);
         binding.rvChatMessages.setLayoutManager(lm);
         binding.rvChatMessages.setAdapter(adapter);
     }
 
-    private void setupContextCard() {
-        if (!TextUtils.isEmpty(contextProdName)) {
+    private void setupContextCard(boolean isSeller) {
+        if (!isSeller && !TextUtils.isEmpty(contextProdName) && contextProdPrice > 0) {
             binding.cardStickyContext.setVisibility(View.VISIBLE);
             binding.tvContextTitle.setText(contextProdName);
             binding.tvContextPrice.setText(CurrencyFormatter.formatRupiah(contextProdPrice));
@@ -107,6 +279,8 @@ public class ChatRoomActivity extends AppCompatActivity {
                         contextProdId, contextProdName, contextProdPrice);
                 binding.cardStickyContext.setVisibility(View.GONE);
             });
+        } else {
+            binding.cardStickyContext.setVisibility(View.GONE);
         }
     }
 
@@ -145,8 +319,8 @@ public class ChatRoomActivity extends AppCompatActivity {
                 Toast.makeText(this, "Asisten Sistem WarungKa", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Intent intent = new Intent(this, StoreProfileActivity.class);
-            intent.putExtra(StoreProfileActivity.EXTRA_STORE_ID, storeId);
+            Intent intent = new Intent(this, ShopBuyerActivity.class);
+            intent.putExtra(ShopBuyerActivity.EXTRA_STORE_ID, storeId);
             startActivity(intent);
         });
 
@@ -155,14 +329,29 @@ public class ChatRoomActivity extends AppCompatActivity {
             binding.layoutQuickActions.setVisibility(show ? View.VISIBLE : View.GONE);
         });
 
-        binding.btnQuickOffer.setOnClickListener(v -> showOfferDialog());
+        boolean isSeller = ROLE_SELLER.equals(threadRole);
+        binding.btnQuickOffer.setOnClickListener(v -> {
+            if (isSeller) {
+                sendMessageAndReply(ChatMessage.TYPE_TEXT, SELLER_REPLY_STOCK_READY, null, null, 0);
+            } else {
+                showOfferDialog();
+            }
+        });
         binding.btnQuickPhoto.setOnClickListener(v -> {
-            sendMessageAndReply(ChatMessage.TYPE_TEXT, "[Foto Referensi Motif Anyaman]", null, null, 0);
-            binding.layoutQuickActions.setVisibility(View.GONE);
+            if (isSeller) {
+                sendMessageAndReply(ChatMessage.TYPE_LOCATION, SELLER_REPLY_READY_PICKUP, null, null, 0);
+            } else {
+                sendMessageAndReply(ChatMessage.TYPE_TEXT, "[Foto Referensi Motif Anyaman]", null, null, 0);
+                binding.layoutQuickActions.setVisibility(View.GONE);
+            }
         });
         binding.btnQuickPickup.setOnClickListener(v -> {
-            sendMessageAndReply(ChatMessage.TYPE_LOCATION, "Saya ingin ambil langsung di " + storeName, null, null, 0);
-            binding.layoutQuickActions.setVisibility(View.GONE);
+            if (isSeller) {
+                sendMessageAndReply(ChatMessage.TYPE_TEXT, SELLER_REPLY_PACKING, null, null, 0);
+            } else {
+                sendMessageAndReply(ChatMessage.TYPE_LOCATION, "Saya ingin ambil langsung di " + storeName, null, null, 0);
+                binding.layoutQuickActions.setVisibility(View.GONE);
+            }
         });
 
         binding.btnSendChat.setOnClickListener(v -> {
@@ -185,25 +374,28 @@ public class ChatRoomActivity extends AppCompatActivity {
                 .setView(input)
                 .setPositiveButton("Kirim Tawaran", (d, w) -> {
                     String val = input.getText().toString().trim();
-                    if (!val.isEmpty()) {
-                        double offer = Double.parseDouble(val);
-                        sendMessageAndReply(ChatMessage.TYPE_OFFER,
-                                "Penawaran Harga: " + CurrencyFormatter.formatRupiah(offer),
-                                contextProdId, contextProdName != null ? contextProdName : "Produk Kriya", offer);
-                        binding.layoutQuickActions.setVisibility(View.GONE);
+                    double offer = InputValidator.parseDoubleSafe(val, -1);
+                    if (!InputValidator.isValidPrice(offer)) {
+                        Toast.makeText(this, "Nominal penawaran tidak valid", Toast.LENGTH_SHORT).show();
+                        return;
                     }
+                    sendMessageAndReply(ChatMessage.TYPE_OFFER,
+                            "Penawaran Harga: " + CurrencyFormatter.formatRupiah(offer),
+                            contextProdId, contextProdName != null ? contextProdName : "Produk Kriya", offer);
+                    binding.layoutQuickActions.setVisibility(View.GONE);
                 })
                 .setNegativeButton("Batal", null)
                 .show();
     }
 
     private void sendMessageAndReply(String type, String text, String prodId, String prodName, double price) {
-        repository.sendChatMessage(threadId, true, type, text, prodId, prodName, price);
+        boolean fromBuyer = !ROLE_SELLER.equals(threadRole);
+        repository.sendChatMessage(threadId, fromBuyer, type, text, prodId, prodName, price);
         refreshMessages();
 
         boolean sentWs = webSocketManager.sendPayload(text);
-        if (!sentWs) {
-            // Smart local store auto-reply when offline / before production server
+        if (!sentWs && fromBuyer) {
+            // Smart local store auto-reply only when BUYER sends message offline
             handler.postDelayed(() -> {
                 if (binding == null) return;
                 String reply = ChatMessage.TYPE_OFFER.equals(type)
@@ -235,9 +427,11 @@ public class ChatRoomActivity extends AppCompatActivity {
         private final List<ChatMessage> items = new ArrayList<>();
         private final SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
         private final String buyerAvatar;
+        private final boolean isSellerView;
 
-        MessageAdapter(String buyerAvatar) {
+        MessageAdapter(String buyerAvatar, boolean isSellerView) {
             this.buyerAvatar = buyerAvatar;
+            this.isSellerView = isSellerView;
         }
 
         void setItems(List<ChatMessage> list) {
@@ -273,10 +467,11 @@ public class ChatRoomActivity extends AppCompatActivity {
 
             void bind(ChatMessage msg) {
                 String time = timeFmt.format(new Date(msg.getTimestamp()));
-                if (msg.isFromBuyer()) {
+                boolean isMine = isSellerView ? !msg.isFromBuyer() : msg.isFromBuyer();
+                if (isMine) {
                     b.bubbleLeft.setVisibility(View.GONE);
                     b.bubbleRight.setVisibility(View.VISIBLE);
-                    if (TextUtils.isEmpty(buyerAvatar)) {
+                    if (isSellerView || TextUtils.isEmpty(buyerAvatar)) {
                         b.imgBuyerAvatar.setVisibility(View.GONE);
                     } else {
                         b.imgBuyerAvatar.setVisibility(View.VISIBLE);
@@ -296,7 +491,13 @@ public class ChatRoomActivity extends AppCompatActivity {
                     b.bubbleLeft.setVisibility(View.VISIBLE);
                     b.tvLeftMessage.setText(msg.getContent());
                     b.tvLeftTime.setText(time);
-                    b.tvLeftAttachedProduct.setVisibility(View.GONE);
+                    if (!TextUtils.isEmpty(msg.getAttachedProductName())) {
+                        b.tvLeftAttachedProduct.setVisibility(View.VISIBLE);
+                        b.tvLeftAttachedProduct.setText(msg.getAttachedProductName()
+                                + " (" + CurrencyFormatter.formatRupiah(msg.getAttachedProductPrice()) + ")");
+                    } else {
+                        b.tvLeftAttachedProduct.setVisibility(View.GONE);
+                    }
                 }
             }
         }

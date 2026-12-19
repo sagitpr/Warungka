@@ -7,24 +7,22 @@
     android:background="@color/surface_white"
     tools:context=".ui.main.MainActivity">
 
-    <!-- Full-height fragment container so content scrolls behind the floating glass navbar -->
+    <!-- Fragment container sits cleanly above the docked Android Bottom Navbar -->
     <FrameLayout
         android:id="@+id/fragmentContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/floatingNavbar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- iOS 26 Floating Liquid Glass Navbar (5 Symmetric Tabs in One Pill) -->
+    <!-- Standard Full-Width Android Bottom Navbar with Liquid Glass Scale-Up/Down Lens Animation -->
     <com.warungka.app.ui.components.FloatingLiquidGlassNavbar
         android:id="@+id/floatingNavbar"
         android:layout_width="0dp"
-        android:layout_height="62dp"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="14dp"
-        android:elevation="16dp"
+        android:layout_height="64dp"
+        android:elevation="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

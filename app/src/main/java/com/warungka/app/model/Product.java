@@ -15,6 +15,17 @@ public class Product implements Serializable {
     private boolean customizable;
     private double rating;
     private int soldCount;
+    private String storeId;
+    private String storeName;
+    private int stock = 10;
+    private int lowStockThreshold = 5;
+    private boolean consignment = false;
+    private double consignmentFeePct = 0.0;
+    private boolean active = true;
+    private double originalPrice = 0;
+    private int weightGram = 500;
+    private long createdAt;
+    private long updatedAt;
     private List<CustomizationSpec> availableCustomizations;
 
     public Product() {
@@ -121,4 +132,37 @@ public class Product implements Serializable {
     public void setAvailableCustomizations(List<CustomizationSpec> availableCustomizations) {
         this.availableCustomizations = availableCustomizations;
     }
+
+    public String getStoreId() { return storeId; }
+    public void setStoreId(String storeId) { this.storeId = storeId; }
+
+    public String getStoreName() { return storeName; }
+    public void setStoreName(String storeName) { this.storeName = storeName; }
+
+    public int getStock() { return stock; }
+    public void setStock(int stock) { this.stock = stock; }
+
+    public int getLowStockThreshold() { return lowStockThreshold; }
+    public void setLowStockThreshold(int lowStockThreshold) { this.lowStockThreshold = Math.max(0, lowStockThreshold); }
+
+    public boolean isConsignment() { return consignment; }
+    public void setConsignment(boolean consignment) { this.consignment = consignment; }
+
+    public double getConsignmentFeePct() { return consignmentFeePct; }
+    public void setConsignmentFeePct(double consignmentFeePct) { this.consignmentFeePct = Math.max(0.0, Math.min(100.0, consignmentFeePct)); }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+
+    public double getOriginalPrice() { return originalPrice; }
+    public void setOriginalPrice(double originalPrice) { this.originalPrice = originalPrice; }
+
+    public int getWeightGram() { return weightGram; }
+    public void setWeightGram(int weightGram) { this.weightGram = weightGram; }
+
+    public long getCreatedAt() { return createdAt; }
+    public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
+
+    public long getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
 }

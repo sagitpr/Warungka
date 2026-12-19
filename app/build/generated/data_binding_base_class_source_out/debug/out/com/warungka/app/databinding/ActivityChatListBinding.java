@@ -40,10 +40,17 @@ public final class ActivityChatListBinding implements ViewBinding {
   @NonNull
   public final RecyclerView rvChatThreads;
 
+  @NonNull
+  public final TextView tvChatEmptyState;
+
+  @NonNull
+  public final TextView tvChatListTitle;
+
   private ActivityChatListBinding(@NonNull LinearLayout rootView, @NonNull ImageButton btnBackChat,
       @NonNull TextView chipChatAll, @NonNull TextView chipChatUnread,
       @NonNull LinearLayout containerSearchChat, @NonNull EditText etSearchChat,
-      @NonNull RecyclerView rvChatThreads) {
+      @NonNull RecyclerView rvChatThreads, @NonNull TextView tvChatEmptyState,
+      @NonNull TextView tvChatListTitle) {
     this.rootView = rootView;
     this.btnBackChat = btnBackChat;
     this.chipChatAll = chipChatAll;
@@ -51,6 +58,8 @@ public final class ActivityChatListBinding implements ViewBinding {
     this.containerSearchChat = containerSearchChat;
     this.etSearchChat = etSearchChat;
     this.rvChatThreads = rvChatThreads;
+    this.tvChatEmptyState = tvChatEmptyState;
+    this.tvChatListTitle = tvChatListTitle;
   }
 
   @Override
@@ -116,8 +125,21 @@ public final class ActivityChatListBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvChatEmptyState;
+      TextView tvChatEmptyState = ViewBindings.findChildViewById(rootView, id);
+      if (tvChatEmptyState == null) {
+        break missingId;
+      }
+
+      id = R.id.tvChatListTitle;
+      TextView tvChatListTitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvChatListTitle == null) {
+        break missingId;
+      }
+
       return new ActivityChatListBinding((LinearLayout) rootView, btnBackChat, chipChatAll,
-          chipChatUnread, containerSearchChat, etSearchChat, rvChatThreads);
+          chipChatUnread, containerSearchChat, etSearchChat, rvChatThreads, tvChatEmptyState,
+          tvChatListTitle);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

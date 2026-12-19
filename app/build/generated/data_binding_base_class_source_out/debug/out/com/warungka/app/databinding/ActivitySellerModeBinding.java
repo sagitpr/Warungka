@@ -4,16 +4,21 @@ package com.warungka.app.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatButton;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.warungka.app.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -24,25 +29,169 @@ public final class ActivitySellerModeBinding implements ViewBinding {
   private final LinearLayout rootView;
 
   @NonNull
-  public final ImageButton btnBackSeller;
+  public final TextView btnChangeStoreBanner;
 
   @NonNull
-  public final AppCompatButton btnConnectTikTok;
+  public final AppCompatButton btnChangeStoreLogo;
+
+  @NonNull
+  public final TextView btnPickCloseTime;
+
+  @NonNull
+  public final TextView btnPickOpenTime;
+
+  @NonNull
+  public final TextView btnPickStoreCoords;
 
   @NonNull
   public final AppCompatButton btnRegisterSellerStore;
 
   @NonNull
-  public final ImageView imgTikTokAvatar;
+  public final AppCompatButton btnSaveStoreProfile;
 
   @NonNull
-  public final LinearLayout layoutTikTokImport;
+  public final ImageButton btnSellerChat;
+
+  @NonNull
+  public final AppCompatButton btnSellerLogout;
+
+  @NonNull
+  public final AppCompatButton btnSellerNotificationPrefs;
+
+  @NonNull
+  public final ImageButton btnSellerOverflow;
+
+  @NonNull
+  public final ImageButton btnSellerPreviewStore;
+
+  @NonNull
+  public final ImageButton btnSellerScanQr;
+
+  @NonNull
+  public final LinearLayout btnSellerWallet;
+
+  @NonNull
+  public final LinearLayout btnSwitchStore;
+
+  @NonNull
+  public final LinearLayout cardSellerAccountSession;
+
+  @NonNull
+  public final FrameLayout containerSellerPromoFragment;
+
+  @NonNull
+  public final FrameLayout containerSellerReviewFragment;
+
+  @NonNull
+  public final FrameLayout containerSellerVideoFragment;
+
+  @NonNull
+  public final EditText etStoreAddressEdit;
+
+  @NonNull
+  public final EditText etStoreBaseShipping;
+
+  @NonNull
+  public final EditText etStoreCategoryEdit;
+
+  @NonNull
+  public final EditText etStoreDescEdit;
+
+  @NonNull
+  public final EditText etStoreFreeShipMin;
+
+  @NonNull
+  public final EditText etStoreHoursEdit;
+
+  @NonNull
+  public final EditText etStoreNameEdit;
+
+  @NonNull
+  public final EditText etStoreRadiusEdit;
+
+  @NonNull
+  public final ImageView imgSellerBannerPreview;
+
+  @NonNull
+  public final ImageView imgSellerLogoPreview;
+
+  @NonNull
+  public final LinearLayout layoutSellerEscrowSummary;
+
+  @NonNull
+  public final LinearLayout layoutSellerFulfillmentFilters;
+
+  @NonNull
+  public final LinearLayout layoutSellerOrderFilters;
+
+  @NonNull
+  public final LinearLayout layoutSellerProductFilters;
+
+  @NonNull
+  public final ProgressBar progressShopAssetsUpload;
 
   @NonNull
   public final RecyclerView rvSellerOrders;
 
   @NonNull
+  public final RecyclerView rvSellerProducts;
+
+  @NonNull
+  public final NestedScrollView scrollSellerBody;
+
+  @NonNull
+  public final LinearLayout sectionSellerOrders;
+
+  @NonNull
+  public final LinearLayout sectionSellerProducts;
+
+  @NonNull
+  public final LinearLayout sectionSellerSettings;
+
+  @NonNull
+  public final MaterialSwitch switchAllowDelivery;
+
+  @NonNull
+  public final MaterialSwitch switchAllowPickup;
+
+  @NonNull
+  public final MaterialSwitch switchStoreOpen;
+
+  @NonNull
+  public final TextView tabSellerOrders;
+
+  @NonNull
+  public final TextView tabSellerProducts;
+
+  @NonNull
+  public final TextView tabSellerPromo;
+
+  @NonNull
+  public final TextView tabSellerReviews;
+
+  @NonNull
+  public final TextView tabSellerSettings;
+
+  @NonNull
+  public final TextView tabSellerVideo;
+
+  @NonNull
+  public final TextView tvSellerAnalyticsStrip;
+
+  @NonNull
+  public final TextView tvSellerAvailableBalance;
+
+  @NonNull
+  public final TextView tvSellerBalance;
+
+  @NonNull
+  public final TextView tvSellerLowStock;
+
+  @NonNull
   public final TextView tvSellerNoOrders;
+
+  @NonNull
+  public final TextView tvSellerPendingBalance;
 
   @NonNull
   public final TextView tvSellerPendingOrders;
@@ -51,30 +200,113 @@ public final class ActivitySellerModeBinding implements ViewBinding {
   public final TextView tvSellerProductCount;
 
   @NonNull
-  public final TextView tvTikTokStatusSub;
+  public final TextView tvSellerProductEmpty;
 
   @NonNull
-  public final TextView tvTikTokStatusTitle;
+  public final TextView tvSellerStoreSubtitle;
+
+  @NonNull
+  public final TextView tvShopAssetsUploadStatus;
+
+  @NonNull
+  public final TextView tvStoreCoordinates;
 
   private ActivitySellerModeBinding(@NonNull LinearLayout rootView,
-      @NonNull ImageButton btnBackSeller, @NonNull AppCompatButton btnConnectTikTok,
-      @NonNull AppCompatButton btnRegisterSellerStore, @NonNull ImageView imgTikTokAvatar,
-      @NonNull LinearLayout layoutTikTokImport, @NonNull RecyclerView rvSellerOrders,
-      @NonNull TextView tvSellerNoOrders, @NonNull TextView tvSellerPendingOrders,
-      @NonNull TextView tvSellerProductCount, @NonNull TextView tvTikTokStatusSub,
-      @NonNull TextView tvTikTokStatusTitle) {
+      @NonNull TextView btnChangeStoreBanner, @NonNull AppCompatButton btnChangeStoreLogo,
+      @NonNull TextView btnPickCloseTime, @NonNull TextView btnPickOpenTime,
+      @NonNull TextView btnPickStoreCoords, @NonNull AppCompatButton btnRegisterSellerStore,
+      @NonNull AppCompatButton btnSaveStoreProfile, @NonNull ImageButton btnSellerChat,
+      @NonNull AppCompatButton btnSellerLogout, @NonNull AppCompatButton btnSellerNotificationPrefs,
+      @NonNull ImageButton btnSellerOverflow, @NonNull ImageButton btnSellerPreviewStore,
+      @NonNull ImageButton btnSellerScanQr, @NonNull LinearLayout btnSellerWallet,
+      @NonNull LinearLayout btnSwitchStore, @NonNull LinearLayout cardSellerAccountSession,
+      @NonNull FrameLayout containerSellerPromoFragment,
+      @NonNull FrameLayout containerSellerReviewFragment,
+      @NonNull FrameLayout containerSellerVideoFragment, @NonNull EditText etStoreAddressEdit,
+      @NonNull EditText etStoreBaseShipping, @NonNull EditText etStoreCategoryEdit,
+      @NonNull EditText etStoreDescEdit, @NonNull EditText etStoreFreeShipMin,
+      @NonNull EditText etStoreHoursEdit, @NonNull EditText etStoreNameEdit,
+      @NonNull EditText etStoreRadiusEdit, @NonNull ImageView imgSellerBannerPreview,
+      @NonNull ImageView imgSellerLogoPreview, @NonNull LinearLayout layoutSellerEscrowSummary,
+      @NonNull LinearLayout layoutSellerFulfillmentFilters,
+      @NonNull LinearLayout layoutSellerOrderFilters,
+      @NonNull LinearLayout layoutSellerProductFilters,
+      @NonNull ProgressBar progressShopAssetsUpload, @NonNull RecyclerView rvSellerOrders,
+      @NonNull RecyclerView rvSellerProducts, @NonNull NestedScrollView scrollSellerBody,
+      @NonNull LinearLayout sectionSellerOrders, @NonNull LinearLayout sectionSellerProducts,
+      @NonNull LinearLayout sectionSellerSettings, @NonNull MaterialSwitch switchAllowDelivery,
+      @NonNull MaterialSwitch switchAllowPickup, @NonNull MaterialSwitch switchStoreOpen,
+      @NonNull TextView tabSellerOrders, @NonNull TextView tabSellerProducts,
+      @NonNull TextView tabSellerPromo, @NonNull TextView tabSellerReviews,
+      @NonNull TextView tabSellerSettings, @NonNull TextView tabSellerVideo,
+      @NonNull TextView tvSellerAnalyticsStrip, @NonNull TextView tvSellerAvailableBalance,
+      @NonNull TextView tvSellerBalance, @NonNull TextView tvSellerLowStock,
+      @NonNull TextView tvSellerNoOrders, @NonNull TextView tvSellerPendingBalance,
+      @NonNull TextView tvSellerPendingOrders, @NonNull TextView tvSellerProductCount,
+      @NonNull TextView tvSellerProductEmpty, @NonNull TextView tvSellerStoreSubtitle,
+      @NonNull TextView tvShopAssetsUploadStatus, @NonNull TextView tvStoreCoordinates) {
     this.rootView = rootView;
-    this.btnBackSeller = btnBackSeller;
-    this.btnConnectTikTok = btnConnectTikTok;
+    this.btnChangeStoreBanner = btnChangeStoreBanner;
+    this.btnChangeStoreLogo = btnChangeStoreLogo;
+    this.btnPickCloseTime = btnPickCloseTime;
+    this.btnPickOpenTime = btnPickOpenTime;
+    this.btnPickStoreCoords = btnPickStoreCoords;
     this.btnRegisterSellerStore = btnRegisterSellerStore;
-    this.imgTikTokAvatar = imgTikTokAvatar;
-    this.layoutTikTokImport = layoutTikTokImport;
+    this.btnSaveStoreProfile = btnSaveStoreProfile;
+    this.btnSellerChat = btnSellerChat;
+    this.btnSellerLogout = btnSellerLogout;
+    this.btnSellerNotificationPrefs = btnSellerNotificationPrefs;
+    this.btnSellerOverflow = btnSellerOverflow;
+    this.btnSellerPreviewStore = btnSellerPreviewStore;
+    this.btnSellerScanQr = btnSellerScanQr;
+    this.btnSellerWallet = btnSellerWallet;
+    this.btnSwitchStore = btnSwitchStore;
+    this.cardSellerAccountSession = cardSellerAccountSession;
+    this.containerSellerPromoFragment = containerSellerPromoFragment;
+    this.containerSellerReviewFragment = containerSellerReviewFragment;
+    this.containerSellerVideoFragment = containerSellerVideoFragment;
+    this.etStoreAddressEdit = etStoreAddressEdit;
+    this.etStoreBaseShipping = etStoreBaseShipping;
+    this.etStoreCategoryEdit = etStoreCategoryEdit;
+    this.etStoreDescEdit = etStoreDescEdit;
+    this.etStoreFreeShipMin = etStoreFreeShipMin;
+    this.etStoreHoursEdit = etStoreHoursEdit;
+    this.etStoreNameEdit = etStoreNameEdit;
+    this.etStoreRadiusEdit = etStoreRadiusEdit;
+    this.imgSellerBannerPreview = imgSellerBannerPreview;
+    this.imgSellerLogoPreview = imgSellerLogoPreview;
+    this.layoutSellerEscrowSummary = layoutSellerEscrowSummary;
+    this.layoutSellerFulfillmentFilters = layoutSellerFulfillmentFilters;
+    this.layoutSellerOrderFilters = layoutSellerOrderFilters;
+    this.layoutSellerProductFilters = layoutSellerProductFilters;
+    this.progressShopAssetsUpload = progressShopAssetsUpload;
     this.rvSellerOrders = rvSellerOrders;
+    this.rvSellerProducts = rvSellerProducts;
+    this.scrollSellerBody = scrollSellerBody;
+    this.sectionSellerOrders = sectionSellerOrders;
+    this.sectionSellerProducts = sectionSellerProducts;
+    this.sectionSellerSettings = sectionSellerSettings;
+    this.switchAllowDelivery = switchAllowDelivery;
+    this.switchAllowPickup = switchAllowPickup;
+    this.switchStoreOpen = switchStoreOpen;
+    this.tabSellerOrders = tabSellerOrders;
+    this.tabSellerProducts = tabSellerProducts;
+    this.tabSellerPromo = tabSellerPromo;
+    this.tabSellerReviews = tabSellerReviews;
+    this.tabSellerSettings = tabSellerSettings;
+    this.tabSellerVideo = tabSellerVideo;
+    this.tvSellerAnalyticsStrip = tvSellerAnalyticsStrip;
+    this.tvSellerAvailableBalance = tvSellerAvailableBalance;
+    this.tvSellerBalance = tvSellerBalance;
+    this.tvSellerLowStock = tvSellerLowStock;
     this.tvSellerNoOrders = tvSellerNoOrders;
+    this.tvSellerPendingBalance = tvSellerPendingBalance;
     this.tvSellerPendingOrders = tvSellerPendingOrders;
     this.tvSellerProductCount = tvSellerProductCount;
-    this.tvTikTokStatusSub = tvTikTokStatusSub;
-    this.tvTikTokStatusTitle = tvTikTokStatusTitle;
+    this.tvSellerProductEmpty = tvSellerProductEmpty;
+    this.tvSellerStoreSubtitle = tvSellerStoreSubtitle;
+    this.tvShopAssetsUploadStatus = tvShopAssetsUploadStatus;
+    this.tvStoreCoordinates = tvStoreCoordinates;
   }
 
   @Override
@@ -104,15 +336,33 @@ public final class ActivitySellerModeBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
-      id = R.id.btnBackSeller;
-      ImageButton btnBackSeller = ViewBindings.findChildViewById(rootView, id);
-      if (btnBackSeller == null) {
+      id = R.id.btnChangeStoreBanner;
+      TextView btnChangeStoreBanner = ViewBindings.findChildViewById(rootView, id);
+      if (btnChangeStoreBanner == null) {
         break missingId;
       }
 
-      id = R.id.btnConnectTikTok;
-      AppCompatButton btnConnectTikTok = ViewBindings.findChildViewById(rootView, id);
-      if (btnConnectTikTok == null) {
+      id = R.id.btnChangeStoreLogo;
+      AppCompatButton btnChangeStoreLogo = ViewBindings.findChildViewById(rootView, id);
+      if (btnChangeStoreLogo == null) {
+        break missingId;
+      }
+
+      id = R.id.btnPickCloseTime;
+      TextView btnPickCloseTime = ViewBindings.findChildViewById(rootView, id);
+      if (btnPickCloseTime == null) {
+        break missingId;
+      }
+
+      id = R.id.btnPickOpenTime;
+      TextView btnPickOpenTime = ViewBindings.findChildViewById(rootView, id);
+      if (btnPickOpenTime == null) {
+        break missingId;
+      }
+
+      id = R.id.btnPickStoreCoords;
+      TextView btnPickStoreCoords = ViewBindings.findChildViewById(rootView, id);
+      if (btnPickStoreCoords == null) {
         break missingId;
       }
 
@@ -122,15 +372,171 @@ public final class ActivitySellerModeBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.imgTikTokAvatar;
-      ImageView imgTikTokAvatar = ViewBindings.findChildViewById(rootView, id);
-      if (imgTikTokAvatar == null) {
+      id = R.id.btnSaveStoreProfile;
+      AppCompatButton btnSaveStoreProfile = ViewBindings.findChildViewById(rootView, id);
+      if (btnSaveStoreProfile == null) {
         break missingId;
       }
 
-      id = R.id.layoutTikTokImport;
-      LinearLayout layoutTikTokImport = ViewBindings.findChildViewById(rootView, id);
-      if (layoutTikTokImport == null) {
+      id = R.id.btnSellerChat;
+      ImageButton btnSellerChat = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerChat == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerLogout;
+      AppCompatButton btnSellerLogout = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerLogout == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerNotificationPrefs;
+      AppCompatButton btnSellerNotificationPrefs = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerNotificationPrefs == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerOverflow;
+      ImageButton btnSellerOverflow = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerOverflow == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerPreviewStore;
+      ImageButton btnSellerPreviewStore = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerPreviewStore == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerScanQr;
+      ImageButton btnSellerScanQr = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerScanQr == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSellerWallet;
+      LinearLayout btnSellerWallet = ViewBindings.findChildViewById(rootView, id);
+      if (btnSellerWallet == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSwitchStore;
+      LinearLayout btnSwitchStore = ViewBindings.findChildViewById(rootView, id);
+      if (btnSwitchStore == null) {
+        break missingId;
+      }
+
+      id = R.id.cardSellerAccountSession;
+      LinearLayout cardSellerAccountSession = ViewBindings.findChildViewById(rootView, id);
+      if (cardSellerAccountSession == null) {
+        break missingId;
+      }
+
+      id = R.id.containerSellerPromoFragment;
+      FrameLayout containerSellerPromoFragment = ViewBindings.findChildViewById(rootView, id);
+      if (containerSellerPromoFragment == null) {
+        break missingId;
+      }
+
+      id = R.id.containerSellerReviewFragment;
+      FrameLayout containerSellerReviewFragment = ViewBindings.findChildViewById(rootView, id);
+      if (containerSellerReviewFragment == null) {
+        break missingId;
+      }
+
+      id = R.id.containerSellerVideoFragment;
+      FrameLayout containerSellerVideoFragment = ViewBindings.findChildViewById(rootView, id);
+      if (containerSellerVideoFragment == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreAddressEdit;
+      EditText etStoreAddressEdit = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreAddressEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreBaseShipping;
+      EditText etStoreBaseShipping = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreBaseShipping == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreCategoryEdit;
+      EditText etStoreCategoryEdit = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreCategoryEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreDescEdit;
+      EditText etStoreDescEdit = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreDescEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreFreeShipMin;
+      EditText etStoreFreeShipMin = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreFreeShipMin == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreHoursEdit;
+      EditText etStoreHoursEdit = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreHoursEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreNameEdit;
+      EditText etStoreNameEdit = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreNameEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.etStoreRadiusEdit;
+      EditText etStoreRadiusEdit = ViewBindings.findChildViewById(rootView, id);
+      if (etStoreRadiusEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.imgSellerBannerPreview;
+      ImageView imgSellerBannerPreview = ViewBindings.findChildViewById(rootView, id);
+      if (imgSellerBannerPreview == null) {
+        break missingId;
+      }
+
+      id = R.id.imgSellerLogoPreview;
+      ImageView imgSellerLogoPreview = ViewBindings.findChildViewById(rootView, id);
+      if (imgSellerLogoPreview == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutSellerEscrowSummary;
+      LinearLayout layoutSellerEscrowSummary = ViewBindings.findChildViewById(rootView, id);
+      if (layoutSellerEscrowSummary == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutSellerFulfillmentFilters;
+      LinearLayout layoutSellerFulfillmentFilters = ViewBindings.findChildViewById(rootView, id);
+      if (layoutSellerFulfillmentFilters == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutSellerOrderFilters;
+      LinearLayout layoutSellerOrderFilters = ViewBindings.findChildViewById(rootView, id);
+      if (layoutSellerOrderFilters == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutSellerProductFilters;
+      LinearLayout layoutSellerProductFilters = ViewBindings.findChildViewById(rootView, id);
+      if (layoutSellerProductFilters == null) {
+        break missingId;
+      }
+
+      id = R.id.progressShopAssetsUpload;
+      ProgressBar progressShopAssetsUpload = ViewBindings.findChildViewById(rootView, id);
+      if (progressShopAssetsUpload == null) {
         break missingId;
       }
 
@@ -140,9 +546,123 @@ public final class ActivitySellerModeBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.rvSellerProducts;
+      RecyclerView rvSellerProducts = ViewBindings.findChildViewById(rootView, id);
+      if (rvSellerProducts == null) {
+        break missingId;
+      }
+
+      id = R.id.scrollSellerBody;
+      NestedScrollView scrollSellerBody = ViewBindings.findChildViewById(rootView, id);
+      if (scrollSellerBody == null) {
+        break missingId;
+      }
+
+      id = R.id.sectionSellerOrders;
+      LinearLayout sectionSellerOrders = ViewBindings.findChildViewById(rootView, id);
+      if (sectionSellerOrders == null) {
+        break missingId;
+      }
+
+      id = R.id.sectionSellerProducts;
+      LinearLayout sectionSellerProducts = ViewBindings.findChildViewById(rootView, id);
+      if (sectionSellerProducts == null) {
+        break missingId;
+      }
+
+      id = R.id.sectionSellerSettings;
+      LinearLayout sectionSellerSettings = ViewBindings.findChildViewById(rootView, id);
+      if (sectionSellerSettings == null) {
+        break missingId;
+      }
+
+      id = R.id.switchAllowDelivery;
+      MaterialSwitch switchAllowDelivery = ViewBindings.findChildViewById(rootView, id);
+      if (switchAllowDelivery == null) {
+        break missingId;
+      }
+
+      id = R.id.switchAllowPickup;
+      MaterialSwitch switchAllowPickup = ViewBindings.findChildViewById(rootView, id);
+      if (switchAllowPickup == null) {
+        break missingId;
+      }
+
+      id = R.id.switchStoreOpen;
+      MaterialSwitch switchStoreOpen = ViewBindings.findChildViewById(rootView, id);
+      if (switchStoreOpen == null) {
+        break missingId;
+      }
+
+      id = R.id.tabSellerOrders;
+      TextView tabSellerOrders = ViewBindings.findChildViewById(rootView, id);
+      if (tabSellerOrders == null) {
+        break missingId;
+      }
+
+      id = R.id.tabSellerProducts;
+      TextView tabSellerProducts = ViewBindings.findChildViewById(rootView, id);
+      if (tabSellerProducts == null) {
+        break missingId;
+      }
+
+      id = R.id.tabSellerPromo;
+      TextView tabSellerPromo = ViewBindings.findChildViewById(rootView, id);
+      if (tabSellerPromo == null) {
+        break missingId;
+      }
+
+      id = R.id.tabSellerReviews;
+      TextView tabSellerReviews = ViewBindings.findChildViewById(rootView, id);
+      if (tabSellerReviews == null) {
+        break missingId;
+      }
+
+      id = R.id.tabSellerSettings;
+      TextView tabSellerSettings = ViewBindings.findChildViewById(rootView, id);
+      if (tabSellerSettings == null) {
+        break missingId;
+      }
+
+      id = R.id.tabSellerVideo;
+      TextView tabSellerVideo = ViewBindings.findChildViewById(rootView, id);
+      if (tabSellerVideo == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerAnalyticsStrip;
+      TextView tvSellerAnalyticsStrip = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerAnalyticsStrip == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerAvailableBalance;
+      TextView tvSellerAvailableBalance = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerAvailableBalance == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerBalance;
+      TextView tvSellerBalance = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerBalance == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerLowStock;
+      TextView tvSellerLowStock = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerLowStock == null) {
+        break missingId;
+      }
+
       id = R.id.tvSellerNoOrders;
       TextView tvSellerNoOrders = ViewBindings.findChildViewById(rootView, id);
       if (tvSellerNoOrders == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSellerPendingBalance;
+      TextView tvSellerPendingBalance = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerPendingBalance == null) {
         break missingId;
       }
 
@@ -158,22 +678,47 @@ public final class ActivitySellerModeBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvTikTokStatusSub;
-      TextView tvTikTokStatusSub = ViewBindings.findChildViewById(rootView, id);
-      if (tvTikTokStatusSub == null) {
+      id = R.id.tvSellerProductEmpty;
+      TextView tvSellerProductEmpty = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerProductEmpty == null) {
         break missingId;
       }
 
-      id = R.id.tvTikTokStatusTitle;
-      TextView tvTikTokStatusTitle = ViewBindings.findChildViewById(rootView, id);
-      if (tvTikTokStatusTitle == null) {
+      id = R.id.tvSellerStoreSubtitle;
+      TextView tvSellerStoreSubtitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvSellerStoreSubtitle == null) {
         break missingId;
       }
 
-      return new ActivitySellerModeBinding((LinearLayout) rootView, btnBackSeller, btnConnectTikTok,
-          btnRegisterSellerStore, imgTikTokAvatar, layoutTikTokImport, rvSellerOrders,
-          tvSellerNoOrders, tvSellerPendingOrders, tvSellerProductCount, tvTikTokStatusSub,
-          tvTikTokStatusTitle);
+      id = R.id.tvShopAssetsUploadStatus;
+      TextView tvShopAssetsUploadStatus = ViewBindings.findChildViewById(rootView, id);
+      if (tvShopAssetsUploadStatus == null) {
+        break missingId;
+      }
+
+      id = R.id.tvStoreCoordinates;
+      TextView tvStoreCoordinates = ViewBindings.findChildViewById(rootView, id);
+      if (tvStoreCoordinates == null) {
+        break missingId;
+      }
+
+      return new ActivitySellerModeBinding((LinearLayout) rootView, btnChangeStoreBanner,
+          btnChangeStoreLogo, btnPickCloseTime, btnPickOpenTime, btnPickStoreCoords,
+          btnRegisterSellerStore, btnSaveStoreProfile, btnSellerChat, btnSellerLogout,
+          btnSellerNotificationPrefs, btnSellerOverflow, btnSellerPreviewStore, btnSellerScanQr,
+          btnSellerWallet, btnSwitchStore, cardSellerAccountSession, containerSellerPromoFragment,
+          containerSellerReviewFragment, containerSellerVideoFragment, etStoreAddressEdit,
+          etStoreBaseShipping, etStoreCategoryEdit, etStoreDescEdit, etStoreFreeShipMin,
+          etStoreHoursEdit, etStoreNameEdit, etStoreRadiusEdit, imgSellerBannerPreview,
+          imgSellerLogoPreview, layoutSellerEscrowSummary, layoutSellerFulfillmentFilters,
+          layoutSellerOrderFilters, layoutSellerProductFilters, progressShopAssetsUpload,
+          rvSellerOrders, rvSellerProducts, scrollSellerBody, sectionSellerOrders,
+          sectionSellerProducts, sectionSellerSettings, switchAllowDelivery, switchAllowPickup,
+          switchStoreOpen, tabSellerOrders, tabSellerProducts, tabSellerPromo, tabSellerReviews,
+          tabSellerSettings, tabSellerVideo, tvSellerAnalyticsStrip, tvSellerAvailableBalance,
+          tvSellerBalance, tvSellerLowStock, tvSellerNoOrders, tvSellerPendingBalance,
+          tvSellerPendingOrders, tvSellerProductCount, tvSellerProductEmpty, tvSellerStoreSubtitle,
+          tvShopAssetsUploadStatus, tvStoreCoordinates);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

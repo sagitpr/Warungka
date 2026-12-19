@@ -68,6 +68,16 @@ public class ProfileFragment extends Fragment {
         loadAvatar();
     }
 
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && binding != null) {
+            binding.tvUserName.setText(sessionManager.getUserName());
+            binding.tvUserEmail.setText(sessionManager.getUserEmail());
+            loadAvatar();
+        }
+    }
+
     private void loadAvatar() {
         AvatarUtils.display(binding.imgAvatar, sessionManager.getAvatarUri());
     }
@@ -124,7 +134,7 @@ public class ProfileFragment extends Fragment {
 
         binding.assetVouchers.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).navigateToTab(3);
+                ((MainActivity) getActivity()).navigateToTab(2);
             }
         });
 
@@ -148,7 +158,7 @@ public class ProfileFragment extends Fragment {
 
         binding.colLikedVideos.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).navigateToTab(2);
+                ((MainActivity) getActivity()).navigateToTab(1);
             }
         });
 

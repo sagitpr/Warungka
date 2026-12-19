@@ -1,234 +1,294 @@
 [
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_security_pin.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_security_pin.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_onboarding_slide.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_onboarding_slide.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_product.xml",
-        "source": "com.warungka.app-main-6:/layout/item_product.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_seller_video_grid.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_seller_video_grid.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_cart.xml",
-        "source": "com.warungka.app-main-6:/layout/item_cart.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_upload_video.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_upload_video.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/layout_home_skeleton.xml",
-        "source": "com.warungka.app-main-6:/layout/layout_home_skeleton.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_seller_mode.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_seller_mode.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_store_voucher.xml",
-        "source": "com.warungka.app-main-6:/layout/item_store_voucher.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_product_home.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_product_home.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_video.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_video.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_address_list.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_address_list.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_search.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_search.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_gallery_directory.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_gallery_directory.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_order_card.xml",
-        "source": "com.warungka.app-main-6:/layout/item_order_card.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_order_card.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_order_card.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_recently_viewed.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_recently_viewed.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_smart_scan.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_smart_scan.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_chat_room.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_chat_room.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_scan_member_qr.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_scan_member_qr.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/bottom_sheet_legal.xml",
-        "source": "com.warungka.app-main-6:/layout/bottom_sheet_legal.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_terdekat.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_terdekat.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_splash.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_splash.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_qr_member.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_qr_member.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_smart_scan.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_smart_scan.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_store_profile.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_store_profile.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_wallet.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_wallet.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_store_product.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_store_product.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_product_home.xml",
-        "source": "com.warungka.app-main-6:/layout/item_product_home.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_order_history.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_order_history.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_order_history.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_order_history.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_recently_viewed.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_recently_viewed.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_reset_password.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_reset_password.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\bottom_sheet_qris.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\bottom_sheet_qris.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_order_history.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_order_history.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_help_center.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_help_center.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_chat_list.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_chat_list.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_product.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_product.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_chat_message.xml",
-        "source": "com.warungka.app-main-6:/layout/item_chat_message.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_chat_message.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_chat_message.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_onboarding.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_onboarding.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_profile_section.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_profile_section.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_voucher.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_voucher.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_chat_room.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_chat_room.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_cart.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_cart.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_otp_verification.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_otp_verification.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_main.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_main.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_voucher.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_voucher.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_profile.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_profile.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_voucher_ticket.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_voucher_ticket.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_tiktok_video.xml",
-        "source": "com.warungka.app-main-6:/layout/item_tiktok_video.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_security_pin.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_security_pin.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_tiktok_import.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_tiktok_import.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_seller_promo.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_seller_promo.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_home.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_home.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_product_grid.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_product_grid.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_login.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_login.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_wallet.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_wallet.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_receipt_success.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_receipt_success.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_tiktok_import.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_tiktok_import.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_register.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_register.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_login.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_login.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_store_profile.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_store_profile.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_seller_video.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_seller_video.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_gallery_home.xml",
-        "source": "com.warungka.app-main-6:/layout/item_gallery_home.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_splash.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_splash.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_store_product.xml",
-        "source": "com.warungka.app-main-6:/layout/item_store_product.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_gallery_home.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_gallery_home.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_voucher_ticket.xml",
-        "source": "com.warungka.app-main-6:/layout/item_voucher_ticket.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_chat_thread.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_chat_thread.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_cart.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_cart.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\bottom_sheet_legal.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\bottom_sheet_legal.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_seller_login.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_seller_login.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_profile.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_profile.xml"
     },
     {
         "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_seller_mode.xml",
         "source": "com.warungka.app-main-6:/layout/activity_seller_mode.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_store_category.xml",
-        "source": "com.warungka.app-main-6:/layout/item_store_category.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_order_history.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_order_history.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_address_list.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_address_list.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\dialog_pin_setup.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\dialog_pin_setup.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_chat_thread.xml",
-        "source": "com.warungka.app-main-6:/layout/item_chat_thread.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_coin.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_coin.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_checkout.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_checkout.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\dialog_seller_video_preview.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\dialog_seller_video_preview.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_product_detail.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_product_detail.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_order_history.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_order_history.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/dialog_pin_setup.xml",
-        "source": "com.warungka.app-main-6:/layout/dialog_pin_setup.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_store_category.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_store_category.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_forgot_password.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_forgot_password.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_video.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_video.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_profile_section.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_profile_section.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_receipt_success.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_receipt_success.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_order_list.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_order_list.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_seller_review.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_seller_review.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_account_settings.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_account_settings.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_wishlist.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_wishlist.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_product_grid.xml",
-        "source": "com.warungka.app-main-6:/layout/item_product_grid.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_main.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_main.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_qr_member.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_qr_member.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_onboarding.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_onboarding.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_wishlist.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_wishlist.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_checkout.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_checkout.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/bottom_sheet_qris.xml",
-        "source": "com.warungka.app-main-6:/layout/bottom_sheet_qris.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_product_detail.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_product_detail.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_otp_verification.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_otp_verification.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_order_list.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_order_list.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_coin.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_coin.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\bottom_sheet_seller_product.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\bottom_sheet_seller_product.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_order_history.xml",
-        "source": "com.warungka.app-main-6:/layout/item_order_history.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_store_voucher.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_store_voucher.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_cart.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_cart.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_search.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_search.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_video_reel.xml",
-        "source": "com.warungka.app-main-6:/layout/item_video_reel.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_tiktok_video.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_tiktok_video.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/activity_help_center.xml",
-        "source": "com.warungka.app-main-6:/layout/activity_help_center.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_reset_password.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_reset_password.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_onboarding_slide.xml",
-        "source": "com.warungka.app-main-6:/layout/item_onboarding_slide.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_chat_list.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_chat_list.xml"
     },
     {
-        "merged": "com.warungka.app-mergeDebugResources-3:/layout/fragment_terdekat.xml",
-        "source": "com.warungka.app-main-6:/layout/fragment_terdekat.xml"
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_cart.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_cart.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_forgot_password.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_forgot_password.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_store_directory_card.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_store_directory_card.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_product_photo_slot.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_product_photo_slot.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_seller_product.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_seller_product.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\fragment_home.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\fragment_home.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\layout_home_skeleton.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\layout_home_skeleton.xml"
+    },
+    {
+        "merged": "com.warungka.app-mergeDebugResources-3:/layout/item_seller_overflow_menu.xml",
+        "source": "com.warungka.app-main-6:/layout/item_seller_overflow_menu.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_account_settings.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_account_settings.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_cart.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_cart.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\item_video_reel.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\item_video_reel.xml"
+    },
+    {
+        "merged": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-mergeDebugResources-3:\\layout\\activity_register.xml",
+        "source": "C:\\Users\\ThinkPad\\.gradle\\daemon\\8.10.2\\com.warungka.app-main-6:\\layout\\activity_register.xml"
     }
 ]

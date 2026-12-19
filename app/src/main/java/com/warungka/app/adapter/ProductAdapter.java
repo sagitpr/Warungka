@@ -13,6 +13,7 @@ import com.warungka.app.R;
 import com.warungka.app.databinding.ItemProductHomeBinding;
 import com.warungka.app.model.Product;
 import com.warungka.app.utils.CurrencyFormatter;
+import com.warungka.app.utils.ImagePathUtils;
 import com.warungka.app.utils.LiquidGlassAnimator;
 
 import java.util.ArrayList;
@@ -85,10 +86,8 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
             Context context = binding.getRoot().getContext();
             int cornerPx = (int) (12f * context.getResources().getDisplayMetrics().density);
-            String imagePath = "file:///android_asset/images/" + product.getImageUrl();
-
             Glide.with(context)
-                    .load(imagePath)
+                    .load(ImagePathUtils.resolve(product.getImageUrl()))
                     .transform(new RoundedCorners(cornerPx))
                     .error(R.drawable.ic_logo_warungka)
                     .into(binding.imgProduct);
