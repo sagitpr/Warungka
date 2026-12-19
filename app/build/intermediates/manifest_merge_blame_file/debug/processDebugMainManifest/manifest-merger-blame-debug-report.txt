@@ -252,7 +252,7 @@
 139-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:103:27-75
 140
 141                <data
-142                    android:host="warungka.app"
+142                    android:host="warungka.vercel.app"
 142-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:106:21-57
 143                    android:pathPrefix="/tiktok/callback"
 143-->C:\Developer\warungka\app\src\main\AndroidManifest.xml:107:21-63

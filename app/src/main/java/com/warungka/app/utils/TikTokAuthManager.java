@@ -90,6 +90,10 @@ public class TikTokAuthManager {
 
     public void authorize(Activity activity) {
         if (activity == null) return;
+        if (!BuildConfig.TIKTOK_ENABLED) {
+            Toast.makeText(activity, "Integrasi TikTok sedang nonaktif (opsional).", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             String codeVerifier = PKCEUtils.INSTANCE.generateCodeVerifier();
             sessionManager.setTikTokCodeVerifier(codeVerifier);

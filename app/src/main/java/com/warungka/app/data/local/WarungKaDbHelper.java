@@ -14,7 +14,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class WarungKaDbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "warungka_local.db";
-    private static final int DB_VERSION = 4;
+    private static final int DB_VERSION = 5;
 
     private static volatile WarungKaDbHelper instance;
 
@@ -175,7 +175,7 @@ public class WarungKaDbHelper extends SQLiteOpenHelper {
         createPublishedReelsTable(db);
         createV3Tables(db);
         createV4Tables(db);
-        seedInitialEcosystem(db);
+        // Zero-dummy mode: NO hardcoded seedInitialEcosystem(db)
     }
 
     private void createV4Tables(SQLiteDatabase db) {
@@ -300,61 +300,17 @@ public class WarungKaDbHelper extends SQLiteOpenHelper {
         }
     }
 
-    private void seedInitialEcosystem(SQLiteDatabase db) {
-        long now = System.currentTimeMillis();
-        long endOf2026 = now + (180L * 24L * 3600L * 1000L);
-
-        // Stores (explicit column lists)
-        db.execSQL("INSERT OR IGNORE INTO stores (id,name,category,distance_km,rating,followers,is_trending,is_followed,active_voucher,description,address,latitude,longitude,is_open,open_hours,total_visitors) VALUES "
-                + "('st-1','Galeri Kriya Bu Siti','Anyaman & Mainan Lokal',0.3,4.9,1240,1,0,'Diskon Rp 15.000',"
-                + "'Galeri kriya keluarga yang memproduksi anyaman mendong, rotan, dan mainan kayu secara handmade khas Tasikmalaya.',"
-                + "'Jl. Cihideung No. 24, Tasikmalaya',-7.3258,108.2194,1,'08:00 - 20:00',10420)");
-        db.execSQL("INSERT OR IGNORE INTO stores (id,name,category,distance_km,rating,followers,is_trending,is_followed,active_voucher,description,address,latitude,longitude,is_open,open_hours,total_visitors) VALUES "
-                + "('st-2','Galeri Kriya Pak Ade','Hiasan Ukir & Kerajinan',0.6,4.8,890,1,0,'Potongan Rp 10.000',"
-                + "'Sanggar ukir kayu, payung geulis lukis tangan, dan kelom geulis artistik langsung dari perajin senior.',"
-                + "'Jl. K.H. Zaenal Mustofa No. 88, Tasikmalaya',-7.3315,108.2238,1,'09:00 - 19:00',7850)");
-
-        // Indexed Products (powers Search, Store, Detail, Cart, Checkout)
-        db.execSQL("INSERT OR IGNORE INTO products (id,sku,store_id,store_name,name,category,description,price,image_url,rating,sold_count,customizable,stock,is_active,original_price,weight_gram,created_at,updated_at) VALUES "
-                + "('idx-1','WRK-MJ-01','st-1','Galeri Kriya Bu Siti','Meja Rotan Anyam Bulat','Meja & Anyaman','Meja ruang tamu anyaman rotan alami buatan tangan perajin Tasikmalaya.',245000,'img_tas_mendong.png',4.9,86,1,12,1,285000,3200," + now + "," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO products (id,sku,store_id,store_name,name,category,description,price,image_url,rating,sold_count,customizable,stock,is_active,original_price,weight_gram,created_at,updated_at) VALUES "
-                + "('idx-2','WRK-MJ-02','st-2','Galeri Kriya Pak Ade','Meja Kopi Kayu Jati Minimalis','Meja & Kayu','Meja kopi kayu jati solid dengan finishing natural ramah lingkungan.',320000,'img_gasing_kayu.png',4.8,54,1,8,1,365000,4500," + now + "," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO products (id,sku,store_id,store_name,name,category,description,price,image_url,rating,sold_count,customizable,stock,is_active,original_price,weight_gram,created_at,updated_at) VALUES "
-                + "('idx-3','WRK-MND-01','st-1','Galeri Kriya Bu Siti','Tas Anyaman Mendong Tradisional','Anyaman','Tas tangan estetik dari serat mendong alam khas Tasikmalaya.',125000,'img_tas_mendong.png',4.9,210,1,25,1,145000,450," + now + "," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO products (id,sku,store_id,store_name,name,category,description,price,image_url,rating,sold_count,customizable,stock,is_active,original_price,weight_gram,created_at,updated_at) VALUES "
-                + "('idx-4','WRK-PYG-02','st-2','Galeri Kriya Pak Ade','Payung Geulis Mini Lukis Klasik','Hiasan','Payung hias tradisional lukisan tangan khas Sunda.',175000,'img_payung_geulis.png',4.8,142,1,4,1,199000,600," + now + "," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO products (id,sku,store_id,store_name,name,category,description,price,image_url,rating,sold_count,customizable,stock,is_active,original_price,weight_gram,created_at,updated_at) VALUES "
-                + "('idx-5','WRK-KLM-03','st-2','Galeri Kriya Pak Ade','Kelom Geulis Ukir Kayu Mahoni','Galeri','Sandal kayu tradisional ukir bunga artistik.',145000,'img_kelom_geulis.png',4.7,98,0,15,1,165000,700," + now + "," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO products (id,sku,store_id,store_name,name,category,description,price,image_url,rating,sold_count,customizable,stock,is_active,original_price,weight_gram,created_at,updated_at) VALUES "
-                + "('idx-6','WRK-GSG-04','st-1','Galeri Kriya Bu Siti','Gasing Kayu Tradisional Nusantara','Mainan','Mainan edukatif ketangkasan gasing kayu putar tradisional.',45000,'img_gasing_kayu.png',4.9,315,0,40,1,55000,250," + now + "," + now + ")");
-
-        // Default Store Vouchers (real seller-owned catalog)
-        db.execSQL("INSERT OR IGNORE INTO store_vouchers (id,store_id,code,title,discount_amount,min_spend,quota,used_count,expiry_at,category,is_active,created_at) VALUES "
-                + "('v-1','st-1','BUSITI15','Diskon Rp 15.000 Ambil di Toko',15000,50000,100,85," + endOf2026 + ",'Terdekat',1," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO store_vouchers (id,store_id,code,title,discount_amount,min_spend,quota,used_count,expiry_at,category,is_active,created_at) VALUES "
-                + "('v-2','all','ONGKIR15','Gratis Ongkir Kurir Instan',15000,35000,100,65," + endOf2026 + ",'Gratis Ongkir',1," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO store_vouchers (id,store_id,code,title,discount_amount,min_spend,quota,used_count,expiry_at,category,is_active,created_at) VALUES "
-                + "('v-3','all','VIDEO10','Cashback Rp 10.000 Belanja Video',10000,50000,50,45," + endOf2026 + ",'Eksklusif Video',1," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO store_vouchers (id,store_id,code,title,discount_amount,min_spend,quota,used_count,expiry_at,category,is_active,created_at) VALUES "
-                + "('v-4','st-2','PAKADE10','Potongan Rp 10.000 Anyaman & Ukir',10000,80000,60,30," + endOf2026 + ",'Voucher Toko',1," + now + ")");
-
-        // Default primary address
-        db.execSQL("INSERT OR IGNORE INTO user_addresses (id,label,recipient_name,phone,full_address,latitude,longitude,is_primary) VALUES "
-                + "('addr-1','Rumah','Sobat Kriya','0812-3456-7890','Jl. Kebudayaan Nusantara No. 8, Tasikmalaya',-7.3274,108.2207,1)");
-
-        // Initial chat threads (Store & System)
-        db.execSQL("INSERT OR IGNORE INTO chat_threads (thread_id,store_id,store_name,last_message,last_time,unread_count,is_online) VALUES "
-                + "('th-sys','sys','Asisten Sistem WarungKa','Selamat datang! Ada kendala pesanan atau QRIS?'," + now + ",1,1)");
-        db.execSQL("INSERT OR IGNORE INTO chat_threads (thread_id,store_id,store_name,last_message,last_time,unread_count,is_online) VALUES "
-                + "('th-st-1','st-1','Galeri Kriya Bu Siti','Halo kak, anyaman mendong ready stok ya!'," + (now - 3600000) + ",1,1)");
-        db.execSQL("INSERT OR IGNORE INTO chat_messages (msg_id,thread_id,is_from_buyer,msg_type,content,attached_product_id,attached_product_name,attached_product_price,timestamp) VALUES "
-                + "('m-init-1','th-sys',0,'TEXT','Selamat datang di WarungKa! Ada yang bisa sistem bantu terkait pesanan atau pembayaran?',NULL,NULL,0," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO chat_messages (msg_id,thread_id,is_from_buyer,msg_type,content,attached_product_id,attached_product_name,attached_product_price,timestamp) VALUES "
-                + "('m-init-2','th-st-1',0,'TEXT','Halo kak! Silakan tanya stok atau kustomisasi ukuran anyaman kami.',NULL,NULL,0," + (now - 3600000) + ")");
-
-        // Initialize zero-balance wallet accounts (NO dummy money / no fake "Bonus Saldo Kurator")
-        db.execSQL("INSERT OR IGNORE INTO wallet_accounts (shop_id,available_idr,pending_idr,updated_at) VALUES ('st-1',0,0," + now + ")");
-        db.execSQL("INSERT OR IGNORE INTO wallet_accounts (shop_id,available_idr,pending_idr,updated_at) VALUES ('st-2',0,0," + now + ")");
+    private void purgeLegacyDummySeeds(SQLiteDatabase db) {
+        // Clean legacy hardcoded sample rows from v1-v4 installs
+        db.delete("stores", "id IN ('st-1','st-2')", null);
+        db.delete("products", "id IN ('idx-1','idx-2','idx-3','idx-4','idx-5','idx-6')", null);
+        db.delete("store_vouchers", "id IN ('v-1','v-2','v-3','v-4')", null);
+        db.delete("user_addresses", "id = 'addr-1'", null);
+        db.delete("chat_threads", "thread_id IN ('th-sys','th-st-1')", null);
+        db.delete("chat_messages", "msg_id IN ('m-init-1','m-init-2')", null);
+        db.delete("wallet_accounts", "shop_id IN ('st-1','st-2')", null);
+        db.delete("wallet_transactions", "id = ? AND title = ?", new String[]{"w-1", "Bonus Saldo Kurator"});
+        db.delete("coin_history", "id = ? AND title = ?", new String[]{"c-1", "Bonus Koin Member Baru"});
     }
 
     @Override
@@ -406,11 +362,9 @@ public class WarungKaDbHelper extends SQLiteOpenHelper {
         addColumnIfMissing(db, "orders", "fulfillment_type", "TEXT DEFAULT 'DELIVERY'");
         addColumnIfMissing(db, "orders", "handover_proof_uri", "TEXT DEFAULT ''");
 
-        // Remove legacy dummy bonus rows on upgraded installs
-        db.delete("wallet_transactions", "id = ? AND title = ?", new String[]{"w-1", "Bonus Saldo Kurator"});
-        db.delete("coin_history", "id = ? AND title = ?", new String[]{"c-1", "Bonus Koin Member Baru"});
-
-        // Backfill missing store_vouchers / order metadata / zero-balance wallet_accounts idempotently
-        seedInitialEcosystem(db);
+        // v5 zero-dummy cleanup: purge all legacy hardcoded sample rows on upgraded installs
+        if (oldVersion < 5) {
+            purgeLegacyDummySeeds(db);
+        }
     }
 }

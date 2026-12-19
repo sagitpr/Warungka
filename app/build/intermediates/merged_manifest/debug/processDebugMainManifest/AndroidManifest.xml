@@ -139,7 +139,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data
-                    android:host="warungka.app"
+                    android:host="warungka.vercel.app"
                     android:pathPrefix="/tiktok/callback"
                     android:scheme="https" />
             </intent-filter>

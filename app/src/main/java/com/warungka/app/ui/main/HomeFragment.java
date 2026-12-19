@@ -211,13 +211,22 @@ public class HomeFragment extends Fragment implements ProductAdapter.OnProductCl
         List<Product> products = repository.getAllProducts();
         if (products != null && !products.isEmpty()) {
             binding.rvProducts.setVisibility(View.VISIBLE);
+            binding.rvDecorToys.setVisibility(View.VISIBLE);
             binding.tvEmptyProducts.setVisibility(View.GONE);
             favoriteAdapter.setProducts(products);
             decorAdapter.setProducts(products);
         } else {
+            favoriteAdapter.setProducts(new ArrayList<>());
+            decorAdapter.setProducts(new ArrayList<>());
             binding.rvProducts.setVisibility(View.GONE);
+            binding.rvDecorToys.setVisibility(View.GONE);
             binding.tvEmptyProducts.setVisibility(View.VISIBLE);
         }
+
+        List<Store> stores = repository.getAllStores();
+        boolean hasStores = stores != null && !stores.isEmpty();
+        binding.rvGalleries.setVisibility(hasStores ? View.VISIBLE : View.GONE);
+        binding.tvEmptyGalleries.setVisibility(hasStores ? View.GONE : View.VISIBLE);
     }
 
     private void startSkeletonLoading() {

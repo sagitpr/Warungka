@@ -16,11 +16,12 @@ def supabaseAnonKey = localProps.getProperty('SUPABASE_ANON_KEY', '').trim()
 // TikTok import is OPTIONAL / non-blocking. Empty or invalid redirect URI never breaks Gradle builds.
 def tiktokClientKey = localProps.getProperty('TIKTOK_CLIENT_KEY', '').trim()
 def tiktokClientSecret = localProps.getProperty('TIKTOK_CLIENT_SECRET', '').trim()
-def tiktokRedirectUri = localProps.getProperty('TIKTOK_REDIRECT_URI', 'https://warungka.app/tiktok/callback').trim()
+def tiktokRedirectUri = localProps.getProperty('TIKTOK_REDIRECT_URI', 'https://warungka.vercel.app/tiktok/callback').trim()
+def tiktokFeatureFlag = 'true'.equalsIgnoreCase(localProps.getProperty('TIKTOK_ENABLED', 'false').trim())
 
 def tiktokEnabled = false
 def tiktokRedirectScheme = 'https'
-def tiktokRedirectHost = 'warungka.app'
+def tiktokRedirectHost = 'warungka.vercel.app'
 def tiktokRedirectPath = '/tiktok/callback'
 
 if (tiktokRedirectUri) {
@@ -30,7 +31,7 @@ if (tiktokRedirectUri) {
             tiktokRedirectScheme = parsed.scheme
             tiktokRedirectHost = parsed.host
             tiktokRedirectPath = parsed.path ?: '/'
-            tiktokEnabled = !tiktokClientKey.isEmpty()
+            tiktokEnabled = tiktokFeatureFlag && !tiktokClientKey.isEmpty()
         }
     } catch (Exception ignored) {
         logger.lifecycle("WarungKa: TIKTOK_REDIRECT_URI invalid; TikTok import feature disabled.")

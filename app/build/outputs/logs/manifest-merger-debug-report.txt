@@ -284,7 +284,7 @@ ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:96:9-109:20
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:98:13-36
 	android:name
 		ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:97:13-63
-intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:warungka.app+data:pathPrefix:/tiktok/callback+data:scheme:https
+intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:warungka.vercel.app+data:pathPrefix:/tiktok/callback+data:scheme:https
 ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:100:13-108:29
 action#android.intent.action.VIEW
 ADDED from C:\Developer\warungka\app\src\main\AndroidManifest.xml:101:17-69

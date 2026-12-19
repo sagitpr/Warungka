@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.bumptech.glide.Glide;
+import com.warungka.app.BuildConfig;
 import com.warungka.app.R;
 import com.warungka.app.adapter.VideoReelAdapter;
 import com.warungka.app.data.network.TikTokApiService;
@@ -247,18 +248,23 @@ public class VideoFragment extends Fragment {
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnRefreshVideos);
         LiquidGlassAnimator.attachLiquidPressEffect(binding.btnSearchVideo);
 
-        binding.btnConnectTikTokVideo.setOnClickListener(v -> {
-            if (binding == null || tikTokAuthManager == null) return;
-            if (!tikTokAuthManager.isConnected()) {
-                try {
-                    tikTokAuthManager.authorize(requireActivity());
-                } catch (RuntimeException e) {
-                    Toast.makeText(requireContext(), "Tidak dapat membuka login TikTok", Toast.LENGTH_SHORT).show();
+        if (!BuildConfig.TIKTOK_ENABLED) {
+            binding.btnConnectTikTokVideo.setVisibility(View.GONE);
+        } else {
+            binding.btnConnectTikTokVideo.setVisibility(View.VISIBLE);
+            binding.btnConnectTikTokVideo.setOnClickListener(v -> {
+                if (binding == null || tikTokAuthManager == null) return;
+                if (!tikTokAuthManager.isConnected()) {
+                    try {
+                        tikTokAuthManager.authorize(requireActivity());
+                    } catch (RuntimeException e) {
+                        Toast.makeText(requireContext(), "Tidak dapat membuka login TikTok", Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    startActivity(new Intent(requireContext(), SellerModeActivity.class));
                 }
-            } else {
-                startActivity(new Intent(requireContext(), SellerModeActivity.class));
-            }
-        });
+            });
+        }
 
         binding.btnRefreshVideos.setOnClickListener(v -> loadPublishedReels());
         binding.btnSearchVideo.setOnClickListener(v ->
