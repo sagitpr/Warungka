@@ -2667,4 +2667,50 @@ public class WarungKaRepository {
                 "UPDATE store_vouchers SET used_count = MIN(quota, COALESCE(used_count, 0) + 1) WHERE id = ?",
                 new Object[]{voucherId});
     }
+
+    public void upsertRemoteOrder(String orderId, String orderNumber, String storeId, String storeName,
+                                  String itemsSummary, String status, double subtotal, double shippingCost,
+                                  double discount, double grandTotal, String paymentMethod,
+                                  String deliveryMethod, String fulfillmentType, String addressText,
+                                  String trackingNumber, String cancelReason,
+                                  long createdAtMs, long updatedAtMs) {
+        if (TextUtils.isEmpty(orderId)) return;
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        String mappedStatus = OrderStateMachine.fromServerStatus(status);
+        // Preserve local PENILAIAN state if buyer has received order locally but hasn't reviewed yet
+        try (Cursor c = db.rawQuery("SELECT status FROM orders WHERE order_id = ?", new String[]{orderId})) {
+            if (c.moveToFirst()) {
+                String existing = c.getString(0);
+                if (OrderStateMachine.STATUS_TO_REVIEW.equals(existing)
+                        && OrderStateMachine.STATUS_COMPLETED.equals(mappedStatus)) {
+                    mappedStatus = OrderStateMachine.STATUS_TO_REVIEW;
+                }
+            }
+        }
+        ContentValues cv = new ContentValues();
+        cv.put("order_id", orderId);
+        cv.put("order_number", !TextUtils.isEmpty(orderNumber) ? orderNumber : orderId);
+        cv.put("store_id", storeId != null ? storeId : "");
+        cv.put("store_name", !TextUtils.isEmpty(storeName) ? storeName : "Galeri Kriya");
+        cv.put("items_summary", !TextUtils.isEmpty(itemsSummary) ? itemsSummary : "Pesanan Kriya");
+        cv.put("status", mappedStatus);
+        cv.put("subtotal", Math.max(0.0, subtotal));
+        cv.put("shipping_cost", Math.max(0.0, shippingCost));
+        cv.put("discount", Math.max(0.0, discount));
+        cv.put("grand_total", Math.max(0.0, grandTotal));
+        cv.put("payment_method", !TextUtils.isEmpty(paymentMethod) ? paymentMethod : "QRIS");
+        cv.put("delivery_method", !TextUtils.isEmpty(deliveryMethod) ? deliveryMethod :
+                ("PICKUP".equalsIgnoreCase(fulfillmentType) ? "Ambil di Toko" : "Kurir Instan"));
+        cv.put("fulfillment_type", !TextUtils.isEmpty(fulfillmentType) ? fulfillmentType : "DELIVERY");
+        cv.put("address_text", addressText != null ? addressText : "");
+        cv.put("tracking_number", trackingNumber != null ? trackingNumber : "");
+        cv.put("cancel_reason", cancelReason != null ? cancelReason : "");
+        cv.put("created_at", createdAtMs > 0 ? createdAtMs : System.currentTimeMillis());
+        cv.put("updated_at", updatedAtMs > 0 ? updatedAtMs : System.currentTimeMillis());
+        db.insertWithOnConflict("orders", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void clearSelectedCartItems() {
+        dbHelper.getWritableDatabase().delete("cart_items", "COALESCE(is_selected, 1) = 1", null);
+    }
 }

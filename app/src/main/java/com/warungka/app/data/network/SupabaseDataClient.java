@@ -1622,6 +1622,89 @@ public final class SupabaseDataClient {
         });
     }
 
+    public static void fetchBuyerOrdersFromSupabase(String jwt, String buyerId, WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(buyerId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "Sesi login diperlukan"));
+            return;
+        }
+        String url = supabaseBase() + "/rest/v1/orders?buyer_id=eq." + Uri.encode(buyerId)
+                + "&select=*,shops(name),order_items(product_name,quantity)&order=created_at.desc";
+        fetchOrdersInternal(jwt, url, repo, callback);
+    }
+
+    public static void fetchSellerOrdersFromSupabase(String jwt, String shopId, WarungKaRepository repo, SimpleCallback callback) {
+        if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(shopId)) {
+            if (callback != null) MAIN.post(() -> callback.onComplete(false, "Sesi toko diperlukan"));
+            return;
+        }
+        String url = supabaseBase() + "/rest/v1/orders?shop_id=eq." + Uri.encode(shopId)
+                + "&select=*,shops(name),order_items(product_name,quantity)&order=created_at.desc";
+        fetchOrdersInternal(jwt, url, repo, callback);
+    }
+
+    private static void fetchOrdersInternal(String jwt, String url, WarungKaRepository repo, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(url)
+                        .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer " + jwt)
+                        .get()
+                        .build();
+                try (Response res = HTTP.newCall(req).execute()) {
+                    String raw = res.body() != null ? res.body().string() : "[]";
+                    if (!res.isSuccessful()) {
+                        if (callback != null) MAIN.post(() -> callback.onComplete(false, extractErrorMessage(raw, "Gagal memuat pesanan (" + res.code() + ")")));
+                        return;
+                    }
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject o = el.getAsJsonObject();
+                        String shopName = "Galeri Kriya";
+                        if (o.has("shops") && o.get("shops").isJsonObject()) {
+                            shopName = getStr(o.getAsJsonObject("shops"), "name", shopName);
+                        }
+                        StringBuilder summary = new StringBuilder();
+                        if (o.has("order_items") && o.get("order_items").isJsonArray()) {
+                            for (JsonElement itemEl : o.getAsJsonArray("order_items")) {
+                                if (!itemEl.isJsonObject()) continue;
+                                JsonObject itemObj = itemEl.getAsJsonObject();
+                                if (summary.length() > 0) summary.append(", ");
+                                summary.append(getStr(itemObj, "product_name", "Produk"))
+                                        .append(" x")
+                                        .append(getInt(itemObj, "quantity", 1));
+                            }
+                        }
+                        repo.upsertRemoteOrder(
+                                getStr(o, "id", ""),
+                                getStr(o, "order_number", ""),
+                                getStr(o, "shop_id", ""),
+                                shopName,
+                                summary.length() > 0 ? summary.toString() : "Pesanan Kriya",
+                                getStr(o, "status", "UNPAID"),
+                                getDouble(o, "subtotal_idr", 0),
+                                getDouble(o, "shipping_idr", 0),
+                                getDouble(o, "discount_idr", 0),
+                                getDouble(o, "total_idr", 0),
+                                getStr(o, "payment_method", "QRIS"),
+                                "",
+                                getStr(o, "fulfillment_type", "DELIVERY"),
+                                getStr(o, "delivery_address", ""),
+                                getStr(o, "tracking_number", ""),
+                                getStr(o, "cancel_reason", ""),
+                                parseIsoTimestampMs(getStr(o, "created_at", "")),
+                                parseIsoTimestampMs(getStr(o, "updated_at", ""))
+                        );
+                    }
+                    if (callback != null) MAIN.post(() -> callback.onComplete(true, "OK"));
+                }
+            } catch (Exception e) {
+                if (callback != null) MAIN.post(() -> callback.onComplete(false, "Koneksi gagal: " + safeMsg(e)));
+            }
+        });
+    }
+
     public static void setProductStatusInSupabase(String jwt, String productId, boolean active, SimpleCallback callback) {
         if (TextUtils.isEmpty(jwt) || TextUtils.isEmpty(productId) || productId.startsWith("prod-")) {
             if (callback != null) MAIN.post(() -> callback.onComplete(true, "Local only"));

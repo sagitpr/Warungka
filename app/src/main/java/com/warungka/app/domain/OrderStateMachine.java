@@ -85,4 +85,34 @@ public final class OrderStateMachine {
         if (STATUS_TO_REVIEW.equals(toStatus) && STATUS_SHIPPED.equals(fromStatus)) return true;
         return STATUS_COMPLETED.equals(toStatus) && STATUS_RETURN.equals(fromStatus);
     }
+
+    public static String fromServerStatus(String serverStatus) {
+        if (serverStatus == null) return STATUS_UNPAID;
+        switch (serverStatus.trim().toUpperCase(java.util.Locale.US)) {
+            case "UNPAID":
+            case STATUS_UNPAID:
+                return STATUS_UNPAID;
+            case "PAID":
+            case "PACKING":
+            case STATUS_PACKED:
+                return STATUS_PACKED;
+            case "READY_FOR_PICKUP":
+            case "SHIPPED":
+            case STATUS_SHIPPED:
+                return STATUS_SHIPPED;
+            case STATUS_TO_REVIEW:
+                return STATUS_TO_REVIEW;
+            case "COMPLETED":
+            case STATUS_COMPLETED:
+                return STATUS_COMPLETED;
+            case "REFUNDED":
+            case STATUS_RETURN:
+                return STATUS_RETURN;
+            case "CANCELLED":
+            case STATUS_CANCELLED:
+                return STATUS_CANCELLED;
+            default:
+                return STATUS_PACKED;
+        }
+    }
 }

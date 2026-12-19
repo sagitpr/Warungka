@@ -582,9 +582,26 @@ public class SellerModeActivity extends AppCompatActivity {
 
         refreshProductsList();
         refreshOrdersList();
+        syncSellerOrdersFromSupabase();
         if (sellerReviewFragment != null) sellerReviewFragment.setShopId(activeStoreId);
         if (sellerVideoFragment != null) sellerVideoFragment.setShopId(activeStoreId);
         if (sellerPromoFragment != null) sellerPromoFragment.setShopId(activeStoreId);
+    }
+
+    private void syncSellerOrdersFromSupabase() {
+        if (activeStoreId == null || sessionManager == null) return;
+        String jwt = sessionManager.getSupabaseAccessToken();
+        com.warungka.app.data.network.SupabaseDataClient.fetchSellerOrdersFromSupabase(
+                jwt, activeStoreId, repository, (ok, msg) -> {
+                    if (isFinishing() || isDestroyed() || !ok) return;
+                    SellerStats stats = repository.getSellerStats(activeStoreId);
+                    binding.tvSellerPendingOrders.setText(String.valueOf(stats.pendingOrders));
+                    binding.tvSellerAnalyticsStrip.setText("Omzet " + CurrencyFormatter.formatRupiah(stats.grossRevenue)
+                            + " • " + stats.totalUnitsSold + " Terjual • "
+                            + stats.shippedOrders + " Dikirim • "
+                            + stats.returnOrders + " Retur");
+                    refreshOrdersList();
+                });
     }
 
     private void refreshProductsList() {
@@ -1263,6 +1280,10 @@ public class SellerModeActivity extends AppCompatActivity {
                             jwt, order.getOrderId(), nextStatus, isPickup ? null : finalRef, null,
                             (ok, msg) -> {
                                 if (isFinishing()) return;
+                                if (!ok) {
+                                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                                    return;
+                                }
                                 repository.shipOrder(order.getOrderId(), finalRef);
                                 NotificationHelper.notifyOrderUpdate(this,
                                         "Pesanan Dikirim", order.getOrderNumber() + " • Resi: " + finalRef, 2);
@@ -1286,6 +1307,10 @@ public class SellerModeActivity extends AppCompatActivity {
                             jwt, order.getOrderId(), "REFUNDED", null, order.getReturnReason(),
                             (ok, msg) -> {
                                 if (isFinishing()) return;
+                                if (!ok) {
+                                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                                    return;
+                                }
                                 repository.approveReturnRefund(order.getOrderId());
                                 NotificationHelper.notifyOrderUpdate(this,
                                         "Refund Disetujui", "Dana " + order.getOrderNumber() + " dikembalikan ke Saldo WarungKa.", 4);
@@ -1299,6 +1324,10 @@ public class SellerModeActivity extends AppCompatActivity {
                             jwt, order.getOrderId(), "COMPLETED", null, null,
                             (ok, msg) -> {
                                 if (isFinishing()) return;
+                                if (!ok) {
+                                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                                    return;
+                                }
                                 repository.rejectReturn(order.getOrderId());
                                 Toast.makeText(this, "Pengembalian ditolak, pesanan selesai", Toast.LENGTH_SHORT).show();
                                 refreshDashboard();

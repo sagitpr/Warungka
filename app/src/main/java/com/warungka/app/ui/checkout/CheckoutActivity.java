@@ -247,61 +247,149 @@ public class CheckoutActivity extends AppCompatActivity {
         String addressText = binding.tvCheckoutAddress.getText().toString();
         String jwt = sessionManager.getSupabaseAccessToken();
 
-        // Dispatch real server-side checkout & atomic stock deduction via Vercel /api/payments/create
-        if (jwt != null && !jwt.trim().isEmpty()) {
-            java.util.Map<String, com.google.gson.JsonArray> byStore = new java.util.LinkedHashMap<>();
-            for (CartItem ci : cartItems) {
-                String sid = ci.getStoreId() != null ? ci.getStoreId() : "";
-                if (sid.isEmpty()) continue;
-                com.google.gson.JsonArray arr = byStore.get(sid);
-                if (arr == null) {
-                    arr = new com.google.gson.JsonArray();
-                    byStore.put(sid, arr);
-                }
-                com.google.gson.JsonObject itemObj = new com.google.gson.JsonObject();
-                String prodId = ci.getProduct() != null ? ci.getProduct().getId() : ci.getId();
-                itemObj.addProperty("product_id", prodId);
-                itemObj.addProperty("quantity", ci.getQuantity());
-                arr.add(itemObj);
-            }
-            for (java.util.Map.Entry<String, com.google.gson.JsonArray> entry : byStore.entrySet()) {
-                com.warungka.app.data.network.SupabaseDataClient.createPaymentOrder(
-                        jwt,
-                        entry.getKey(),
-                        fulfillmentType,
-                        entry.getValue(),
-                        (long) shippingCost,
-                        (long) breakdown.totalDiscount,
-                        addressText,
-                        "QRIS".equalsIgnoreCase(paymentMethod) ? "qris" : "wallet",
-                        (ok, msg) -> {}
-                );
-            }
-        }
-
-        List<Order> orders = repository.createOrdersFromCart(
-                cartItems, shippingCost, selectedVoucher, breakdown.coinsUsed,
-                paymentMethod, delivery, addressText, "", initialStatus);
-        if (orders.isEmpty()) {
-            Toast.makeText(this, "Gagal membuat pesanan. Cek stok produk atau saldo Anda.", Toast.LENGTH_LONG).show();
+        if (jwt == null || jwt.trim().isEmpty()) {
+            Toast.makeText(this, "Silakan masuk akun terlebih dahulu untuk membuat pesanan.", Toast.LENGTH_LONG).show();
             return;
         }
-        Order first = orders.get(0);
-        String msg = orders.size() > 1
-                ? orders.size() + " pesanan dibuat (dipisah per toko)"
-                : first.getOrderNumber() + " • " + OrderStateMachine.getDisplayLabel(initialStatus);
-        NotificationHelper.notifyOrderUpdate(this, "Pesanan Dibuat", msg,
-                OrderStateMachine.STATUS_UNPAID.equals(initialStatus) ? 0 : 1);
 
-        double combinedTotal = 0;
-        for (Order o : orders) combinedTotal += o.getGrandTotal();
+        java.util.Map<String, java.util.List<CartItem>> byStore = new java.util.LinkedHashMap<>();
+        for (CartItem ci : cartItems) {
+            String sid = ci.getStoreId() != null ? ci.getStoreId() : "";
+            if (sid.isEmpty()) continue;
+            byStore.computeIfAbsent(sid, k -> new java.util.ArrayList<>()).add(ci);
+        }
+        if (byStore.isEmpty()) {
+            Toast.makeText(this, "Data toko pada keranjang tidak valid.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        Intent intent = new Intent(this, ReceiptSuccessActivity.class);
-        intent.putExtra(ReceiptSuccessActivity.EXTRA_ORDER_NUMBER,
-                orders.size() > 1 ? (first.getOrderNumber() + " (+" + (orders.size() - 1) + ")") : first.getOrderNumber());
-        intent.putExtra(ReceiptSuccessActivity.EXTRA_TOTAL_AMOUNT, combinedTotal);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
+        binding.btnOpenQris.setEnabled(false);
+        binding.btnOpenQris.setText("Memproses pesanan...");
+
+        final int totalStores = byStore.size();
+        final java.util.concurrent.atomic.AtomicInteger completedCount = new java.util.concurrent.atomic.AtomicInteger(0);
+        final java.util.concurrent.atomic.AtomicBoolean hasError = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.List<Order> createdOrders = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        final String providerName = "QRIS".equalsIgnoreCase(paymentMethod) ? "qris" : "wallet";
+        final boolean isPaidNow = OrderStateMachine.STATUS_PACKED.equals(initialStatus);
+
+        int storeIdx = 0;
+        for (java.util.Map.Entry<String, java.util.List<CartItem>> entry : byStore.entrySet()) {
+            storeIdx++;
+            final String shopId = entry.getKey();
+            final java.util.List<CartItem> storeItems = entry.getValue();
+            final com.google.gson.JsonArray itemsJson = new com.google.gson.JsonArray();
+            final StringBuilder summary = new StringBuilder();
+            double storeSubtotal = 0;
+            String storeName = "Galeri Kriya";
+
+            for (CartItem ci : storeItems) {
+                if (ci.getStoreName() != null && !ci.getStoreName().isEmpty()) {
+                    storeName = ci.getStoreName();
+                }
+                if (summary.length() > 0) summary.append(", ");
+                String prodName = ci.getProduct() != null ? ci.getProduct().getName() : "Produk";
+                String prodId = ci.getProduct() != null ? ci.getProduct().getId() : ci.getId();
+                summary.append(prodName).append(" x").append(ci.getQuantity());
+                storeSubtotal += ci.getSubtotal();
+
+                com.google.gson.JsonObject itemObj = new com.google.gson.JsonObject();
+                itemObj.addProperty("product_id", prodId);
+                itemObj.addProperty("quantity", ci.getQuantity());
+                itemsJson.add(itemObj);
+            }
+
+            final String finalStoreName = storeName;
+            final double finalStoreSubtotal = storeSubtotal;
+            final double storeShipping = storeIdx == 1 ? shippingCost : 0;
+            final double storeDiscount = storeIdx == 1 ? breakdown.totalDiscount : 0;
+
+            com.warungka.app.data.network.SupabaseDataClient.createPaymentOrder(
+                    jwt,
+                    shopId,
+                    fulfillmentType,
+                    itemsJson,
+                    (long) storeShipping,
+                    (long) storeDiscount,
+                    addressText,
+                    providerName,
+                    (ok, rawOrMsg) -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (!ok) {
+                            if (hasError.compareAndSet(false, true)) {
+                                binding.btnOpenQris.setEnabled(true);
+                                binding.btnOpenQris.setText("Buat Pesanan");
+                                Toast.makeText(this, rawOrMsg, Toast.LENGTH_LONG).show();
+                            }
+                            return;
+                        }
+
+                        String serverOrderId = "";
+                        String serverOrderNum = "";
+                        double serverTotal = Math.max(0, finalStoreSubtotal + storeShipping - storeDiscount);
+                        String serverStatus = "UNPAID";
+                        try {
+                            com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(rawOrMsg).getAsJsonObject();
+                            if (root.has("order") && root.get("order").isJsonObject()) {
+                                com.google.gson.JsonObject ord = root.getAsJsonObject("order");
+                                serverOrderId = ord.has("id") ? ord.get("id").getAsString() : "";
+                                serverOrderNum = ord.has("order_number") ? ord.get("order_number").getAsString() : "";
+                                if (ord.has("total_idr")) serverTotal = ord.get("total_idr").getAsDouble();
+                                if (ord.has("status")) serverStatus = ord.get("status").getAsString();
+                            }
+                        } catch (Exception ignored) {
+                        }
+
+                        final String finalOrderId = serverOrderId;
+                        final String finalOrderNum = !serverOrderNum.isEmpty() ? serverOrderNum : finalOrderId;
+                        final double finalTotal = serverTotal;
+
+                        Runnable finalizeLocalAndNavigate = () -> {
+                            String localStatus = isPaidNow ? OrderStateMachine.STATUS_PACKED : OrderStateMachine.STATUS_UNPAID;
+                            repository.upsertRemoteOrder(
+                                    finalOrderId, finalOrderNum, shopId, finalStoreName,
+                                    summary.toString(), localStatus, finalStoreSubtotal,
+                                    storeShipping, storeDiscount, finalTotal,
+                                    paymentMethod, delivery, fulfillmentType,
+                                    addressText, "", "", System.currentTimeMillis(), System.currentTimeMillis()
+                            );
+                            Order o = new Order(finalOrderId, finalOrderNum, System.currentTimeMillis(),
+                                    localStatus, storeItems, finalStoreSubtotal, storeShipping, finalTotal, paymentMethod);
+                            o.setStoreId(shopId);
+                            o.setStoreName(finalStoreName);
+                            createdOrders.add(o);
+
+                            if (completedCount.incrementAndGet() == totalStores && !hasError.get()) {
+                                repository.clearSelectedCartItems();
+                                Order first = createdOrders.get(0);
+                                String msg = createdOrders.size() > 1
+                                        ? createdOrders.size() + " pesanan dibuat (dipisah per toko)"
+                                        : first.getOrderNumber() + " • " + OrderStateMachine.getDisplayLabel(initialStatus);
+                                NotificationHelper.notifyOrderUpdate(this, "Pesanan Dibuat", msg,
+                                        OrderStateMachine.STATUS_UNPAID.equals(initialStatus) ? 0 : 1);
+
+                                double combinedTotal = 0;
+                                for (Order ordItem : createdOrders) combinedTotal += ordItem.getGrandTotal();
+
+                                Intent intent = new Intent(this, ReceiptSuccessActivity.class);
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_ORDER_NUMBER,
+                                        createdOrders.size() > 1 ? (first.getOrderNumber() + " (+" + (createdOrders.size() - 1) + ")") : first.getOrderNumber());
+                                intent.putExtra(ReceiptSuccessActivity.EXTRA_TOTAL_AMOUNT, combinedTotal);
+                                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                startActivity(intent);
+                                finish();
+                            }
+                        };
+
+                        if (isPaidNow && !finalOrderId.isEmpty() && "UNPAID".equalsIgnoreCase(serverStatus)) {
+                            com.warungka.app.data.network.SupabaseDataClient.transitionOrderStatus(
+                                    jwt, finalOrderId, "PAID", null, null,
+                                    (paidOk, paidMsg) -> finalizeLocalAndNavigate.run());
+                        } else {
+                            finalizeLocalAndNavigate.run();
+                        }
+                    }
+            );
+        }
     }
 }

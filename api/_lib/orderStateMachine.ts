@@ -13,7 +13,7 @@ export type ActorRole = "buyer" | "owner" | "staff" | "system";
 
 const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   UNPAID: ["PAID", "CANCELLED"],
-  PAID: ["PACKING", "CANCELLED", "REFUNDED"],
+  PAID: ["PACKING", "READY_FOR_PICKUP", "SHIPPED", "CANCELLED", "REFUNDED"],
   PACKING: ["READY_FOR_PICKUP", "SHIPPED", "CANCELLED", "REFUNDED"],
   READY_FOR_PICKUP: ["COMPLETED", "CANCELLED", "REFUNDED"],
   SHIPPED: ["COMPLETED", "REFUNDED"],
