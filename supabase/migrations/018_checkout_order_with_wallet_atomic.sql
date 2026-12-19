@@ -75,8 +75,11 @@ BEGIN
     WHERE o.id = v_order_id;
 
     RETURN jsonb_build_object(
+        'status', 'ok',
+        'wallet_debited', true,
         'order', v_updated_order,
         'buyer_balance_idr', COALESCE((v_wallet_res->>'buyer_balance_idr')::bigint, 0),
+        'seller_credited_idr', v_total_idr,
         'shop_balance_idr', COALESCE((v_wallet_res->>'shop_balance_idr')::bigint, 0),
         'shop_pending_idr', COALESCE((v_wallet_res->>'shop_pending_idr')::bigint, 0)
     );

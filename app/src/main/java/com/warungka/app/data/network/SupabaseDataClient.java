@@ -1825,11 +1825,12 @@ public final class SupabaseDataClient {
                                         + " httpCode=" + res.code() + " body=" + raw);
                     }
                     if (!res.isSuccessful()) {
-                        String msg = extractErrorMessage(raw, "Gagal membuat pembayaran (" + res.code() + ")");
+                        String rawMsg = extractErrorMessage(raw, "Gagal membuat pembayaran (" + res.code() + ")");
+                        String friendlyMsg = mapFriendlyCheckoutError(rawMsg);
                         if (BuildConfig.DEBUG) {
-                            msg = msg + "\n[DEBUG] httpCode=" + res.code() + " rpc=checkout_order_with_wallet_atomic";
+                            friendlyMsg = friendlyMsg + "\n[DEBUG] httpCode=" + res.code() + " rpc=checkout_order_with_wallet_atomic";
                         }
-                        final String finalMsg = msg;
+                        final String finalMsg = friendlyMsg;
                         MAIN.post(() -> callback.onComplete(false, finalMsg));
                         return;
                     }
@@ -3116,6 +3117,22 @@ public final class SupabaseDataClient {
                 if (callback != null) MAIN.post(() -> callback.onComplete(false, safeMsg(e)));
             }
         });
+    }
+
+    private static String mapFriendlyCheckoutError(String rawMsg) {
+        if (TextUtils.isEmpty(rawMsg)) return "Gagal membuat pembayaran";
+        String lower = rawMsg.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("insufficient stock for product")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("Insufficient stock for product (.+?) \\(available: (\\d+)\\)",
+                            java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(rawMsg);
+            if (m.find()) {
+                return "Stok produk " + m.group(1) + " tidak mencukupi (tersisa " + m.group(2) + " unit).";
+            }
+            return "Stok produk tidak mencukupi.";
+        }
+        return rawMsg;
     }
 
     private static String vercelBaseNormalized() {

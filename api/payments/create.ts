@@ -52,6 +52,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const isWallet = (body.provider_name ?? "").toLowerCase() === "wallet";
     let order: Record<string, unknown> | null = null;
     let updatedBalanceIdr: number | undefined;
+    let sellerCreditedIdr = 0;
 
     if (body.order_id) {
       const { data, error } = await supabase
@@ -122,6 +123,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         const parsed = walletOrderRes as Record<string, unknown>;
         order = (parsed.order as Record<string, unknown>) ?? null;
         updatedBalanceIdr = Number(parsed.buyer_balance_idr ?? 0);
+        sellerCreditedIdr = Number(parsed.seller_credited_idr ?? order?.total_idr ?? 0);
       } else {
         const { data: createdOrder, error: rpcError } = await supabase.rpc("checkout_order_atomic", {
           p_buyer_id: user.id,
@@ -183,9 +185,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
 
     res.status(201).json({
+      status: "ok",
+      wallet_debited: isWallet,
       order,
       payment: attempt,
-      ...(updatedBalanceIdr !== undefined ? { balance_idr: updatedBalanceIdr } : {}),
+      ...(updatedBalanceIdr !== undefined
+        ? {
+            balance_idr: updatedBalanceIdr,
+            buyer_balance_idr: updatedBalanceIdr,
+            seller_credited_idr: sellerCreditedIdr,
+          }
+        : {}),
     });
   } catch (err) {
     if (err instanceof HttpAuthError) {

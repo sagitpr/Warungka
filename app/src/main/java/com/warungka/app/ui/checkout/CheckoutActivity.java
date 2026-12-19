@@ -502,10 +502,18 @@ public class CheckoutActivity extends AppCompatActivity {
                         double serverTotal = Math.max(0, finalStoreSubtotal + storeShipping - storeDiscount);
                         String serverStatus = "UNPAID";
                         double serverBalanceAfter = -1.0;
+                        boolean walletDebited = false;
                         String rpcStatus = "NO_BALANCE_FIELD";
                         try {
                             com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(rawOrMsg).getAsJsonObject();
-                            if (root.has("balance_idr") && !root.get("balance_idr").isJsonNull()) {
+                            if (root.has("wallet_debited") && !root.get("wallet_debited").isJsonNull()) {
+                                walletDebited = root.get("wallet_debited").getAsBoolean();
+                            }
+                            if (root.has("buyer_balance_idr") && !root.get("buyer_balance_idr").isJsonNull()) {
+                                serverBalanceAfter = root.get("buyer_balance_idr").getAsDouble();
+                                repository.setWalletBalanceLocal(serverBalanceAfter);
+                                rpcStatus = "DEBIT_OK";
+                            } else if (root.has("balance_idr") && !root.get("balance_idr").isJsonNull()) {
                                 serverBalanceAfter = root.get("balance_idr").getAsDouble();
                                 repository.setWalletBalanceLocal(serverBalanceAfter);
                                 rpcStatus = "DEBIT_OK";
@@ -524,29 +532,36 @@ public class CheckoutActivity extends AppCompatActivity {
                             com.warungka.app.utils.AppLogger.d("CheckoutWallet",
                                     "payment_method=" + paymentMethod
                                             + ", provider=" + providerName
+                                            + ", wallet_debited=" + walletDebited
                                             + ", total_bayar=" + (long) serverTotal
                                             + ", balance_before=" + (long) balanceBeforeCheckout
                                             + ", balance_after=" + (long) serverBalanceAfter
                                             + ", rpc_status=" + rpcStatus);
                         }
 
-                        if ("wallet".equals(providerName) && serverBalanceAfter < 0) {
-                            if (hasError.compareAndSet(false, true)) {
-                                binding.btnOpenQris.setEnabled(true);
-                                binding.btnOpenQris.setText("Buat Pesanan");
-                                String snippet = rawOrMsg != null && rawOrMsg.length() > 180
-                                        ? rawOrMsg.substring(0, 180) + "..." : rawOrMsg;
-                                String detail = "Debit Saldo WarungKa tidak terkonfirmasi oleh server. Pesanan dibatalkan agar saldo dan stok tetap aman."
-                                        + (com.warungka.app.BuildConfig.DEBUG
-                                        ? "\n\n[DEBUG] rpc=checkout_order_with_wallet_atomic\nresponseBody=" + snippet
-                                        : "");
-                                new AlertDialog.Builder(this)
-                                        .setTitle("Debit Saldo Belum Terkonfirmasi")
-                                        .setMessage(detail)
-                                        .setPositiveButton("OK", null)
-                                        .show();
+                        if ("wallet".equals(providerName) && serverBalanceAfter < 0 && !walletDebited) {
+                            if ("PAID".equalsIgnoreCase(serverStatus) && !serverOrderId.isEmpty()) {
+                                // Server already marked PAID; sync latest balance from Supabase instead of abandoning order
+                                com.warungka.app.data.network.SupabaseDataClient.fetchUserWalletFromSupabase(
+                                        jwt, sessionManager.getSupabaseUserId(), repository, null);
+                            } else {
+                                if (hasError.compareAndSet(false, true)) {
+                                    binding.btnOpenQris.setEnabled(true);
+                                    binding.btnOpenQris.setText("Buat Pesanan");
+                                    String snippet = rawOrMsg != null && rawOrMsg.length() > 180
+                                            ? rawOrMsg.substring(0, 180) + "..." : rawOrMsg;
+                                    String detail = "Debit Saldo WarungKa tidak terkonfirmasi oleh server. Pesanan tidak dilanjutkan."
+                                            + (com.warungka.app.BuildConfig.DEBUG
+                                            ? "\n\n[DEBUG] rpc=checkout_order_with_wallet_atomic\nresponseBody=" + snippet
+                                            : "");
+                                    new AlertDialog.Builder(this)
+                                            .setTitle("Debit Saldo Belum Terkonfirmasi")
+                                            .setMessage(detail)
+                                            .setPositiveButton("OK", null)
+                                            .show();
+                                }
+                                return;
                             }
-                            return;
                         }
 
                         final String finalOrderId = serverOrderId;
