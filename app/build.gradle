@@ -9,7 +9,7 @@ if (localPropsFile.exists()) {
 }
 
 // Supabase & Vercel API public client configuration (NO SERVICE_ROLE_KEY or provider secrets in APK!)
-def apiBaseUrl = localProps.getProperty('API_BASE_URL', 'https://api.warungka.app').trim()
+def apiBaseUrl = localProps.getProperty('API_BASE_URL', 'https://warungka.vercel.app').trim()
 def supabaseUrl = localProps.getProperty('SUPABASE_URL', '').trim()
 def supabaseAnonKey = localProps.getProperty('SUPABASE_ANON_KEY', '').trim()
 
